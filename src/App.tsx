@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Direct3DLab, GameMode, GraphicsQuality } from './components/Direct3DLab';
+import { Direct3DLab, GameMode, CameraPerspective, GraphicsQuality } from './components/Direct3DLab';
 import { DirectGameHud } from './components/DirectGameHud';
 import { ParchmentCardModal } from './components/ParchmentCardModal';
 import { TimeVortexTransition } from './components/TimeVortexTransition';
@@ -41,6 +41,7 @@ const INITIAL_SKIN_STATE: SkinState = {
 export default function App() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [activeMode, setActiveMode] = useState<GameMode>('alquimia');
+  const [activePerspective, setActivePerspective] = useState<CameraPerspective>('panoramica');
   const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>('alta');
 
   const [skinState, setSkinState] = useState<SkinState>(INITIAL_SKIN_STATE);
@@ -185,10 +186,12 @@ export default function App() {
         skinState={skinState}
         currentEra={currentEra}
         activeMode={activeMode}
+        activePerspective={activePerspective}
         liquidColor={flaskLiquidColor}
         isMixingDanger={isFlaskDanger}
         isMixingSuccess={isFlaskSuccess}
         graphicsQuality={graphicsQuality}
+        selectedFamily={selectedFamily}
         onSelectIngredient={(ing) => {
           setFlaskLiquidColor(ing.liquidColor);
           handleApplyDelta(ing.deltaBenefit, false, 40, ing.liquidColor, `⚗️ Aplicaste ${ing.name}: ${ing.whatItDoes}`);
@@ -200,6 +203,7 @@ export default function App() {
           handleApplyDelta(myth.deltaState, true, -20, '#EF4444', `⚠️ Mito detectado: ${myth.title}. ${myth.reactionDescription}`);
         }}
         onRotateEra={handleRotateEra}
+        onPerspectiveChange={(p) => setActivePerspective(p)}
         className="absolute inset-0 z-0"
       />
 
@@ -209,9 +213,16 @@ export default function App() {
         score={score}
         currentEra={currentEra}
         activeMode={activeMode}
+        activePerspective={activePerspective}
         graphicsQuality={graphicsQuality}
         mentorBubbleText={mentorSpeech}
-        onModeChange={(mode) => setActiveMode(mode)}
+        onModeChange={(mode) => {
+          setActiveMode(mode);
+          if (mode === 'historia') setActivePerspective('panoramica');
+          else if (mode === 'alquimia') setActivePerspective('experimentacion');
+          else if (mode === 'mitos') setActivePerspective('analisis');
+        }}
+        onPerspectiveChange={(p) => setActivePerspective(p)}
         onSelectIngredientSlot={(ing) => {
           setFlaskLiquidColor(ing.liquidColor);
           handleApplyDelta(ing.deltaBenefit, false, 35, ing.liquidColor, `⚗️ Matraz actualizado con ${ing.name}.`);

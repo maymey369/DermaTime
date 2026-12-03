@@ -3,9 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 import {
   GameMode,
+  CameraPerspective,
   GraphicsQuality,
 } from './Direct3DLab';
 import {
@@ -16,7 +17,6 @@ import {
   CHEMICAL_FAMILIES,
   ChemicalFamilyId,
   DETAILED_INGREDIENTS,
-  MODERN_MYTHS,
   calculateSkinHealthScore,
 } from '../data/skincareData';
 import { soundFx } from '../utils/audio';
@@ -27,10 +27,12 @@ import {
   Sparkles,
   Settings,
   HeartPulse,
-  HelpCircle,
-  ShieldCheck,
   ChevronRight,
   ChevronLeft,
+  Eye,
+  Layers,
+  Box,
+  Smile,
 } from 'lucide-react';
 
 interface DirectGameHudProps {
@@ -38,9 +40,11 @@ interface DirectGameHudProps {
   score: number;
   currentEra: HistoricalEra;
   activeMode: GameMode;
+  activePerspective: CameraPerspective;
   graphicsQuality: GraphicsQuality;
   mentorBubbleText: string | null;
   onModeChange: (mode: GameMode) => void;
+  onPerspectiveChange: (p: CameraPerspective) => void;
   onSelectIngredientSlot: (ing: RoutineIngredient) => void;
   onTapMentor: () => void;
   onOpenSettings: () => void;
@@ -63,9 +67,11 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
   score,
   currentEra,
   activeMode,
+  activePerspective,
   graphicsQuality,
   mentorBubbleText,
   onModeChange,
+  onPerspectiveChange,
   onSelectIngredientSlot,
   onTapMentor,
   onOpenSettings,
@@ -73,8 +79,6 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
   onFamilyChange,
 }) => {
   const health = calculateSkinHealthScore(skinState);
-
-  // Index of current family in hotbar
   const familyIndex = FAMILY_IDS.indexOf(selectedFamily);
 
   const handleNextFamily = () => {
@@ -89,7 +93,6 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
     onFamilyChange(FAMILY_IDS[prevIdx]);
   };
 
-  // Ingredients matching selected family
   const familyIngredients = DETAILED_INGREDIENTS.filter((i) => i.family === selectedFamily).slice(0, 6);
   const famMeta = CHEMICAL_FAMILIES[selectedFamily];
 
@@ -136,6 +139,66 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
         </div>
       </header>
 
+      {/* 1.5. PERSPECTIVE NAV BAR (Floating Top-Center/Right below header) */}
+      <div className="fixed top-14 left-1/2 -translate-x-1/2 z-30 pointer-events-auto flex items-center gap-1.5 p-1 rounded-2xl bg-[#1A120B]/85 border border-amber-500/60 shadow-xl backdrop-blur-md">
+        <button
+          onClick={() => {
+            soundFx.playClick();
+            onPerspectiveChange('panoramica');
+          }}
+          className={`px-2.5 py-1 rounded-xl text-[11px] font-serif font-bold transition-all flex items-center gap-1 ${
+            activePerspective === 'panoramica'
+              ? 'bg-amber-400 text-slate-950 shadow'
+              : 'text-amber-200 hover:bg-amber-950/50'
+          }`}
+          title="Vista Panorámica del Laboratorio"
+        >
+          <Box className="w-3.5 h-3.5" /> Panorámica
+        </button>
+        <button
+          onClick={() => {
+            soundFx.playClick();
+            onPerspectiveChange('ingredientes');
+          }}
+          className={`px-2.5 py-1 rounded-xl text-[11px] font-serif font-bold transition-all flex items-center gap-1 ${
+            activePerspective === 'ingredientes'
+              ? 'bg-amber-400 text-slate-950 shadow'
+              : 'text-amber-200 hover:bg-amber-950/50'
+          }`}
+          title="Vista de Estantes e Ingredientes"
+        >
+          <Layers className="w-3.5 h-3.5" /> Estantes
+        </button>
+        <button
+          onClick={() => {
+            soundFx.playClick();
+            onPerspectiveChange('experimentacion');
+          }}
+          className={`px-2.5 py-1 rounded-xl text-[11px] font-serif font-bold transition-all flex items-center gap-1 ${
+            activePerspective === 'experimentacion'
+              ? 'bg-amber-400 text-slate-950 shadow'
+              : 'text-amber-200 hover:bg-amber-950/50'
+          }`}
+          title="Estación de Experimentación y Caldero"
+        >
+          <FlaskConical className="w-3.5 h-3.5" /> Caldero
+        </button>
+        <button
+          onClick={() => {
+            soundFx.playClick();
+            onPerspectiveChange('analisis');
+          }}
+          className={`px-2.5 py-1 rounded-xl text-[11px] font-serif font-bold transition-all flex items-center gap-1 ${
+            activePerspective === 'analisis'
+              ? 'bg-amber-400 text-slate-950 shadow'
+              : 'text-amber-200 hover:bg-amber-950/50'
+          }`}
+          title="Análisis Cinematográfico del Rostro"
+        >
+          <Smile className="w-3.5 h-3.5" /> Rostro
+        </button>
+      </div>
+
       {/* 2. MENTOR SPEECH BUBBLE (Appears bottom-left near mentor) */}
       <div className="fixed bottom-28 left-4 z-30 pointer-events-auto max-w-xs animate-fadeIn">
         <div
@@ -154,7 +217,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
           </div>
           <p className="text-xs text-slate-800 leading-snug font-sans">
             {mentorBubbleText ||
-              `¡Bienvenido, noble aprendiz! Toca los frascos del inventario o gira el astrolabe para cambiar de época.`}
+              `¡Bienvenido al laboratorio 3D! Explora los estantes, usa el caldero o analiza el rostro del personaje.`}
           </p>
         </div>
       </div>
@@ -207,7 +270,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
         </button>
       </div>
 
-      {/* 4. BOTTOM INVENTORY HOTBAR (Video game style with 6 slots and family slider) */}
+      {/* 4. BOTTOM INVENTORY HOTBAR */}
       <footer className="fixed bottom-2 left-0 right-0 z-30 pointer-events-none px-3">
         <div className="max-w-lg mx-auto pointer-events-auto">
           {/* Family Header Selector */}
@@ -246,6 +309,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                     if (ing) {
                       soundFx.playGlassChime();
                       onSelectIngredientSlot(ing);
+                      onPerspectiveChange('experimentacion');
                     }
                   }}
                   className={`relative aspect-square rounded-xl border-2 flex flex-col items-center justify-center p-1 cursor-pointer transition-all ${
