@@ -10,12 +10,11 @@ import {
   RotateCw,
   Sparkles,
   AlertTriangle,
-  CheckCircle2,
-  HelpCircle,
   FlaskConical,
   Sun,
   Moon,
-  Info,
+  ShieldAlert,
+  ShieldCheck,
 } from 'lucide-react';
 
 interface IngredientFlipCardProps {
@@ -40,157 +39,175 @@ export const IngredientFlipCard: React.FC<IngredientFlipCardProps> = ({
     soundFx.playClick();
   };
 
+  const riskLabel =
+    ingredient.level === 'leve'
+      ? 'Riesgo bajo'
+      : ingredient.level === 'moderada'
+        ? 'Riesgo moderado'
+        : 'Riesgo alto';
+
+  const riskTextColor =
+    ingredient.level === 'leve'
+      ? 'text-[#1E543E]'
+      : ingredient.level === 'moderada'
+        ? 'text-[#7A5414]'
+        : 'text-[#8C2B29]';
+
+  const timingLabel =
+    ingredient.timing === 'AM' ? 'Uso AM' : ingredient.timing === 'PM' ? 'Uso PM' : 'AM y PM';
+
   return (
-    <div className={`perspective-1000 w-full min-h-[300px] select-none ${className}`}>
+    <div className={`perspective-1000 w-full min-h-[348px] select-none ${className}`}>
       <div
-        className={`relative w-full h-full duration-500 transform-style-3d transition-transform ${
+        className={`relative w-full h-full duration-300 transform-style-3d transition-transform ${
           isFlipped ? 'rotate-y-180' : ''
         }`}
       >
-        {/* ================= FRENTE (ANVERSO) ================= */}
-        <div className="w-full h-full backface-hidden rounded-2xl bg-[#FFFDF9] border-2 border-amber-300/80 shadow-md p-4 flex flex-col justify-between text-slate-800">
-          <div>
-            {/* Top Bar: Family Badge & Timing */}
-            <div className="flex items-center justify-between gap-1 mb-2">
-              <span
-                className={`text-[11px] font-bold px-2 py-0.5 rounded-full border flex items-center gap-1 ${family.badgeBg}`}
-              >
-                <span>{family.icon}</span>
-                <span>{family.name}</span>
-              </span>
+        {/* ================= ANVERSO: LÁMINA CLÍNICA EDITORIAL (SIN CAJAS ANIDADAS) ================= */}
+        <article className="w-full h-full backface-hidden rounded-2xl dt-dossier-surface border border-[#5D7E96]/35 shadow-lg p-5 flex flex-col justify-between text-[#162635]">
+          <div className="space-y-3.5">
+            {/* Specimen Vial + Unboxed Metadata */}
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#5D7E96]/20">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-full bg-[#17243A] border border-[#D4AC62]/50 flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 36 36" className="w-6 h-6" aria-hidden="true">
+                    <path
+                      d="M14 5 H22 V13 L28 27 C29 29.5 27 31 24.5 31 H11.5 C9 31 7 29.5 8 27 L14 13 Z"
+                      fill="#0E1728"
+                      stroke="#D4AC62"
+                      strokeWidth="1.5"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M10.5 23 L25.5 23 L27.3 27.3 C28 29 26.7 30 24.5 30 H11.5 C9.3 30 8 29 8.7 27.3 Z"
+                      fill={ingredient.liquidColor}
+                      fillOpacity="0.88"
+                    />
+                  </svg>
+                </div>
 
-              <div className="flex items-center gap-1 text-[11px] text-slate-500 font-semibold bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                {ingredient.timing === 'AM' && <Sun className="w-3 h-3 text-amber-500" />}
-                {ingredient.timing === 'PM' && <Moon className="w-3 h-3 text-purple-500" />}
-                {ingredient.timing === 'AM_PM' && <Sparkles className="w-3 h-3 text-sky-500" />}
-                <span>{ingredient.timing}</span>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold text-[#29475A] flex items-center gap-1 truncate">
+                    <span aria-hidden="true">{family.icon}</span>
+                    <span className="truncate">{family.name}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-[#455C70] mt-0.5">
+                    {ingredient.timing === 'AM' && <Sun className="w-3 h-3 text-[#C28D2D]" />}
+                    {ingredient.timing === 'PM' && <Moon className="w-3 h-3 text-[#705CB0]" />}
+                    {ingredient.timing === 'AM_PM' && <Sparkles className="w-3 h-3 text-[#2D7B91]" />}
+                    <span>{timingLabel}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums">Paso {ingredient.stepOrder}</span>
+                  </div>
+                </div>
               </div>
+
+              <span className={`inline-flex items-center gap-1 text-[11px] font-semibold shrink-0 ${riskTextColor}`}>
+                {ingredient.level === 'leve' ? (
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                ) : (
+                  <ShieldAlert className="w-3.5 h-3.5" />
+                )}
+                <span>{riskLabel}</span>
+              </span>
             </div>
 
-            {/* Title & Level */}
-            <h3 className="font-serif font-black text-base text-slate-900 leading-snug mb-1">
+            <h3 className="font-serif font-bold text-base sm:text-lg text-[#132232] leading-snug">
               {ingredient.name}
             </h3>
 
-            <div className="flex items-center gap-1 text-[10px] text-slate-500 mb-2.5">
-              <span className="font-bold uppercase tracking-wider text-amber-800">Nivel:</span>
-              <span className="font-semibold capitalize text-slate-700">{ingredient.level}</span>
-              <span>•</span>
-              <span className="font-bold uppercase tracking-wider text-amber-800">Paso:</span>
-              <span className="font-semibold text-slate-700">Paso {ingredient.stepOrder}</span>
-            </div>
-
-            {/* Para qué sirve */}
-            <div className="mb-2.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
-                ¿Para qué sirve?
-              </span>
-              <p className="text-xs text-slate-700 leading-relaxed">{ingredient.whatItDoes}</p>
-            </div>
-
-            {/* Tipos de piel recomendados */}
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                Tipos de piel recomendados:
-              </span>
-              <div className="flex flex-wrap gap-1">
-                {ingredient.recommendedSkinTypes.map((type, idx) => (
-                  <span
-                    key={idx}
-                    className="text-[10px] font-medium bg-amber-100/70 text-amber-900 px-2 py-0.5 rounded-md border border-amber-200/60"
-                  >
-                    {type}
-                  </span>
-                ))}
-              </div>
+            {/* Flowing Open Prose (Zero nested boxes) */}
+            <div className="divide-y divide-[#5D7E96]/16 text-xs leading-relaxed">
+              <p className="pb-2.5 text-[#223545]">{ingredient.whatItDoes}</p>
+              <p className="py-2 text-[#183847]">
+                <strong className="text-[#29475A]">Pieles ideales:</strong>{' '}
+                {ingredient.recommendedSkinTypes.join(' · ')}
+              </p>
+              <p className="pt-2 text-[#6E2626]">
+                <strong>Precaución:</strong> {ingredient.incompatibleWith}
+                {ingredient.requiresSunscreenNextDay ? ' · Requiere SPF diario.' : ''}
+              </p>
             </div>
           </div>
 
-          {/* Bottom Card Controls */}
-          <div className="pt-3 mt-3 border-t border-amber-200/60 flex items-center justify-between gap-2">
+          <div className="pt-3 mt-3 border-t border-[#5D7E96]/20 flex items-center justify-between gap-2">
             <button
+              type="button"
               onClick={handleFlip}
-              className="py-1.5 px-2.5 text-xs font-semibold text-amber-800 hover:text-amber-950 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-300 flex items-center gap-1 transition-all"
+              className="text-xs font-semibold text-[#29475A] hover:text-[#17243A] flex items-center gap-1.5 py-2 px-1 underline underline-offset-4"
             >
-              <RotateCw className="w-3 h-3 text-amber-600" />
-              <span>Ver Advertencias ↷</span>
+              <RotateCw className="w-3.5 h-3.5" />
+              <span>Química y riesgo</span>
             </button>
 
             {onAddToFlask && (
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   onAddToFlask(ingredient);
                 }}
-                className={`py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs ${
-                  isInFlask
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#0B2B4A] hover:bg-[#0B2B4A]/90 text-white'
+                className={`py-2 px-4 rounded-full text-xs font-serif font-bold flex items-center gap-1.5 min-h-[38px] ${
+                  isInFlask ? 'dt-btn-spirit' : 'dt-btn-primary'
                 }`}
               >
-                <FlaskConical className="w-3.5 h-3.5 text-[#0EA5E9]" />
-                <span>{isInFlask ? 'En el Matraz ✓' : 'Colocar en Matraz'}</span>
+                <FlaskConical className="w-3.5 h-3.5" />
+                <span>{isInFlask ? 'En el matraz' : 'Colocar en matraz'}</span>
               </button>
             )}
           </div>
-        </div>
+        </article>
 
-        {/* ================= REVERSO ================= */}
-        <div className="w-full h-full backface-hidden rotate-y-180 absolute inset-0 rounded-2xl bg-[#FFF9EE] border-2 border-amber-400/90 shadow-md p-4 flex flex-col justify-between text-slate-800">
-          <div>
-            {/* Reverse Header */}
-            <div className="flex items-center justify-between pb-2 mb-2 border-b border-amber-200">
-              <span className="font-serif font-bold text-xs text-amber-900 flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-amber-600" />
-                Seguridad e Incompatibilidades
-              </span>
+        {/* ================= REVERSO: SEGURIDAD Y QUÍMICA NOCTURNA ================= */}
+        <article className="w-full h-full backface-hidden rotate-y-180 absolute inset-0 rounded-2xl dt-night-surface border border-[#83D9D1]/32 shadow-lg p-5 flex flex-col justify-between text-[#F2EADB]">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between pb-2.5 border-b border-[#83D9D1]/20">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-[#D98583]" />
+                <span className="font-serif font-bold text-sm text-[#FAF2E2]">
+                  Seguridad y Química
+                </span>
+              </div>
               <button
+                type="button"
                 onClick={handleFlip}
-                className="text-[11px] font-semibold text-amber-800 hover:text-amber-950 flex items-center gap-1 bg-amber-100/70 px-2 py-0.5 rounded border border-amber-300"
+                className="text-xs font-semibold text-[#83D9D1] hover:text-white flex items-center gap-1 py-1 px-1"
               >
                 <RotateCw className="w-3 h-3" />
-                Frente
+                <span>Anverso</span>
               </button>
             </div>
 
-            {/* Incompatible With */}
-            <div className="p-2.5 rounded-xl bg-rose-50/80 border border-rose-200 text-xs mb-2.5">
-              <div className="font-bold text-rose-800 text-[11px] mb-0.5 flex items-center gap-1">
-                <span>⛔ Con qué NO mezclarlo:</span>
+            <div className="divide-y divide-[#83D9D1]/16 text-xs leading-relaxed">
+              <div className="pb-2.5 space-y-1">
+                <div className="font-serif font-bold text-[#D98583]">Incompatibilidades</div>
+                <div className="font-semibold text-[#F6DFDF]">{ingredient.incompatibleWith}</div>
+                <p className="text-[#E3C6C6]">{ingredient.incompatibilityReason}</p>
               </div>
-              <div className="font-semibold text-rose-950 text-xs mb-1">
-                {ingredient.incompatibleWith}
-              </div>
-              <p className="text-[11px] text-rose-900/90 leading-snug">
-                {ingredient.incompatibilityReason}
-              </p>
-            </div>
 
-            {/* Dato Curioso Alquímico */}
-            <div className="p-2.5 rounded-xl bg-amber-100/70 border border-amber-300 text-xs">
-              <div className="font-bold text-amber-900 text-[11px] mb-1 flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                <span>Dato Curioso Alquímico:</span>
+              <div className="py-2.5">
+                <div className="font-serif font-bold text-[#83D9D1] mb-0.5">Rol químico</div>
+                <p className="text-[#D4E8F0]">{ingredient.chemicalRole}</p>
               </div>
-              <p className="text-[11px] text-amber-950 leading-relaxed italic">
+
+              <blockquote className="pt-2.5 font-serif italic text-[#DCD6EE]">
+                <span aria-hidden="true" className="text-[#B9ACDF] not-italic mr-1.5">✦</span>
                 &ldquo;{ingredient.curiousFact}&rdquo;
-              </p>
+              </blockquote>
             </div>
           </div>
 
-          {/* Reverse Footer */}
-          <div className="pt-2 border-t border-amber-200 flex items-center justify-between">
-            <span className="text-[10px] text-amber-800 italic">
-              Colección Alquímica de la Piel
-            </span>
+          <div className="pt-3 border-t border-[#83D9D1]/20 flex items-center justify-between gap-2">
+            <span className="text-xs text-[#C6D2E3] truncate">{ingredient.name}</span>
             <button
+              type="button"
               onClick={handleFlip}
-              className="py-1 px-3 text-xs font-bold bg-[#0B2B4A] text-white rounded-lg hover:bg-[#0B2B4A]/90"
+              className="text-xs font-serif font-bold text-[#D4AC62] hover:text-white underline underline-offset-4 py-1"
             >
-              Voltear al Frente ↶
+              Volver al frente
             </button>
           </div>
-        </div>
+        </article>
       </div>
     </div>
   );

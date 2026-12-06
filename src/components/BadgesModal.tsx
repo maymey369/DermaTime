@@ -4,7 +4,9 @@
  */
 
 import React from 'react';
-import { Award, Lock, CheckCircle2 } from 'lucide-react';
+import { Award, Lock, CheckCircle2, Sparkles } from 'lucide-react';
+import { AlchemicalModalShell } from './ui/AlchemicalModalShell';
+import { soundFx } from '../utils/audio';
 
 export interface BadgeItem {
   id: string;
@@ -89,75 +91,109 @@ interface BadgesModalProps {
 
 export const BadgesModal: React.FC<BadgesModalProps> = ({ unlockedBadgeIds, onClose }) => {
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200 animate-fadeIn">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
-          <div className="flex items-center gap-2">
-            <span className="p-1.5 rounded-lg bg-amber-100 text-amber-700">
-              <Award className="w-5 h-5" />
-            </span>
-            <div>
-              <h3 className="font-bold text-base text-slate-900">Salón de Insignias</h3>
-              <span className="text-xs text-slate-500">
-                {unlockedBadgeIds.length} de {ALL_BADGES.length} desbloqueadas
-              </span>
-            </div>
-          </div>
+    <AlchemicalModalShell
+      isOpen
+      onClose={onClose}
+      title="Cámara de Insignias y Sellos"
+      subtitle={`${unlockedBadgeIds.length} de ${ALL_BADGES.length} reliquias conseguidas en tu travesía`}
+      headerIcon={<Award className="w-5 h-5" />}
+      headerExtra={
+        <span className="font-mono tabular-nums text-xs text-[#83D9D1] pr-1 flex items-center gap-1">
+          <Sparkles className="w-3.5 h-3.5 text-[#D4AC62]" />
+          {unlockedBadgeIds.length}/{ALL_BADGES.length}
+        </span>
+      }
+      maxWidthClass="max-w-3xl"
+      surfaceVariant="wood"
+      bodyClassName="px-6 sm:px-8 py-6"
+      closeLabel="Cerrar cámara de insignias"
+      footer={
+        <div className="w-full flex items-center justify-between gap-2">
+          <span className="text-xs text-[#B6C5D8]">
+            Supera desafíos y prácticas para despertar la luz de cada sello.
+          </span>
           <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 text-base font-bold p-1"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 my-2">
-          {ALL_BADGES.map((b) => {
-            const isUnlocked = unlockedBadgeIds.includes(b.id);
-
-            return (
-              <div
-                key={b.id}
-                className={`p-3 rounded-xl border text-xs transition-all ${
-                  isUnlocked
-                    ? 'bg-amber-50/60 border-amber-200'
-                    : 'bg-slate-50/80 border-slate-200 opacity-60'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-2xl">{b.icon}</span>
-                  {isUnlocked ? (
-                    <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full">
-                      <CheckCircle2 className="w-3 h-3" />
-                      Conseguida
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-1 text-[10px] text-slate-400 bg-slate-200 px-1.5 py-0.5 rounded-full">
-                      <Lock className="w-2.5 h-2.5" />
-                      Bloqueada
-                    </span>
-                  )}
-                </div>
-
-                <div className="font-bold text-slate-900 mb-0.5">{b.name}</div>
-                <p className="text-[11px] text-slate-600 mb-1 leading-snug">{b.description}</p>
-                <div className="text-[10px] text-slate-500 italic">
-                  <strong>Cómo desbloquear:</strong> {b.howToUnlock}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="mt-4 pt-3 border-t border-slate-100 flex justify-end">
-          <button
-            onClick={onClose}
-            className="py-2 px-4 rounded-xl text-xs font-bold bg-[#0B2B4A] hover:bg-[#0B2B4A]/90 text-white shadow-xs"
+            type="button"
+            onClick={() => {
+              soundFx.playClick();
+              onClose();
+            }}
+            className="dt-btn-primary py-2 px-5 rounded-full text-xs font-serif font-bold min-h-[42px]"
           >
             Cerrar
           </button>
         </div>
+      }
+    >
+      {/* Relic Gallery: Floating Medallion Pedestals Separated by Hairlines (No Card Boxes) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+        {ALL_BADGES.map((b) => {
+          const isUnlocked = unlockedBadgeIds.includes(b.id);
+
+          return (
+            <article
+              key={b.id}
+              className="pb-5 border-b border-[#83D9D1]/16 flex items-start gap-4"
+            >
+              {/* Floating Relic Medallion Pedestal */}
+              <div className="relative shrink-0 mt-0.5">
+                {isUnlocked && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -inset-2 rounded-full bg-radial from-[#83D9D1]/42 via-[#D4AC62]/28 to-transparent blur-sm animate-softAura"
+                  />
+                )}
+                <div
+                  className={`relative w-14 h-14 rounded-full border-2 flex items-center justify-center text-2xl transition-all ${
+                    isUnlocked
+                      ? 'bg-gradient-to-br from-[#1C3352] to-[#132238] border-[#D4AC62] shadow-[0_0_20px_rgba(131,217,209,0.22)]'
+                      : 'bg-[#101A2C] border-[#384E6D]/70 grayscale opacity-45'
+                  }`}
+                >
+                  {b.icon}
+                </div>
+              </div>
+
+              {/* Unboxed Engraved Caption */}
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className={isUnlocked ? 'text-[#D4AC62] font-semibold' : 'text-[#7387A3]'}>
+                    {b.category}
+                  </span>
+                  <span aria-hidden="true" className="text-[#566C89]">·</span>
+                  {isUnlocked ? (
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#83D9D1]">
+                      <CheckCircle2 className="w-3 h-3" />
+                      <span>Conseguida</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[#7B8FA8]">
+                      <Lock className="w-3 h-3" />
+                      <span>Por despertar</span>
+                    </span>
+                  )}
+                </div>
+
+                <h3
+                  className={`font-serif font-bold text-base leading-snug ${
+                    isUnlocked ? 'text-[#FAF3E3]' : 'text-[#9CB0CA]'
+                  }`}
+                >
+                  {b.name}
+                </h3>
+
+                <p
+                  className={`text-xs leading-relaxed ${
+                    isUnlocked ? 'text-[#D6E1EE]' : 'text-[#7F93AE]'
+                  }`}
+                >
+                  {isUnlocked ? b.description : b.howToUnlock}
+                </p>
+              </div>
+            </article>
+          );
+        })}
       </div>
-    </div>
+    </AlchemicalModalShell>
   );
 };

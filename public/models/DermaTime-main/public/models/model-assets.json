@@ -1,0 +1,421 @@
+{
+  "title": "DermaTime - Modelos 3D locales",
+  "asset_count": 55,
+  "packs": [
+    {
+      "name": "Low Poly Alchemy Market Pack",
+      "author": "reodesuxz",
+      "files": 27,
+      "triangles": 2590,
+      "style": "low-poly, flat-shaded, simple shared materials",
+      "license_file": "/models/licenses/ALCHEMY_LICENSE.txt"
+    },
+    {
+      "name": "Low Poly Egypt Pack",
+      "author": "reodesuxz",
+      "files": 28,
+      "triangles": 2630,
+      "style": "low-poly, flat-shaded, simple shared materials",
+      "license_file": "/models/licenses/EGYPT_LICENSE.txt"
+    }
+  ],
+  "assets": [
+    {
+      "pack": "alchemy",
+      "file": "alchemy_table.glb",
+      "path": "/models/furniture/alchemy_table.glb",
+      "category": "furniture",
+      "bytes": 8036
+    },
+    {
+      "pack": "alchemy",
+      "file": "apothecary_cabinet.glb",
+      "path": "/models/furniture/apothecary_cabinet.glb",
+      "category": "furniture",
+      "bytes": 13044
+    },
+    {
+      "pack": "alchemy",
+      "file": "barrel.glb",
+      "path": "/models/furniture/barrel.glb",
+      "category": "furniture",
+      "bytes": 18772
+    },
+    {
+      "pack": "alchemy",
+      "file": "bookshelf.glb",
+      "path": "/models/furniture/bookshelf.glb",
+      "category": "furniture",
+      "bytes": 12752
+    },
+    {
+      "pack": "alchemy",
+      "file": "stool.glb",
+      "path": "/models/furniture/stool.glb",
+      "category": "furniture",
+      "bytes": 8920
+    },
+    {
+      "pack": "alchemy",
+      "file": "wall_shelf.glb",
+      "path": "/models/furniture/wall_shelf.glb",
+      "category": "furniture",
+      "bytes": 7256
+    },
+    {
+      "pack": "alchemy",
+      "file": "market_stall.glb",
+      "path": "/models/furniture/market_stall.glb",
+      "category": "furniture",
+      "bytes": 10680
+    },
+    {
+      "pack": "alchemy",
+      "file": "hanging_sign.glb",
+      "path": "/models/furniture/hanging_sign.glb",
+      "category": "furniture",
+      "bytes": 7240
+    },
+    {
+      "pack": "alchemy",
+      "file": "cauldron.glb",
+      "path": "/models/alchemy/cauldron.glb",
+      "category": "alchemy",
+      "bytes": 18300
+    },
+    {
+      "pack": "alchemy",
+      "file": "distiller.glb",
+      "path": "/models/alchemy/distiller.glb",
+      "category": "alchemy",
+      "bytes": 9240
+    },
+    {
+      "pack": "alchemy",
+      "file": "flask_round.glb",
+      "path": "/models/alchemy/flask_round.glb",
+      "category": "alchemy",
+      "bytes": 8216
+    },
+    {
+      "pack": "alchemy",
+      "file": "mortar_pestle.glb",
+      "path": "/models/alchemy/mortar_pestle.glb",
+      "category": "alchemy",
+      "bytes": 5064
+    },
+    {
+      "pack": "alchemy",
+      "file": "scales.glb",
+      "path": "/models/alchemy/scales.glb",
+      "category": "alchemy",
+      "bytes": 8440
+    },
+    {
+      "pack": "alchemy",
+      "file": "hourglass.glb",
+      "path": "/models/alchemy/hourglass.glb",
+      "category": "alchemy",
+      "bytes": 8960
+    },
+    {
+      "pack": "alchemy",
+      "file": "crystal_ball.glb",
+      "path": "/models/alchemy/crystal_ball.glb",
+      "category": "alchemy",
+      "bytes": 11956
+    },
+    {
+      "pack": "alchemy",
+      "file": "vial_rack.glb",
+      "path": "/models/alchemy/vial_rack.glb",
+      "category": "alchemy",
+      "bytes": 10072
+    },
+    {
+      "pack": "alchemy",
+      "file": "potion_blue.glb",
+      "path": "/models/ingredients/potion_blue.glb",
+      "category": "ingredients",
+      "bytes": 7572
+    },
+    {
+      "pack": "alchemy",
+      "file": "potion_green.glb",
+      "path": "/models/ingredients/potion_green.glb",
+      "category": "ingredients",
+      "bytes": 7584
+    },
+    {
+      "pack": "alchemy",
+      "file": "potion_red.glb",
+      "path": "/models/ingredients/potion_red.glb",
+      "category": "ingredients",
+      "bytes": 7584
+    },
+    {
+      "pack": "alchemy",
+      "file": "poison_skull_bottle.glb",
+      "path": "/models/ingredients/poison_skull_bottle.glb",
+      "category": "ingredients",
+      "bytes": 10560
+    },
+    {
+      "pack": "alchemy",
+      "file": "crate_herbs.glb",
+      "path": "/models/ingredients/crate_herbs.glb",
+      "category": "ingredients",
+      "bytes": 11140
+    },
+    {
+      "pack": "alchemy",
+      "file": "herb_bundle.glb",
+      "path": "/models/ingredients/herb_bundle.glb",
+      "category": "ingredients",
+      "bytes": 6588
+    },
+    {
+      "pack": "alchemy",
+      "file": "magic_crystal.glb",
+      "path": "/models/ingredients/magic_crystal.glb",
+      "category": "ingredients",
+      "bytes": 4712
+    },
+    {
+      "pack": "alchemy",
+      "file": "mushroom_red.glb",
+      "path": "/models/ingredients/mushroom_red.glb",
+      "category": "ingredients",
+      "bytes": 4508
+    },
+    {
+      "pack": "alchemy",
+      "file": "spell_book.glb",
+      "path": "/models/ingredients/spell_book.glb",
+      "category": "ingredients",
+      "bytes": 5160
+    },
+    {
+      "pack": "alchemy",
+      "file": "scroll.glb",
+      "path": "/models/ingredients/scroll.glb",
+      "category": "ingredients",
+      "bytes": 7220
+    },
+    {
+      "pack": "alchemy",
+      "file": "candle_skull.glb",
+      "path": "/models/ingredients/candle_skull.glb",
+      "category": "ingredients",
+      "bytes": 7248
+    },
+    {
+      "pack": "egypt",
+      "file": "archway.glb",
+      "path": "/models/architecture/archway.glb",
+      "category": "architecture",
+      "bytes": 5440
+    },
+    {
+      "pack": "egypt",
+      "file": "temple_gate_pylon.glb",
+      "path": "/models/architecture/temple_gate_pylon.glb",
+      "category": "architecture",
+      "bytes": 6788
+    },
+    {
+      "pack": "egypt",
+      "file": "column_papyrus.glb",
+      "path": "/models/architecture/column_papyrus.glb",
+      "category": "architecture",
+      "bytes": 11364
+    },
+    {
+      "pack": "egypt",
+      "file": "column_broken.glb",
+      "path": "/models/architecture/column_broken.glb",
+      "category": "architecture",
+      "bytes": 6608
+    },
+    {
+      "pack": "egypt",
+      "file": "hieroglyph_slab.glb",
+      "path": "/models/architecture/hieroglyph_slab.glb",
+      "category": "architecture",
+      "bytes": 8592
+    },
+    {
+      "pack": "egypt",
+      "file": "mudbrick_house.glb",
+      "path": "/models/architecture/mudbrick_house.glb",
+      "category": "architecture",
+      "bytes": 8456
+    },
+    {
+      "pack": "egypt",
+      "file": "stairs_stone.glb",
+      "path": "/models/architecture/stairs_stone.glb",
+      "category": "architecture",
+      "bytes": 5348
+    },
+    {
+      "pack": "egypt",
+      "file": "small_shrine.glb",
+      "path": "/models/architecture/small_shrine.glb",
+      "category": "architecture",
+      "bytes": 7672
+    },
+    {
+      "pack": "egypt",
+      "file": "pyramid.glb",
+      "path": "/models/architecture/pyramid.glb",
+      "category": "architecture",
+      "bytes": 3028
+    },
+    {
+      "pack": "egypt",
+      "file": "anubis_statue.glb",
+      "path": "/models/historical/egypt/anubis_statue.glb",
+      "category": "historical/egypt",
+      "bytes": 8124
+    },
+    {
+      "pack": "egypt",
+      "file": "brazier.glb",
+      "path": "/models/historical/egypt/brazier.glb",
+      "category": "historical/egypt",
+      "bytes": 9628
+    },
+    {
+      "pack": "egypt",
+      "file": "canopic_jar.glb",
+      "path": "/models/historical/egypt/canopic_jar.glb",
+      "category": "historical/egypt",
+      "bytes": 9544
+    },
+    {
+      "pack": "egypt",
+      "file": "cat_statue.glb",
+      "path": "/models/historical/egypt/cat_statue.glb",
+      "category": "historical/egypt",
+      "bytes": 7304
+    },
+    {
+      "pack": "egypt",
+      "file": "clay_amphora.glb",
+      "path": "/models/historical/egypt/clay_amphora.glb",
+      "category": "historical/egypt",
+      "bytes": 29052
+    },
+    {
+      "pack": "egypt",
+      "file": "desert_cactus.glb",
+      "path": "/models/historical/egypt/desert_cactus.glb",
+      "category": "historical/egypt",
+      "bytes": 5844
+    },
+    {
+      "pack": "egypt",
+      "file": "desert_rock.glb",
+      "path": "/models/historical/egypt/desert_rock.glb",
+      "category": "historical/egypt",
+      "bytes": 6216
+    },
+    {
+      "pack": "egypt",
+      "file": "golden_throne.glb",
+      "path": "/models/historical/egypt/golden_throne.glb",
+      "category": "historical/egypt",
+      "bytes": 7716
+    },
+    {
+      "pack": "egypt",
+      "file": "market_stall.glb",
+      "path": "/models/historical/egypt/market_stall.glb",
+      "category": "historical/egypt",
+      "bytes": 17464
+    },
+    {
+      "pack": "egypt",
+      "file": "obelisk.glb",
+      "path": "/models/historical/egypt/obelisk.glb",
+      "category": "historical/egypt",
+      "bytes": 5260
+    },
+    {
+      "pack": "egypt",
+      "file": "palm_tree.glb",
+      "path": "/models/historical/egypt/palm_tree.glb",
+      "category": "historical/egypt",
+      "bytes": 14292
+    },
+    {
+      "pack": "egypt",
+      "file": "papyrus_reeds.glb",
+      "path": "/models/historical/egypt/papyrus_reeds.glb",
+      "category": "historical/egypt",
+      "bytes": 14984
+    },
+    {
+      "pack": "egypt",
+      "file": "pharaoh_statue.glb",
+      "path": "/models/historical/egypt/pharaoh_statue.glb",
+      "category": "historical/egypt",
+      "bytes": 9188
+    },
+    {
+      "pack": "egypt",
+      "file": "reed_boat.glb",
+      "path": "/models/historical/egypt/reed_boat.glb",
+      "category": "historical/egypt",
+      "bytes": 6516
+    },
+    {
+      "pack": "egypt",
+      "file": "sand_dune.glb",
+      "path": "/models/historical/egypt/sand_dune.glb",
+      "category": "historical/egypt",
+      "bytes": 17532
+    },
+    {
+      "pack": "egypt",
+      "file": "sarcophagus.glb",
+      "path": "/models/historical/egypt/sarcophagus.glb",
+      "category": "historical/egypt",
+      "bytes": 7384
+    },
+    {
+      "pack": "egypt",
+      "file": "scarab_idol.glb",
+      "path": "/models/historical/egypt/scarab_idol.glb",
+      "category": "historical/egypt",
+      "bytes": 8560
+    },
+    {
+      "pack": "egypt",
+      "file": "sphinx.glb",
+      "path": "/models/historical/egypt/sphinx.glb",
+      "category": "historical/egypt",
+      "bytes": 11140
+    },
+    {
+      "pack": "egypt",
+      "file": "treasure_chest.glb",
+      "path": "/models/historical/egypt/treasure_chest.glb",
+      "category": "historical/egypt",
+      "bytes": 6344
+    }
+  ],
+  "missing_assets": [
+    {
+      "key": "humanBust",
+      "expected_path": "/models/characters/human_bust.glb",
+      "reason": "Neither supplied pack includes a human head/bust."
+    },
+    {
+      "key": "egyptianHall",
+      "expected_path": "/models/architecture/egyptian_stone_hall.glb",
+      "reason": "The Egypt pack contains individual architectural props, not a complete interior hall."
+    }
+  ]
+}

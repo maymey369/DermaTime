@@ -7,7 +7,16 @@ import React, { useState } from 'react';
 import { QuizQuestion } from '../data/skincareData';
 import { soundFx } from '../utils/audio';
 import confetti from 'canvas-confetti';
-import { CheckCircle2, XCircle, Award, ChevronRight, HelpCircle, Sparkles } from 'lucide-react';
+import { AlchemicalModalShell } from './ui/AlchemicalModalShell';
+import {
+  CheckCircle2,
+  XCircle,
+  Award,
+  ChevronRight,
+  HelpCircle,
+  Sparkles,
+  BookOpen,
+} from 'lucide-react';
 
 interface MiniQuizModalProps {
   title: string;
@@ -21,7 +30,6 @@ interface MiniQuizModalProps {
 
 export const MiniQuizModal: React.FC<MiniQuizModalProps> = ({
   title,
-  badgeId,
   badgeName,
   badgeIcon,
   questions,
@@ -35,6 +43,9 @@ export const MiniQuizModal: React.FC<MiniQuizModalProps> = ({
   const [isFinished, setIsFinished] = useState<boolean>(false);
 
   const currentQ = questions[currentQuestionIndex];
+  const progressPct = isFinished
+    ? 100
+    : Math.round(((currentQuestionIndex + (isAnswered ? 1 : 0)) / Math.max(1, questions.length)) * 100);
 
   const handleSelectOption = (index: number) => {
     if (isAnswered) return;
@@ -58,7 +69,7 @@ export const MiniQuizModal: React.FC<MiniQuizModalProps> = ({
       soundFx.playClick();
     } else {
       setIsFinished(true);
-      const passed = correctAnswersCount + (selectedOptionIndex === currentQ.correctIndex ? 0 : 0) >= 2;
+      const passed = correctAnswersCount >= 2;
       if (passed) {
         soundFx.playSuccess();
         confetti({
@@ -71,140 +82,199 @@ export const MiniQuizModal: React.FC<MiniQuizModalProps> = ({
     }
   };
 
+  const passedQuiz = correctAnswersCount >= 2;
+
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200 animate-fadeIn">
-        {!isFinished ? (
-          <div>
-            {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
-              <div className="flex items-center gap-2">
-                <span className="p-1.5 rounded-lg bg-sky-100 text-[#0EA5E9]">
-                  <HelpCircle className="w-4 h-4" />
-                </span>
-                <div>
-                  <h3 className="font-bold text-sm text-slate-900">{title}</h3>
-                  <span className="text-[11px] text-slate-500">
-                    Pregunta {currentQuestionIndex + 1} de {questions.length}
+    <AlchemicalModalShell
+      isOpen
+      onClose={onClose}
+      title={title}
+      subtitle={
+        isFinished
+          ? 'Veredicto del desafío de sabiduría'
+          : `Pregunta ${currentQuestionIndex + 1} de ${questions.length} · Sello: ${badgeName}`
+      }
+      headerIcon={<HelpCircle className="w-5 h-5" />}
+      headerExtra={
+        !isFinished && (
+          <span className="text-xs font-mono tabular-nums text-[#83D9D1] pr-1">
+            {currentQuestionIndex + 1}/{questions.length}
+          </span>
+        )
+      }
+      maxWidthClass="max-w-xl"
+      surfaceVariant="wood"
+      bodyClassName="px-6 sm:px-8 py-6"
+      closeLabel="Cerrar cuestionario"
+    >
+      {!isFinished ? (
+        <div className="space-y-6">
+          {/* Luminous Spirit Progress Conduit */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs text-[#C6D4E5]">
+              <span className="font-serif text-[#B9ACDF] flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#83D9D1]" />
+                <span>Desafío {currentQuestionIndex + 1} de {questions.length}</span>
+              </span>
+              <span className="font-mono tabular-nums text-[#83D9D1]">{progressPct}%</span>
+            </div>
+            <div className="h-1 rounded-full bg-[#0E1728] overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${progressPct}%`,
+                  background: 'linear-gradient(90deg, #D4AC62 0%, #B9ACDF 50%, #83D9D1 100%)',
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Open Editorial Question Headline (No inner box wrapper) */}
+          <h3 className="font-serif font-bold text-lg sm:text-xl text-[#FAF3E3] leading-snug">
+            {currentQ.question}
+          </h3>
+
+          {/* Interactive Option Rows Separated by Hairlines */}
+          <div className="divide-y divide-[#83D9D1]/16 border-y border-[#83D9D1]/16">
+            {currentQ.options.map((opt, idx) => {
+              const isSelected = idx === selectedOptionIndex;
+              const isRightOption = idx === currentQ.correctIndex;
+
+              let rowClass = 'text-[#E8EEF5] hover:bg-[#1E314D]/45';
+              let letterClass = 'border-[#D4AC62]/55 text-[#D4AC62]';
+
+              if (isAnswered) {
+                if (isRightOption) {
+                  rowClass = 'bg-[#17393B]/65 text-[#E5FAF4] font-semibold';
+                  letterClass = 'bg-[#29635B] text-[#E8FAF5] border-[#83D9D1]';
+                } else if (isSelected) {
+                  rowClass = 'bg-[#381E28]/65 text-[#F8DDDD] font-semibold';
+                  letterClass = 'bg-[#8F3535] text-[#FDF2F1] border-[#D98583]';
+                } else {
+                  rowClass = 'text-[#8396B0] opacity-55';
+                  letterClass = 'border-[#405574]/40 text-[#72859F]';
+                }
+              }
+
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  disabled={isAnswered}
+                  onClick={() => handleSelectOption(idx)}
+                  className={`w-full py-3.5 px-2.5 text-left text-xs sm:text-sm transition-colors flex items-start gap-3.5 min-h-[52px] focus-visible:outline-2 focus-visible:outline-[#83D9D1] ${rowClass}`}
+                >
+                  <span
+                    className={`w-7 h-7 rounded-full border font-serif font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 transition-colors ${letterClass}`}
+                  >
+                    {String.fromCharCode(65 + idx)}
+                  </span>
+                  <span className="flex-1 leading-snug pt-0.5">{opt}</span>
+
+                  {isAnswered && isRightOption && (
+                    <CheckCircle2 className="w-4 h-4 text-[#83D9D1] shrink-0 mt-1" />
+                  )}
+                  {isAnswered && isSelected && !isRightOption && (
+                    <XCircle className="w-4 h-4 text-[#D98583] shrink-0 mt-1" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Open Inline Scientific Explanation */}
+          {isAnswered && (
+            <div className="space-y-4 animate-fadeIn">
+              <div className="text-xs sm:text-sm text-[#D7ECF2] space-y-1">
+                <div className="flex items-center gap-1.5 font-serif font-bold text-[#83D9D1]">
+                  <BookOpen className="w-4 h-4" />
+                  <span>
+                    {selectedOptionIndex === currentQ.correctIndex
+                      ? 'Respuesta correcta · Evidencia científica'
+                      : 'Evidencia científica'}
                   </span>
                 </div>
+                <p className="leading-relaxed text-xs sm:text-[13px] opacity-95">
+                  {currentQ.explanation}
+                </p>
               </div>
 
-              <button
-                onClick={onClose}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Question Text */}
-            <div className="text-sm font-bold text-slate-800 mb-3 leading-snug">
-              {currentQ.question}
-            </div>
-
-            {/* Options List */}
-            <div className="space-y-2 mb-4">
-              {currentQ.options.map((opt, idx) => {
-                let btnStyle = 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200';
-
-                if (isAnswered) {
-                  if (idx === currentQ.correctIndex) {
-                    btnStyle = 'bg-emerald-50 text-emerald-900 border-emerald-300 font-semibold';
-                  } else if (idx === selectedOptionIndex) {
-                    btnStyle = 'bg-rose-50 text-rose-900 border-rose-300 font-semibold';
-                  } else {
-                    btnStyle = 'bg-slate-50 text-slate-400 border-slate-100 opacity-60';
-                  }
-                }
-
-                return (
-                  <button
-                    key={idx}
-                    disabled={isAnswered}
-                    onClick={() => handleSelectOption(idx)}
-                    className={`w-full p-2.5 rounded-xl border text-left text-xs transition-all flex items-start gap-2.5 ${btnStyle}`}
-                  >
-                    <span className="font-bold shrink-0 mt-0.5">
-                      {String.fromCharCode(65 + idx)}.
-                    </span>
-                    <span className="flex-1 leading-snug">{opt}</span>
-
-                    {isAnswered && idx === currentQ.correctIndex && (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    )}
-                    {isAnswered && idx === selectedOptionIndex && idx !== currentQ.correctIndex && (
-                      <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Explanation card after answering */}
-            {isAnswered && (
-              <div className="p-3 bg-sky-50 border border-sky-200 rounded-xl text-xs text-sky-950 mb-4 animate-fadeIn">
-                <strong className="block font-bold text-sky-900 mb-0.5">
-                  Explicación científica:
-                </strong>
-                <p className="leading-relaxed text-[11px] text-slate-700">{currentQ.explanation}</p>
-              </div>
-            )}
-
-            {/* Next question button */}
-            {isAnswered && (
               <div className="flex justify-end">
                 <button
+                  type="button"
                   onClick={handleNextQuestion}
-                  className="py-2 px-4 rounded-lg text-xs font-bold bg-[#0B2B4A] hover:bg-[#0B2B4A]/90 text-white flex items-center gap-1.5 shadow-sm transition-all"
+                  className="dt-btn-primary py-2.5 px-6 rounded-full text-xs font-serif font-bold flex items-center gap-1.5 min-h-[44px]"
                 >
                   <span>
-                    {currentQuestionIndex < questions.length - 1 ? 'Siguiente Pregunta' : 'Ver Resultados'}
+                    {currentQuestionIndex < questions.length - 1 ? 'Siguiente pregunta' : 'Ver resultado'}
                   </span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Floating Relic Completion Stage (Zero Nested Boxes) */
+        <div className="py-4 text-center space-y-5 animate-fadeIn">
+          <div className="relative mx-auto w-24 h-24 flex items-center justify-center">
+            {passedQuiz && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 rounded-full bg-radial from-[#83D9D1]/40 via-[#B9ACDF]/28 to-transparent blur-md animate-softAura"
+              />
             )}
-          </div>
-        ) : (
-          /* Finished Screen */
-          <div className="text-center py-2">
-            <div className="text-4xl mb-2">{badgeIcon}</div>
-            <h3 className="font-black text-lg text-slate-900 mb-1">
-              {correctAnswersCount >= 2 ? '¡Excelente aprendizaje!' : 'Buen intento'}
-            </h3>
-            <p className="text-xs text-slate-600 mb-4">
-              Acertaste <strong className="text-slate-900">{correctAnswersCount}</strong> de{' '}
-              <strong className="text-slate-900">{questions.length}</strong> preguntas científicas.
-            </p>
-
-            {correctAnswersCount >= 2 ? (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl mb-4 text-left flex items-center gap-3">
-                <span className="p-2 bg-emerald-100 rounded-xl text-emerald-700">
-                  <Award className="w-6 h-6" />
-                </span>
-                <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                    Insignia Desbloqueada
-                  </div>
-                  <div className="font-bold text-sm text-emerald-950">{badgeName}</div>
-                </div>
-              </div>
-            ) : (
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl mb-4 text-xs text-slate-600">
-                Necesitas al menos 2 aciertos para desbloquear la insignia. ¡Puedes intentarlo de nuevo cuando quieras!
-              </div>
-            )}
-
-            <button
-              onClick={onClose}
-              className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-[#0B2B4A] hover:bg-[#0B2B4A]/90 text-white shadow-sm"
+            <div
+              className={`relative w-20 h-20 rounded-full border-2 flex items-center justify-center text-4xl shadow-lg ${
+                passedQuiz
+                  ? 'bg-[#1A2D46] border-[#D4AC62] shadow-[0_0_28px_rgba(131,217,209,0.3)]'
+                  : 'bg-[#17243A] border-[#5B708F]'
+              }`}
             >
-              Continuar jugando
+              {badgeIcon}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <h3 className="font-serif font-bold text-2xl text-[#FAF3E3]">
+              {passedQuiz ? 'Desafío superado' : 'Conocimiento en progreso'}
+            </h3>
+            <p className="text-sm text-[#CBD8E8]">
+              Acertaste{' '}
+              <strong className="font-mono tabular-nums text-[#83D9D1]">
+                {correctAnswersCount}/{questions.length}
+              </strong>{' '}
+              preguntas dermatológicas.
+            </p>
+          </div>
+
+          {passedQuiz ? (
+            <div className="pt-2 border-t border-[#83D9D1]/18 flex items-center justify-center gap-2.5 text-sm text-[#F2EADB]">
+              <Award className="w-5 h-5 text-[#D4AC62]" />
+              <span>
+                Sello desbloqueado: <strong className="font-serif text-[#FAF3E3]">{badgeName}</strong>
+              </span>
+            </div>
+          ) : (
+            <p className="pt-2 border-t border-[#83D9D1]/18 text-xs sm:text-sm text-[#D1DCEB]">
+              Necesitas al menos 2 aciertos para iluminar el sello <strong className="text-[#D4AC62]">{badgeName}</strong>. Puedes intentarlo de nuevo cuando desees.
+            </p>
+          )}
+
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                soundFx.playClick();
+                onClose();
+              }}
+              className="dt-btn-primary py-2.5 px-8 rounded-full text-xs font-serif font-bold min-h-[44px]"
+            >
+              Volver al laboratorio
             </button>
           </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </AlchemicalModalShell>
   );
 };

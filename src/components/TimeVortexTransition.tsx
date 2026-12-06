@@ -6,7 +6,9 @@
 import React, { useEffect } from 'react';
 import { HistoricalEra } from '../data/skincareData';
 import { soundFx } from '../utils/audio';
-import { Sparkles, Compass } from 'lucide-react';
+import { Compass } from 'lucide-react';
+import { EraMedallion } from './ui/EraMedallion';
+import { getEraVisualTheme } from '../utils/eraTheme';
 
 interface TimeVortexTransitionProps {
   era: HistoricalEra;
@@ -18,37 +20,34 @@ export const TimeVortexTransition: React.FC<TimeVortexTransitionProps> = ({ era,
     soundFx.playTimeWarpWhoosh();
     const timer = setTimeout(() => {
       onFinish();
-    }, 1400);
+    }, 1350);
     return () => clearTimeout(timer);
   }, [onFinish]);
 
+  const theme = getEraVisualTheme(era.id);
+
   return (
-    <div className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center overflow-hidden animate-fadeIn">
-      {/* Background radial time warp glow */}
-      <div className="absolute inset-0 bg-radial from-amber-400/30 via-slate-950/70 to-slate-950/95 backdrop-blur-md" />
+    <div className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center overflow-hidden animate-backdropIn">
+      {/* Night-Blue & Petrol astral vortex backdrop */}
+      <div className="absolute inset-0 bg-radial from-[#29475A]/45 via-[#17243A]/90 to-[#0B1322]/96 backdrop-blur-md" />
 
-      {/* Swirling Portals */}
+      {/* Astrolabe Portal Rings */}
       <div className="relative flex items-center justify-center">
-        {/* Outer Vortex Ring */}
-        <div className="w-80 h-80 sm:w-96 sm:h-96 rounded-full border-4 border-dashed border-amber-400/80 animate-spin duration-1000" />
+        <div className="w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-dashed border-[#D4AC62]/75 animate-spin duration-1000" />
+        <div className="absolute w-56 h-56 sm:w-72 sm:h-72 rounded-full border border-dotted border-[#83D9D1]/75 animate-spin duration-700 reverse" />
+        <div className="absolute w-44 h-44 sm:w-56 sm:h-56 rounded-full border border-[#B9ACDF]/45" />
+        <div className="absolute w-36 h-36 rounded-full bg-radial from-[#83D9D1]/35 via-[#B9ACDF]/22 to-transparent blur-lg animate-softAura" />
 
-        {/* Middle Chromatic Ring */}
-        <div className="absolute w-60 h-60 sm:w-72 sm:h-72 rounded-full border-2 border-dotted border-sky-400 animate-spin duration-700 reverse" />
-
-        {/* Inner Light Core */}
-        <div className="absolute w-36 h-36 rounded-full bg-gradient-to-tr from-amber-300 via-amber-100 to-sky-300 blur-lg animate-pulse" />
-
-        {/* Center Era Information Badge */}
-        <div className="absolute text-center text-amber-100 px-6 py-4 rounded-2xl bg-[#1A120B]/90 border-2 border-amber-400 shadow-2xl backdrop-blur-md animate-fadeIn">
-          <div className="text-3xl mb-1">{era.badgeIcon}</div>
-          <div className="text-[10px] uppercase font-bold tracking-widest text-amber-400 flex items-center justify-center gap-1 mb-1">
-            <Compass className="w-3.5 h-3.5 animate-spin" />
-            <span>VIAJE EN EL TIEMPO</span>
+        {/* Center Era Medallion Plaque */}
+        <div className="relative text-center text-[#F2EADB] px-7 py-5 rounded-2xl dt-night-surface border border-[#D4AC62]/65 ring-1 ring-inset ring-[#83D9D1]/25 shadow-[0_24px_60px_rgba(4,9,20,0.8)] animate-fadeIn flex flex-col items-center">
+          <EraMedallion eraId={era.id} size={56} active visited className="mb-2.5" />
+          <div className="text-[11px] uppercase font-mono tracking-widest text-[#83D9D1] flex items-center justify-center gap-1.5 mb-1">
+            <Compass className="w-3.5 h-3.5 text-[#D4AC62] animate-spin" />
+            <span>Travesía temporal</span>
           </div>
-          <h2 className="font-serif font-black text-xl text-amber-200">
-            {era.name}
-          </h2>
-          <p className="text-xs text-amber-300/80 mt-0.5">{era.period}</p>
+          <h2 className="font-serif font-bold text-xl text-[#F2EADB]">{era.name}</h2>
+          <p className="font-mono text-xs text-[#B9ACDF] mt-0.5 tabular-nums">{era.period}</p>
+          <p className="text-[10px] font-medium text-[#D4AC62] mt-1">{theme.eraTag}</p>
         </div>
       </div>
     </div>

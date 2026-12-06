@@ -5,7 +5,16 @@
 
 import React, { useState } from 'react';
 import { soundFx } from '../utils/audio';
-import { Rotate3D, Sparkles, Layers, ShieldCheck, ChevronRight, Check } from 'lucide-react';
+import {
+  Rotate3D,
+  Sparkles,
+  Layers,
+  ShieldCheck,
+  ChevronRight,
+  Check,
+  Compass,
+} from 'lucide-react';
+import { AlchemicalModalShell } from './ui/AlchemicalModalShell';
 
 interface TutorialModalProps {
   onFinish: () => void;
@@ -16,22 +25,22 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ onFinish }) => {
 
   const steps = [
     {
-      title: '1. Tu Personaje en 3D y la Piel Viva',
-      icon: <Rotate3D className="w-8 h-8 text-[#0EA5E9]" />,
-      desc: 'Gira la cabeza 3D con el dedo o el ratón para inspeccionar cada ángulo. Verás en tiempo real cómo cambian la hidratación, las rojeces, las manchas, el brillo y la salud de la barrera cutánea.',
-      highlight: 'Usa los botones de Frente, Perfiles o Zoom para acercar la textura.',
+      title: '1. Tu Espíritu de la Piel en 3D',
+      icon: <Rotate3D className="w-8 h-8 text-[#83D9D1]" />,
+      desc: 'Gira el laboratorio con el dedo o el ratón para observar cada estación. Verás en tiempo real cómo responden la hidratación, la calma, las manchas y la barrera cutánea de tu compañero mágico.',
+      highlight: 'Usa las cámaras de Panorámica, Estantes, Caldero y Rostro en la barra superior.',
     },
     {
-      title: '2. Viaja en el Tiempo y Caza Mitos',
-      icon: <Sparkles className="w-8 h-8 text-amber-500" />,
-      desc: 'Explora 5 épocas históricas (desde el Antiguo Egipto hasta hoy) y prueba tratamientos reales. Después, desafía mitos virales caseros (limón, pasta dental, bicarbonato) para comprobar el daño que causan y descubrir su reemplazo seguro.',
-      highlight: 'Cada práctica peligrosa incluye su explicación científica dermatológica.',
+      title: '2. Viaja por 5 Épocas y Caza Mitos',
+      icon: <Sparkles className="w-8 h-8 text-[#D4AC62]" />,
+      desc: 'Abre el Astrolabio para recorrer del Antiguo Egipto a la Actualidad y simular preparados históricos. En modo Mitos, analiza trucos caseros como limón o bicarbonato y descubre su alternativa segura.',
+      highlight: 'Cada práctica documenta creencias de la época frente a evidencia dermatológica actual.',
     },
     {
-      title: '3. Formula con el Ingeniero Químico',
-      icon: <Layers className="w-8 h-8 text-[#10B981]" />,
-      desc: 'Elige el tipo de piel (grasa, seca, mixta o sensible) y combina ingredientes activos puros (nunca marcas). El Ingeniero Químico René analizará incompatibilidades de pH y oxidación para ayudarte a crear la rutina perfecta.',
-      highlight: 'Aviso importante: Orientación educativa; ante cualquier duda o condición médica consulta a un dermatólogo.',
+      title: '3. Formula con Criterio Científico',
+      icon: <Layers className="w-8 h-8 text-[#B9ACDF]" />,
+      desc: 'Explora las 7 familias químicas en los estantes, consulta al Maestro Alquimio y combina activos compatibles en el caldero respetando pH, horarios AM/PM y fotoprotección.',
+      highlight: 'Orientación educativa: ante dudas o condiciones médicas consulta siempre a un dermatólogo.',
     },
   ];
 
@@ -45,68 +54,89 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ onFinish }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 animate-fadeIn">
-        {/* Step indicator pills */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex gap-1.5">
-            {steps.map((_, idx) => (
-              <div
-                key={idx}
-                className={`h-1.5 rounded-full transition-all ${
-                  idx === currentStep ? 'w-8 bg-[#0EA5E9]' : 'w-2.5 bg-slate-200'
-                }`}
-              />
-            ))}
-          </div>
-
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Paso {currentStep + 1} de 3
-          </span>
-        </div>
-
-        {/* Step Content */}
-        <div className="text-center py-2">
-          <div className="w-16 h-16 mx-auto mb-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center shadow-xs">
-            {steps[currentStep].icon}
-          </div>
-
-          <h3 className="font-black text-lg text-slate-900 mb-2">
-            {steps[currentStep].title}
-          </h3>
-
-          <p className="text-xs text-slate-600 leading-relaxed mb-4">
-            {steps[currentStep].desc}
-          </p>
-
-          <div className="p-2.5 bg-sky-50 border border-sky-100 rounded-xl text-[11px] font-medium text-sky-900 text-left flex items-start gap-2 mb-5">
-            <ShieldCheck className="w-4 h-4 text-[#0EA5E9] shrink-0 mt-0.5" />
-            <span>{steps[currentStep].highlight}</span>
-          </div>
-        </div>
-
-        {/* Navigation Buttons */}
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+    <AlchemicalModalShell
+      isOpen
+      onClose={onFinish}
+      title="Crónica de Bienvenida"
+      subtitle="Guía rápida del laboratorio DermaTime"
+      headerIcon={<Compass className="w-5 h-5" />}
+      headerExtra={
+        <span className="font-mono tabular-nums text-xs text-[#83D9D1] pr-1">
+          {currentStep + 1}/{steps.length}
+        </span>
+      }
+      maxWidthClass="max-w-md"
+      surfaceVariant="wood"
+      bodyClassName="px-6 sm:px-7 py-6"
+      closeLabel="Cerrar guía"
+      footer={
+        <>
           <button
-            onClick={onFinish}
-            className="py-2 px-3 text-xs font-semibold text-slate-500 hover:text-slate-800"
+            type="button"
+            onClick={() => {
+              soundFx.playClick();
+              onFinish();
+            }}
+            className="text-xs font-semibold text-[#A9BCD4] hover:text-white py-2 px-2"
           >
-            Saltar tutorial
+            Saltar guía
           </button>
 
           <button
+            type="button"
             onClick={handleNext}
-            className="py-2.5 px-5 rounded-xl text-xs font-bold bg-[#0B2B4A] hover:bg-[#0B2B4A]/90 text-white flex items-center gap-1.5 shadow-sm transition-all"
+            className="dt-btn-primary py-2 px-5 rounded-full text-xs font-serif font-bold flex items-center gap-1.5 min-h-[42px]"
           >
-            <span>{currentStep < steps.length - 1 ? 'Siguiente' : '¡Comenzar DermaTime!'}</span>
+            <span>{currentStep < steps.length - 1 ? 'Siguiente' : 'Entrar al laboratorio'}</span>
             {currentStep < steps.length - 1 ? (
               <ChevronRight className="w-4 h-4" />
             ) : (
-              <Check className="w-4 h-4 text-[#10B981]" />
+              <Check className="w-4 h-4" />
             )}
           </button>
+        </>
+      }
+    >
+      <div className="space-y-5">
+        {/* Step Progress Conduit */}
+        <div className="flex gap-2">
+          {steps.map((_, idx) => (
+            <div
+              key={idx}
+              className={`h-1 flex-1 rounded-full transition-all duration-200 ${
+                idx <= currentStep
+                  ? 'bg-gradient-to-r from-[#D4AC62] to-[#83D9D1]'
+                  : 'bg-[#29475A]/55'
+              }`}
+            />
+          ))}
+        </div>
+
+        <div className="text-center space-y-3.5 py-1">
+          <div className="relative w-20 h-20 mx-auto flex items-center justify-center">
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-radial from-[#83D9D1]/32 via-[#B9ACDF]/22 to-transparent blur-sm animate-softAura"
+            />
+            <div className="relative w-16 h-16 rounded-full bg-[#132035] border border-[#D4AC62]/60 flex items-center justify-center shadow-lg">
+              {steps[currentStep].icon}
+            </div>
+          </div>
+
+          <h3 className="font-serif font-bold text-lg text-[#FAF3E3] leading-snug">
+            {steps[currentStep].title}
+          </h3>
+
+          <p className="text-xs sm:text-sm text-[#D1DCEB] leading-relaxed">
+            {steps[currentStep].desc}
+          </p>
+
+          <div className="pt-3 border-t border-[#83D9D1]/18 text-xs text-[#9EE2DC] text-left flex items-start gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#83D9D1] shrink-0 mt-0.5" />
+            <span className="leading-snug">{steps[currentStep].highlight}</span>
+          </div>
         </div>
       </div>
-    </div>
+    </AlchemicalModalShell>
   );
 };

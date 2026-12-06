@@ -1,18 +1,269 @@
 @import "tailwindcss";
 
-@keyframes fadeIn {
+@theme {
+  --font-serif: "Cinzel", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --dt-night: #17243a;
+  --dt-night-deep: #0f1829;
+  --dt-petrol: #29475a;
+  --dt-lavender: #b9acdf;
+  --dt-ivory: #f2eadb;
+  --dt-ivory-bright: #f7f2e7;
+  --dt-gold: #d4ac62;
+  --dt-gold-bright: #ebd08f;
+  --dt-turquoise: #83d9d1;
+  --dt-coral: #d98583;
+  --dt-sage: #3d7f63;
+  --dt-ink: #1b2434;
+  --dt-ink-muted: #4b586e;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--dt-night-deep);
+    color: var(--dt-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+}
+
+/* Smooth compositor-only transitions */
+@keyframes dtFadeScaleIn {
   from {
     opacity: 0;
-    transform: scale(0.98);
+    transform: translateY(6px) scale(0.985);
   }
   to {
     opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dtBackdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dtPulseSoft {
+  0%, 100% {
+    opacity: 0.72;
     transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
   }
 }
 
 .animate-fadeIn {
-  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: dtFadeScaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-backdropIn {
+  animation: dtBackdropFade 0.18s ease-out forwards;
+}
+
+.animate-softAura {
+  animation: dtPulseSoft 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
+  .animate-backdropIn,
+  .animate-softAura,
+  .animate-spin,
+  .animate-pulse {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* =========================================================
+ * DERMATIME VISUAL SURFACES (Night Blue, Petrol, Ivory, Pearl)
+ * ========================================================= */
+
+/* Deep translucent obsidian-indigo frame for game HUD & arcane modals */
+.dt-wood-surface,
+.dt-night-surface {
+  background:
+    radial-gradient(circle at 18% 0%, rgba(131, 217, 209, 0.11), transparent 45%),
+    radial-gradient(circle at 86% 14%, rgba(185, 172, 223, 0.12), transparent 48%),
+    linear-gradient(175deg, rgba(23, 36, 58, 0.96) 0%, rgba(16, 26, 43, 0.97) 58%, rgba(25, 44, 62, 0.96) 100%);
+  color: #f2eadb;
+}
+
+/* Translucent Midnight Petrol glass for floating 3D HUD & quick cards */
+.dt-hud-glass {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(131, 217, 209, 0.12), transparent 55%),
+    linear-gradient(180deg, rgba(23, 36, 58, 0.88) 0%, rgba(17, 28, 46, 0.92) 100%);
+  backdrop-filter: blur(10px);
+  color: #f2eadb;
+}
+
+/* Refined Ivory Codex surface (historical narratives without flat beige wash) */
+.dt-parchment-surface,
+.dt-ivory-surface {
+  background:
+    radial-gradient(circle at 12% 8%, rgba(255, 252, 245, 0.88), transparent 52%),
+    radial-gradient(circle at 90% 92%, rgba(212, 172, 98, 0.12), transparent 48%),
+    radial-gradient(circle at 88% 10%, rgba(185, 172, 223, 0.1), transparent 40%),
+    linear-gradient(180deg, #f6f0e4 0%, #ede3cf 100%);
+  color: #1f2430;
+}
+
+/* 20th Century Retro Scientific Archive (Crema + Salvia + Petróleo subtle grid) */
+.dt-retro-archive-surface {
+  background:
+    radial-gradient(circle at 86% 12%, rgba(131, 217, 209, 0.12), transparent 45%),
+    linear-gradient(rgba(41, 71, 90, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(41, 71, 90, 0.035) 1px, transparent 1px),
+    linear-gradient(180deg, #f3f0e5 0%, #e7e7dc 100%);
+  background-size: auto, 22px 22px, 22px 22px, auto;
+  color: #1a2d38;
+}
+
+/* Modern Clinical Pearl & Turquoise Dossier (Actualidad & science sheets) */
+.dt-dossier-surface {
+  background:
+    radial-gradient(circle at 88% 8%, rgba(131, 217, 209, 0.2), transparent 44%),
+    radial-gradient(circle at 10% 90%, rgba(185, 172, 223, 0.14), transparent 48%),
+    linear-gradient(180deg, #f6f9fb 0%, #e9f0f4 100%);
+  color: #162635;
+}
+
+/* =========================================================
+ * GAME-GRADE BUTTONS & CONTROLS
+ * ========================================================= */
+
+/* Primary Gold Emblem Control */
+.dt-btn-primary {
+  background: linear-gradient(180deg, #e7c67e 0%, #d4ac62 52%, #b78a3a 100%);
+  color: #141c2c;
+  border: 1px solid rgba(246, 226, 173, 0.85);
+  box-shadow:
+    0 3px 12px rgba(9, 15, 28, 0.36),
+    0 0 0 1px rgba(212, 172, 98, 0.2),
+    inset 0 1px 0 rgba(255, 250, 232, 0.7);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms ease, box-shadow 160ms ease;
+}
+.dt-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow:
+    0 5px 16px rgba(212, 172, 98, 0.32),
+    0 0 12px rgba(131, 217, 209, 0.2),
+    inset 0 1px 0 rgba(255, 252, 240, 0.85);
+}
+.dt-btn-primary:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* Petrol & Night Blue Ornamental Control */
+.dt-btn-secondary-dark {
+  background: linear-gradient(180deg, #29475a 0%, #1c3146 100%);
+  color: #f2eadb;
+  border: 1px solid rgba(185, 172, 223, 0.42);
+  box-shadow:
+    0 2px 8px rgba(8, 13, 24, 0.32),
+    inset 0 1px 0 rgba(131, 217, 209, 0.16);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+.dt-btn-secondary-dark:hover:not(:disabled) {
+  border-color: rgba(212, 172, 98, 0.78);
+  background: linear-gradient(180deg, #31546b 0%, #223b54 100%);
+  box-shadow: 0 3px 12px rgba(131, 217, 209, 0.16);
+}
+.dt-btn-secondary-dark:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* Ivory / Slate Secondary Control */
+.dt-btn-secondary-parchment {
+  background: linear-gradient(180deg, rgba(247, 242, 231, 0.92) 0%, rgba(232, 223, 206, 0.92) 100%);
+  color: #1d2b3e;
+  border: 1px solid rgba(41, 71, 90, 0.32);
+  box-shadow: 0 1px 4px rgba(15, 24, 41, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), background 160ms ease, border-color 160ms ease;
+}
+.dt-btn-secondary-parchment:hover:not(:disabled) {
+  background: linear-gradient(180deg, #faf6ee 0%, #ebe1cf 100%);
+  border-color: rgba(212, 172, 98, 0.75);
+}
+.dt-btn-secondary-parchment:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* Spirit-infused Turquoise-Petrol Active Flask / Magic Action */
+.dt-btn-spirit {
+  background: linear-gradient(180deg, #224a5e 0%, #173446 100%);
+  color: #e9fbf9;
+  border: 1px solid rgba(131, 217, 209, 0.65);
+  box-shadow: 0 2px 10px rgba(131, 217, 209, 0.2), inset 0 1px 0 rgba(185, 172, 223, 0.25);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms ease;
+}
+.dt-btn-spirit:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* Coral Risk Control */
+.dt-btn-danger-soft {
+  background: rgba(217, 133, 131, 0.16);
+  color: #822b2b;
+  border: 1px solid rgba(217, 133, 131, 0.55);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.dt-btn-danger-soft:hover:not(:disabled) {
+  background: rgba(217, 133, 131, 0.26);
+  border-color: rgba(217, 133, 131, 0.85);
+}
+
+/* Open Codex Spread & Editorial Typography Helpers */
+.dt-codex-left-page {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(255, 252, 245, 0.72), transparent 55%),
+    linear-gradient(90deg, rgba(23, 36, 58, 0.04) 0%, transparent 18%, transparent 86%, rgba(23, 36, 58, 0.09) 100%),
+    linear-gradient(180deg, #f4ecdc 0%, #eadec8 100%);
+  color: #1f2430;
+}
+
+.dt-codex-right-page {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(255, 252, 245, 0.8), transparent 52%),
+    linear-gradient(90deg, rgba(23, 36, 58, 0.09) 0%, transparent 10%, transparent 94%, rgba(23, 36, 58, 0.03) 100%),
+    linear-gradient(180deg, #f7f1e5 0%, #eee4d0 100%);
+  color: #1f2430;
+}
+
+.dt-codex-left-retro {
+  background:
+    linear-gradient(90deg, transparent 86%, rgba(23, 36, 58, 0.07) 100%),
+    linear-gradient(rgba(41, 71, 90, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(41, 71, 90, 0.035) 1px, transparent 1px),
+    linear-gradient(180deg, #efece0 0%, #e4e3d6 100%);
+  background-size: auto, 22px 22px, 22px 22px, auto;
+  color: #1a2d38;
+}
+
+.dt-codex-left-dossier {
+  background:
+    linear-gradient(90deg, transparent 86%, rgba(23, 36, 58, 0.06) 100%),
+    radial-gradient(circle at 18% 14%, rgba(131, 217, 209, 0.16), transparent 50%),
+    linear-gradient(180deg, #eef4f7 0%, #e4ecf1 100%);
+  color: #162635;
 }
 
 /* 3D Flip Card classes */
@@ -30,23 +281,20 @@
   transform: rotateY(180deg);
 }
 
-/* Custom subtle scrollbar */
+/* Subtle Celestial Scrollbar */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
-
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: rgba(23, 36, 58, 0.08);
 }
-
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: rgba(41, 71, 90, 0.45);
   border-radius: 9999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: rgba(212, 172, 98, 0.72);
 }
 
 /* Hide scrollbar utility */
