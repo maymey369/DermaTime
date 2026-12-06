@@ -46,6 +46,8 @@ import { EraMedallion } from './ui/EraMedallion';
 import {
   HistoricalSpecimenIllustration,
   SkinImpactDiagram,
+  EraArchiveSeal,
+  FormulationArchitectureDiagram,
 } from './ui/EditorialIllustrations';
 import { Atom, ShieldCheck, AlertTriangle } from 'lucide-react';
 
@@ -4001,12 +4003,10 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                 {/* Editorial Title & Illustrated Specimen */}
                 <div className={`pb-5 border-b ${eraTheme.headerStripClass} flex items-start justify-between gap-4`}>
                   <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono opacity-80">
-                      <span className="font-semibold">{briefHistoricalCard.eraName}</span>
-                      <span aria-hidden="true">·</span>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono opacity-85">
+                      <EraArchiveSeal eraId={currentEra.id} isHarmful={tr.isHarmful} />
+                      <span aria-hidden="true" className="opacity-45">·</span>
                       <span className="tabular-nums">{briefHistoricalCard.eraPeriod}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>Archivo {tr.id.toUpperCase()}</span>
                     </div>
 
                     <h3 className={`font-serif font-bold text-xl sm:text-2xl leading-tight break-words ${eraTheme.titleColorClass}`}>
@@ -4038,32 +4038,32 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                   />
                 </div>
 
-                {/* Physiological Effect Bars from real deltaState */}
-                {Object.keys(tr.deltaState).length > 0 && (
-                  <section className={`py-4 border-b ${eraTheme.headerStripClass}`}>
-                    <h5 className={`${eraTheme.labelClass} mb-2.5`}>
-                      Impacto fisiológico observado
-                    </h5>
-                    <SkinImpactDiagram delta={tr.deltaState} />
-                  </section>
-                )}
+                {/* Flowing Editorial Sections (Negative-space rhythm — minimal lines) */}
+                <div className="space-y-6 mt-6">
+                  {Object.keys(tr.deltaState).length > 0 && (
+                    <section className="space-y-2.5">
+                      <h5 className={eraTheme.labelClass}>
+                        Impacto fisiológico observado
+                      </h5>
+                      <SkinImpactDiagram delta={tr.deltaState} />
+                    </section>
+                  )}
 
-                {/* Flowing Editorial Sections (Zero nested boxes) */}
-                <div className={`divide-y ${eraTheme.dividerClass}`}>
                   {usesModernFormulation ? (
-                    <section className="py-4 space-y-2">
+                    <section className="space-y-2.5">
                       <h5 className={eraTheme.labelClass}>Componentes y formulación</h5>
-                      <p className="leading-relaxed">
-                        <strong className="font-semibold">Componentes: </strong>
-                        {tr.materialsUsed.join(' · ')}
-                      </p>
+                      <FormulationArchitectureDiagram
+                        materialsUsed={tr.materialsUsed}
+                        isHarmful={tr.isHarmful}
+                        eraId={currentEra.id}
+                      />
                       <p className="opacity-95 leading-relaxed">
                         <strong className="font-semibold">Formulación: </strong>
                         {tr.historicalPreparation}
                       </p>
                     </section>
                   ) : (
-                    <section className="py-4 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                    <section className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-7">
                       <div>
                         <h5 className={`${eraTheme.labelClass} mb-1.5`}>Materiales</h5>
                         <p className="font-medium leading-relaxed">{tr.materialsUsed.join(' · ')}</p>
@@ -4075,15 +4075,15 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                     </section>
                   )}
 
-                  <section className="py-4">
-                    <h5 className={`${eraTheme.labelClass} mb-2`}>{useHeading}</h5>
+                  <section>
+                    <h5 className={`${eraTheme.labelClass} mb-1.5`}>{useHeading}</h5>
                     <blockquote className="pl-1 font-serif italic text-[14px] sm:text-[15px] leading-relaxed opacity-95">
                       <span aria-hidden="true" className="text-[#C89B3C] mr-1.5 font-sans not-italic">✦</span>
                       {tr.attributedUse}
                     </blockquote>
                   </section>
 
-                  <section className="py-4 grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-7">
+                  <section className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-7">
                     <div>
                       <h5 className={`${eraTheme.labelClass} mb-1.5`}>Evidencia científica</h5>
                       <p className="text-[#163242] leading-relaxed">{tr.explanation}</p>
@@ -4100,8 +4100,8 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                     </div>
                   </section>
 
-                  <section className="pt-4 pb-1">
-                    <h5 className={`${eraTheme.labelClass} mb-1.5`}>Precauciones</h5>
+                  <section className="border-l-2 border-[#D4AC62]/50 pl-3.5 py-0.5">
+                    <h5 className={`${eraTheme.labelClass} mb-1`}>Marginalia · Precauciones de archivo</h5>
                     <p className="text-xs sm:text-[13px] opacity-85 italic leading-relaxed">
                       {currentEra.mission.educationalNote}
                     </p>

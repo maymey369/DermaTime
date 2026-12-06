@@ -290,3 +290,161 @@ export const SkinImpactDiagram: React.FC<SkinImpactDiagramProps> = ({
     </div>
   );
 };
+
+interface EraArchiveSealProps {
+  eraId: string;
+  isHarmful?: boolean;
+  className?: string;
+}
+
+/**
+ * Era-specific archival seal / marginalia stamp for historical & clinical dossiers.
+ */
+export const EraArchiveSeal: React.FC<EraArchiveSealProps> = ({
+  eraId,
+  isHarmful = false,
+  className = '',
+}) => {
+  const isModern = eraId === 'actualidad';
+  const isSiglo20 = eraId === 'siglo20';
+
+  const label = isModern
+    ? isHarmful
+      ? 'ALERTA DERMATOLÓGICA'
+      : 'VALIDACIÓN CLÍNICA'
+    : isSiglo20
+      ? 'ARCHIVO CLÍNICO · S. XX'
+      : eraId === 'egipto'
+        ? 'SELLO DEL NILO'
+        : eraId === 'roma'
+          ? 'SELLO TERMAL'
+          : 'SELLO DE BOTICA';
+
+  const toneClass = isHarmful
+    ? 'text-[#8C2B29] border-[#C96A68]/55'
+    : isModern
+      ? 'text-[#1E4F63] border-[#5E8299]/55'
+      : isSiglo20
+        ? 'text-[#24515A] border-[#3E6A75]/55'
+        : 'text-[#6D4C1D] border-[#C89B3C]/60';
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 border border-dashed rounded-md text-[10px] font-mono uppercase tracking-wider opacity-85 ${toneClass} ${className}`}
+    >
+      <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+        {isModern || isSiglo20 ? (
+          <>
+            <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.1" />
+            <circle cx="6" cy="6" r="1.6" fill="#83D9D1" stroke="currentColor" strokeWidth="0.7" />
+          </>
+        ) : (
+          <>
+            <path
+              d="M6 1L7.3 4.7L11 6L7.3 7.3L6 11L4.7 7.3L1 6L4.7 4.7L6 1Z"
+              stroke="currentColor"
+              strokeWidth="1"
+              fill="#B9ACDF"
+              fillOpacity="0.25"
+            />
+          </>
+        )}
+      </svg>
+      <span>{label}</span>
+    </span>
+  );
+};
+
+interface FormulationArchitectureDiagramProps {
+  materialsUsed: string[];
+  isHarmful: boolean;
+  eraId: string;
+  className?: string;
+}
+
+/**
+ * Clean unboxed pathway diagram connecting the real documented components
+ * (materialsUsed) to the verified dermatological safety outcome.
+ */
+export const FormulationArchitectureDiagram: React.FC<FormulationArchitectureDiagramProps> = ({
+  materialsUsed,
+  isHarmful,
+  eraId,
+  className = '',
+}) => {
+  if (!materialsUsed || materialsUsed.length === 0) return null;
+
+  const isModern = eraId === 'actualidad';
+  const lineTone = isModern ? 'border-[#5E8299]/40 text-[#163042]' : 'border-[#3E6A75]/38 text-[#1C3842]';
+  const outcomeTone = isHarmful ? 'text-[#8A2626]' : 'text-[#1E543E]';
+
+  return (
+    <div
+      className={`flex flex-wrap items-center gap-y-2 gap-x-2 text-[12px] ${className}`}
+      aria-label="Esquema de componentes y seguridad"
+    >
+      {materialsUsed.map((material, idx) => (
+        <React.Fragment key={material}>
+          <span className={`inline-flex items-center gap-1.5 pb-0.5 border-b border-dashed font-medium ${lineTone}`}>
+            <span
+              aria-hidden="true"
+              className="w-1.5 h-1.5 rounded-full bg-[#83D9D1] ring-1 ring-[#29475A]/35"
+            />
+            <span>{material}</span>
+          </span>
+          {idx < materialsUsed.length - 1 && (
+            <span aria-hidden="true" className="text-[11px] font-mono text-[#29475A]/55">
+              +
+            </span>
+          )}
+        </React.Fragment>
+      ))}
+      <span aria-hidden="true" className="text-xs font-mono text-[#29475A]/65 px-0.5">
+        →
+      </span>
+      <span className={`inline-flex items-center gap-1.5 font-serif font-bold text-[11px] ${outcomeTone}`}>
+        <span
+          aria-hidden="true"
+          className={`w-2 h-2 rounded-full ${isHarmful ? 'bg-[#C96A68]' : 'bg-[#3D7F63]'}`}
+        />
+        <span>{isHarmful ? 'Estrés de barrera' : 'Perfil tolerado'}</span>
+      </span>
+    </div>
+  );
+};
+
+interface SpiritAmbientFiligreeProps {
+  className?: string;
+}
+
+/**
+ * Restrained Skin Spirit luminous ornament (pearl + ice-blue + lavender motes).
+ */
+export const SpiritAmbientFiligree: React.FC<SpiritAmbientFiligreeProps> = ({
+  className = '',
+}) => (
+  <svg
+    width="76"
+    height="16"
+    viewBox="0 0 76 16"
+    fill="none"
+    className={`pointer-events-none select-none ${className}`}
+    aria-hidden="true"
+  >
+    <path
+      d="M2 8C16 2.5 26 13.5 38 8C50 2.5 60 13.5 74 8"
+      stroke="#83D9D1"
+      strokeWidth="0.9"
+      strokeOpacity="0.48"
+      strokeLinecap="round"
+    />
+    <path
+      d="M38 3L39.2 6.8L43 8L39.2 9.2L38 13L36.8 9.2L33 8L36.8 6.8L38 3Z"
+      fill="#F7F2E7"
+      fillOpacity="0.88"
+    />
+    <circle cx="16" cy="6.2" r="1.4" fill="#B9ACDF" fillOpacity="0.75" />
+    <circle cx="60" cy="9.8" r="1.4" fill="#83D9D1" fillOpacity="0.8" />
+  </svg>
+);
+

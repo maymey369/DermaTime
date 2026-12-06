@@ -67,6 +67,17 @@
   }
 }
 
+@keyframes dtSpiritSparkle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.08);
+  }
+}
+
 .animate-fadeIn {
   animation: dtFadeScaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -79,10 +90,15 @@
   animation: dtPulseSoft 3.2s ease-in-out infinite;
 }
 
+.animate-spiritSparkle {
+  animation: dtSpiritSparkle 3.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fadeIn,
   .animate-backdropIn,
   .animate-softAura,
+  .animate-spiritSparkle,
   .animate-spin,
   .animate-pulse {
     animation: none !important;
@@ -126,14 +142,12 @@
   color: #1f2430;
 }
 
-/* 20th Century Retro Scientific Archive (Crema + Salvia + Petróleo subtle grid) */
+/* 20th Century Retro Scientific Archive (Warm Cream + Sage + Whisper Petrol) */
 .dt-retro-archive-surface {
   background:
-    radial-gradient(circle at 86% 12%, rgba(131, 217, 209, 0.12), transparent 45%),
-    linear-gradient(rgba(41, 71, 90, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(41, 71, 90, 0.035) 1px, transparent 1px),
-    linear-gradient(180deg, #f3f0e5 0%, #e7e7dc 100%);
-  background-size: auto, 22px 22px, 22px 22px, auto;
+    radial-gradient(circle at 86% 12%, rgba(131, 217, 209, 0.11), transparent 48%),
+    radial-gradient(circle at 14% 88%, rgba(107, 191, 155, 0.08), transparent 46%),
+    linear-gradient(180deg, #f4f1e6 0%, #eae9de 100%);
   color: #1a2d38;
 }
 
@@ -235,7 +249,7 @@
 .dt-codex-left-page {
   background:
     radial-gradient(circle at 12% 14%, rgba(255, 252, 245, 0.72), transparent 55%),
-    linear-gradient(90deg, rgba(23, 36, 58, 0.04) 0%, transparent 18%, transparent 86%, rgba(23, 36, 58, 0.09) 100%),
+    linear-gradient(90deg, rgba(23, 36, 58, 0.04) 0%, transparent 18%, transparent 84%, rgba(23, 36, 58, 0.11) 100%),
     linear-gradient(180deg, #f4ecdc 0%, #eadec8 100%);
   color: #1f2430;
 }
@@ -243,27 +257,39 @@
 .dt-codex-right-page {
   background:
     radial-gradient(circle at 88% 12%, rgba(255, 252, 245, 0.8), transparent 52%),
-    linear-gradient(90deg, rgba(23, 36, 58, 0.09) 0%, transparent 10%, transparent 94%, rgba(23, 36, 58, 0.03) 100%),
+    linear-gradient(90deg, rgba(23, 36, 58, 0.11) 0%, transparent 11%, transparent 94%, rgba(23, 36, 58, 0.03) 100%),
     linear-gradient(180deg, #f7f1e5 0%, #eee4d0 100%);
   color: #1f2430;
 }
 
 .dt-codex-left-retro {
   background:
-    linear-gradient(90deg, transparent 86%, rgba(23, 36, 58, 0.07) 100%),
-    linear-gradient(rgba(41, 71, 90, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(41, 71, 90, 0.035) 1px, transparent 1px),
-    linear-gradient(180deg, #efece0 0%, #e4e3d6 100%);
-  background-size: auto, 22px 22px, 22px 22px, auto;
+    radial-gradient(circle at 16% 16%, rgba(131, 217, 209, 0.1), transparent 52%),
+    linear-gradient(90deg, transparent 84%, rgba(23, 36, 58, 0.09) 100%),
+    linear-gradient(180deg, #f0ede2 0%, #e5e4d8 100%);
   color: #1a2d38;
 }
 
 .dt-codex-left-dossier {
   background:
-    linear-gradient(90deg, transparent 86%, rgba(23, 36, 58, 0.06) 100%),
+    linear-gradient(90deg, transparent 84%, rgba(23, 36, 58, 0.08) 100%),
     radial-gradient(circle at 18% 14%, rgba(131, 217, 209, 0.16), transparent 50%),
     linear-gradient(180deg, #eef4f7 0%, #e4ecf1 100%);
   color: #162635;
+}
+
+/* Integrated Open Book Spine Fold */
+.dt-codex-spine {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(20, 29, 46, 0.07) 26%,
+    rgba(16, 23, 38, 0.22) 47%,
+    rgba(255, 251, 242, 0.35) 50%,
+    rgba(16, 23, 38, 0.18) 54%,
+    rgba(20, 29, 46, 0.05) 78%,
+    transparent 100%
+  );
 }
 
 /* 3D Flip Card classes */

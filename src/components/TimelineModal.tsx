@@ -12,6 +12,9 @@ import { EraMedallion } from './ui/EraMedallion';
 import {
   HistoricalSpecimenIllustration,
   SkinImpactDiagram,
+  EraArchiveSeal,
+  FormulationArchitectureDiagram,
+  SpiritAmbientFiligree,
 } from './ui/EditorialIllustrations';
 import {
   Compass,
@@ -56,13 +59,13 @@ interface TimelineModalProps {
 
 const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V'];
 
-// Spatial star-chart coordinates for desktop map trajectory (viewBox 100 x 100)
-const STAR_MAP_NODES: Array<{ x: number; y: number }> = [
-  { x: 16, y: 74 }, // Egipto
-  { x: 35, y: 38 }, // Roma
-  { x: 52, y: 66 }, // Renacimiento
-  { x: 70, y: 28 }, // Siglo XX
-  { x: 86, y: 54 }, // Actualidad
+// Exact percentage coordinates synced 1:1 with SVG viewBox="0 0 600 400"
+const STAR_MAP_NODES: Array<{ x: number; y: number; svgX: number; svgY: number }> = [
+  { x: 14, y: 62, svgX: 84, svgY: 248 },   // Antiguo Egipto
+  { x: 32, y: 32, svgX: 192, svgY: 128 },  // Roma Antigua
+  { x: 50, y: 61, svgX: 300, svgY: 244 },  // Renacimiento
+  { x: 68, y: 29, svgX: 408, svgY: 116 },  // Siglo XX
+  { x: 84, y: 56, svgX: 504, svgY: 224 },  // Actualidad
 ];
 
 function getContextualExpedienteLabels(era: HistoricalEra, tr: HistoricalTreatment) {
@@ -298,53 +301,109 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
             className="pointer-events-none absolute bottom-0 right-1/3 w-72 h-72 rounded-full bg-[#B9ACDF]/10 blur-3xl"
           />
 
-          <div className="relative grid grid-cols-1 lg:grid-cols-[1.2fr_0.95fr] gap-8 lg:gap-10 items-center">
+          <div className="relative grid grid-cols-1 lg:grid-cols-[1.22fr_0.93fr] gap-8 lg:gap-9 items-center">
             {/* LEFT ZONE: Spatial Constellation Star Chart */}
             <div className="relative">
-              {/* Desktop Spatial Map (lg+) */}
-              <div className="hidden lg:block relative w-full h-[390px] select-none">
+              {/* Spatial Constellation Map (md+ with aspect-matched 3:2 coordinate system) */}
+              <div className="hidden md:block relative w-full aspect-[3/2] max-w-[590px] mx-auto select-none">
                 {/* Celestial Coordinate Rings & Curved Time Trajectory */}
                 <svg
-                  viewBox="0 0 100 100"
-                  preserveAspectRatio="none"
+                  viewBox="0 0 600 400"
+                  preserveAspectRatio="xMidYMid meet"
                   className="pointer-events-none absolute inset-0 w-full h-full"
                   aria-hidden="true"
                 >
                   <defs>
-                    <linearGradient id="astralArcGrad" x1="0" y1="1" x2="1" y2="0">
-                      <stop offset="0%" stopColor="#D4AC62" stopOpacity="0.65" />
-                      <stop offset="50%" stopColor="#B9ACDF" stopOpacity="0.7" />
-                      <stop offset="100%" stopColor="#83D9D1" stopOpacity="0.85" />
+                    <linearGradient id="astralArcGrad" x1="0%" y1="75%" x2="100%" y2="35%">
+                      <stop offset="0%" stopColor="#D4AC62" stopOpacity="0.72" />
+                      <stop offset="50%" stopColor="#B9ACDF" stopOpacity="0.78" />
+                      <stop offset="100%" stopColor="#83D9D1" stopOpacity="0.9" />
                     </linearGradient>
                   </defs>
 
-                  {/* Delicate Astrolabe Circles */}
-                  <circle cx="50" cy="52" r="42" fill="none" stroke="#D4AC62" strokeWidth="0.18" strokeDasharray="1.4 1.8" opacity="0.45" />
-                  <circle cx="50" cy="52" r="28" fill="none" stroke="#83D9D1" strokeWidth="0.16" strokeDasharray="0.9 1.6" opacity="0.4" />
-                  <line x1="6" y1="52" x2="94" y2="52" stroke="#B9ACDF" strokeWidth="0.12" opacity="0.22" />
-                  <line x1="50" y1="8" x2="50" y2="94" stroke="#B9ACDF" strokeWidth="0.12" opacity="0.22" />
+                  {/* Concentric Non-Distorted Astrolabe Rings */}
+                  <circle
+                    cx="296"
+                    cy="192"
+                    r="164"
+                    fill="none"
+                    stroke="#D4AC62"
+                    strokeWidth="0.9"
+                    strokeDasharray="4 6"
+                    opacity="0.34"
+                  />
+                  <circle
+                    cx="296"
+                    cy="192"
+                    r="112"
+                    fill="none"
+                    stroke="#83D9D1"
+                    strokeWidth="0.8"
+                    strokeDasharray="2.5 5.5"
+                    opacity="0.32"
+                  />
+                  <line x1="36" y1="192" x2="556" y2="192" stroke="#B9ACDF" strokeWidth="0.6" opacity="0.18" />
+                  <line x1="296" y1="22" x2="296" y2="362" stroke="#B9ACDF" strokeWidth="0.6" opacity="0.18" />
 
-                  {/* Constellations */}
-                  <circle cx="12" cy="22" r="0.45" fill="#83D9D1" opacity="0.7" />
-                  <circle cx="24" cy="18" r="0.35" fill="#B9ACDF" opacity="0.65" />
-                  <circle cx="48" cy="14" r="0.5" fill="#D4AC62" opacity="0.75" />
-                  <circle cx="84" cy="20" r="0.45" fill="#83D9D1" opacity="0.7" />
-                  <circle cx="78" cy="82" r="0.4" fill="#B9ACDF" opacity="0.65" />
-                  <circle cx="38" cy="84" r="0.35" fill="#D4AC62" opacity="0.55" />
+                  {/* Delicate Astrolabe Degree Ticks */}
+                  <line x1="296" y1="22" x2="296" y2="32" stroke="#D4AC62" strokeWidth="1" opacity="0.55" />
+                  <line x1="296" y1="352" x2="296" y2="362" stroke="#D4AC62" strokeWidth="1" opacity="0.55" />
+                  <line x1="126" y1="192" x2="136" y2="192" stroke="#83D9D1" strokeWidth="1" opacity="0.5" />
+                  <line x1="456" y1="192" x2="466" y2="192" stroke="#83D9D1" strokeWidth="1" opacity="0.5" />
 
-                  {/* Curved Trajectory Connecting the 5 Eras */}
+                  {/* Pearl, Ice-Blue & Lavender Constellation Star Motes */}
+                  <circle cx="78" cy="86" r="1.8" fill="#83D9D1" opacity="0.7" />
+                  <circle cx="144" cy="64" r="1.3" fill="#B9ACDF" opacity="0.68" />
+                  <circle cx="288" cy="48" r="2" fill="#F7F2E7" opacity="0.72" />
+                  <circle cx="498" cy="74" r="1.7" fill="#83D9D1" opacity="0.7" />
+                  <circle cx="462" cy="322" r="1.5" fill="#B9ACDF" opacity="0.65" />
+                  <circle cx="204" cy="336" r="1.4" fill="#D4AC62" opacity="0.55" />
+
+                  {/* Smooth Curved Trajectory Anchored Exactly Through the 5 Node Centers */}
                   <path
-                    d="M 16 74 C 24 54, 28 42, 35 38 C 43 34, 46 68, 52 66 C 60 63, 63 32, 70 28 C 77 24, 82 44, 86 54"
+                    d="M 84 248 C 122 182, 152 146, 192 128 C 232 110, 260 228, 300 244 C 340 260, 368 134, 408 116 C 444 100, 474 176, 504 224"
                     fill="none"
                     stroke="url(#astralArcGrad)"
-                    strokeWidth="0.45"
+                    strokeWidth="1.9"
                     strokeLinecap="round"
                   />
+
+                  {/* Subtle Spirit Halo Ring Around Current Era Coordinate */}
+                  {(() => {
+                    const currIdx = Math.max(0, HISTORICAL_ERAS.findIndex((e) => e.id === currentEra.id));
+                    const currNode = STAR_MAP_NODES[currIdx] ?? STAR_MAP_NODES[0];
+                    return (
+                      <g opacity="0.82">
+                        <circle
+                          cx={currNode.svgX}
+                          cy={currNode.svgY}
+                          r="42"
+                          fill="none"
+                          stroke="#83D9D1"
+                          strokeWidth="0.9"
+                          strokeDasharray="3 5"
+                          opacity="0.55"
+                        />
+                        <circle
+                          cx={currNode.svgX - 38}
+                          cy={currNode.svgY - 24}
+                          r="1.8"
+                          fill="#F7F2E7"
+                        />
+                        <circle
+                          cx={currNode.svgX + 41}
+                          cy={currNode.svgY - 14}
+                          r="1.5"
+                          fill="#B9ACDF"
+                        />
+                      </g>
+                    );
+                  })()}
                 </svg>
 
                 {/* 5 Suspended Historical Medallions */}
                 {HISTORICAL_ERAS.map((era, idx) => {
-                  const pos = STAR_MAP_NODES[idx] ?? { x: 50, y: 50 };
+                  const pos = STAR_MAP_NODES[idx] ?? { x: 50, y: 50, svgX: 300, svgY: 200 };
                   const isFocused = era.id === focusedEra.id;
                   const isHere = era.id === currentEra.id;
                   const isVisited = visitedEraIds.includes(era.id);
@@ -362,22 +421,43 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                         {(isHere || isFocused) && (
                           <span
                             aria-hidden="true"
-                            className={`absolute -inset-3 rounded-full blur-sm animate-softAura ${
+                            className={`absolute -inset-2.5 rounded-full blur-[6px] animate-softAura ${
                               isHere
-                                ? 'bg-radial from-[#83D9D1]/40 via-[#D4AC62]/25 to-transparent'
-                                : 'bg-radial from-[#B9ACDF]/32 via-[#D4AC62]/18 to-transparent'
+                                ? 'bg-radial from-[#83D9D1]/28 via-[#B9ACDF]/16 to-transparent'
+                                : 'bg-radial from-[#B9ACDF]/22 via-[#D4AC62]/14 to-transparent'
                             }`}
                           />
+                        )}
+                        {isHere && (
+                          <>
+                            <svg
+                              width="12"
+                              height="12"
+                              viewBox="0 0 12 12"
+                              fill="none"
+                              aria-hidden="true"
+                              className="pointer-events-none absolute -top-2.5 -left-2.5 animate-spiritSparkle"
+                            >
+                              <path
+                                d="M6 0.5L7.2 4.8L11.5 6L7.2 7.2L6 11.5L4.8 7.2L0.5 6L4.8 4.8L6 0.5Z"
+                                fill="#F7F2E7"
+                              />
+                            </svg>
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute -top-1.5 -right-2.5 w-1.5 h-1.5 rounded-full bg-[#83D9D1] animate-spiritSparkle"
+                            />
+                          </>
                         )}
                         {isFocused && (
                           <span
                             aria-hidden="true"
-                            className="absolute -inset-2 rounded-full border border-dashed border-[#D4AC62]/75 animate-spin [animation-duration:18s]"
+                            className="absolute -inset-2 rounded-full border border-dashed border-[#D4AC62]/75 animate-spin [animation-duration:22s]"
                           />
                         )}
                         <EraMedallion
                           eraId={era.id}
-                          size={isHere ? 64 : isFocused ? 58 : 48}
+                          size={isHere ? 62 : isFocused ? 56 : 48}
                           active={isFocused || isHere}
                           visited={isVisited}
                           className={`relative transition-transform duration-200 group-hover:scale-108 ${
@@ -388,7 +468,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                         {isVisited && (
                           <span
                             title="Época explorada"
-                            className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#15363D] border border-[#83D9D1]/85 flex items-center justify-center text-[#83D9D1] shadow-md"
+                            className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#15363D] border border-[#83D9D1]/85 flex items-center justify-center text-[#83D9D1] shadow-md"
                           >
                             <CheckCircle2 className="w-3 h-3" />
                           </span>
@@ -396,20 +476,20 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                         {!isVisited && (
                           <span
                             title="Por descubrir"
-                            className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#101929] border border-[#4E6484] flex items-center justify-center text-[#8FA2BE]"
+                            className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#101929] border border-[#4E6484] flex items-center justify-center text-[#8FA2BE]"
                           >
                             <Lock className="w-2.5 h-2.5" />
                           </span>
                         )}
                       </div>
 
-                      {/* Unboxed Floating Title & Subtle State */}
-                      <div className="mt-2 pointer-events-none max-w-[126px]">
-                        <div className="font-mono text-[10px] text-[#D4AC62]/90 tracking-wider">
+                      {/* Unboxed Floating Title & Generous Separation */}
+                      <div className="mt-3 pointer-events-none max-w-[136px] px-1">
+                        <div className="font-mono text-[10px] text-[#D4AC62]/90 tracking-wider leading-none">
                           {ROMAN_NUMERALS[idx]} · {era.period}
                         </div>
                         <div
-                          className={`font-serif font-bold text-xs leading-tight mt-0.5 drop-shadow-[0_2px_6px_rgba(4,9,20,0.95)] ${
+                          className={`font-serif font-bold text-xs leading-snug mt-1 drop-shadow-[0_2px_6px_rgba(4,9,20,0.95)] ${
                             isFocused
                               ? 'text-[#FAF3E3]'
                               : isVisited
@@ -420,11 +500,11 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                           {era.name}
                         </div>
                         {isHere ? (
-                          <div className="text-[10px] font-semibold text-[#83D9D1] mt-0.5">
+                          <div className="text-[10px] font-semibold text-[#83D9D1] mt-0.5 leading-none">
                             Ubicación actual
                           </div>
                         ) : eraDone ? (
-                          <div className="text-[10px] font-medium text-[#6BBF9B] mt-0.5">
+                          <div className="text-[10px] font-medium text-[#6BBF9B] mt-0.5 leading-none">
                             Completada
                           </div>
                         ) : null}
@@ -434,8 +514,8 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                 })}
               </div>
 
-              {/* Mobile / Tablet Vertical Constellation Trajectory (zero horizontal scroll) */}
-              <div className="lg:hidden relative pl-4 space-y-3 py-1">
+              {/* Mobile Vertical Constellation Trajectory (zero horizontal scroll) */}
+              <div className="md:hidden relative pl-4 space-y-3 py-1">
                 <span
                   aria-hidden="true"
                   className="absolute left-[38px] top-6 bottom-6 w-px bg-gradient-to-b from-[#D4AC62]/65 via-[#B9ACDF]/65 to-[#83D9D1]/70"
@@ -649,152 +729,176 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
          ===================================================================== */}
       {activeView === 'diario' && (
         <div className="p-2 sm:p-4 bg-gradient-to-b from-[#0E1728] to-[#121F34]">
-          {/* Bound Open Codex Spread (No nested card islands — genuine book spread) */}
-          <div className="relative rounded-2xl overflow-hidden shadow-[0_22px_50px_rgba(3,7,18,0.65)] border border-[#D4AC62]/30 grid grid-cols-1 md:grid-cols-[270px_1fr] items-start">
-            {/* LEFT BOOK PAGE: ÍNDICE DE DESCUBRIMIENTOS */}
+          {/* Bound Open Codex Spread (Full-height stretched left & right book pages + integrated central spine) */}
+          <div className="relative rounded-2xl overflow-hidden shadow-[0_22px_50px_rgba(3,7,18,0.65)] border border-[#D4AC62]/30 grid grid-cols-1 md:grid-cols-[276px_1fr] md:items-stretch">
+            {/* Integrated Central Book Spine & Bookmark Ribbon */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden md:flex flex-col items-center justify-between absolute top-0 bottom-0 left-[276px] -translate-x-1/2 w-8 z-20 dt-codex-spine"
+            >
+              <svg width="14" height="30" viewBox="0 0 14 30" fill="none" className="drop-shadow-sm">
+                <path d="M2 0H12V28L7 22L2 28V0Z" fill="#D4AC62" />
+                <path d="M4.5 0H9.5V22L7 19L4.5 22V0Z" fill="#83D9D1" fillOpacity="0.45" />
+              </svg>
+              <div className="flex flex-col gap-16 opacity-30 py-8">
+                <span className="w-2.5 h-px bg-[#17243A]" />
+                <span className="w-2.5 h-px bg-[#17243A]" />
+                <span className="w-2.5 h-px bg-[#17243A]" />
+              </div>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D4AC62]/45 mb-3" />
+            </div>
+
+            {/* LEFT BOOK PAGE: ÍNDICE DE DESCUBRIMIENTOS (Continuous Full-Height Paper) */}
             <aside
-              className={`${codexLeftPageClass} p-5 sm:p-6 md:sticky md:top-5 md:max-h-[calc(88dvh-8.5rem)] md:overflow-y-auto ${
-                mobileCodexPage === 'indice' ? 'block' : 'hidden md:block'
+              className={`${codexLeftPageClass} p-5 sm:p-6 md:pr-8 flex flex-col justify-between ${
+                mobileCodexPage === 'indice' ? 'flex' : 'hidden md:flex'
               }`}
               aria-label="Índice del códice"
             >
-              {/* Chapter Switcher (Switch between the 5 eras without closing the Codex) */}
-              <div className="pb-4 border-b border-current/15">
-                <div className="text-[10px] font-mono uppercase tracking-widest opacity-65 mb-2">
-                  Capítulos de la Travesía
-                </div>
-                <div className="flex items-center justify-between gap-1">
-                  {HISTORICAL_ERAS.map((era, idx) => {
-                    const isFocused = era.id === focusedEra.id;
-                    const done = completedMissionEraIds.includes(era.id);
-                    return (
-                      <button
-                        key={era.id}
-                        type="button"
-                        onClick={() => handleSelectEra(era)}
-                        title={era.name}
-                        className={`relative px-2.5 py-1.5 rounded-lg font-serif font-bold text-xs transition-all min-h-[36px] flex items-center gap-1 ${
-                          isFocused
-                            ? 'bg-[#17243A] text-[#F2EADB] shadow-sm'
-                            : 'opacity-70 hover:opacity-100 hover:bg-black/5'
-                        }`}
-                      >
-                        <span>{ROMAN_NUMERALS[idx]}</span>
-                        {done && (
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              isFocused ? 'bg-[#83D9D1]' : 'bg-[#3D7F63]'
-                            }`}
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Chapter Mission Intro directly typeset on the page */}
-              <div className="py-4 border-b border-current/15 space-y-2">
-                <div className="flex items-center gap-2 text-[11px] font-mono opacity-75">
-                  <span>Capítulo {ROMAN_NUMERALS[focusedIdx]}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{focusedEra.name}</span>
-                </div>
-                <h3 className={`font-serif font-bold text-base leading-snug ${eraTheme.titleColorClass}`}>
-                  {focusedEra.mission.title}
-                </h3>
-                <p className="text-xs leading-relaxed opacity-85">
-                  {focusedEra.mission.objective}
-                </p>
-
-                <div className="pt-1 flex items-center justify-between text-[11px] font-semibold">
-                  <span className={missionDone ? 'text-[#1E543E]' : 'opacity-80'}>
-                    {missionDone
-                      ? '✓ Misión completada'
-                      : `Progreso: ${testedCountForFocused}/${focusedEra.treatments.length}`}
-                  </span>
-                  <span className="font-mono opacity-75">+{focusedEra.mission.bonusPoints} pts</span>
-                </div>
-              </div>
-
-              {/* Vertical Illuminated Table of Contents with Connecting Line */}
-              <div className="pt-4" role="listbox" aria-label="Prácticas de la época">
-                <div className="text-[10px] font-mono uppercase tracking-widest opacity-65 mb-3">
-                  Índice de prácticas
-                </div>
-
-                <div className="relative pl-4 space-y-1">
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-[11px] top-3 bottom-3 w-px bg-current opacity-20"
-                  />
-
-                  {focusedEra.treatments.map((tr, trIdx) => {
-                    const isSelected = selectedPractice?.id === tr.id;
-                    const isTested = testedTreatmentIds.includes(tr.id);
-
-                    return (
-                      <button
-                        key={tr.id}
-                        type="button"
-                        role="option"
-                        aria-selected={isSelected}
-                        onClick={() => {
-                          soundFx.playClick();
-                          setSelectedTreatmentId(tr.id);
-                          setMobileCodexPage('folio');
-                          requestAnimationFrame(() => {
-                            detailArticleRef.current?.scrollIntoView({
-                              behavior: 'smooth',
-                              block: 'nearest',
-                            });
-                          });
-                        }}
-                        className={`relative w-full text-left py-2.5 pl-4 pr-2.5 rounded-lg transition-all flex items-start justify-between gap-2 min-h-[52px] ${
-                          isSelected
-                            ? 'bg-[#17243A]/9 text-[#111D30]'
-                            : 'hover:bg-black/4 opacity-80 hover:opacity-100'
-                        }`}
-                      >
-                        {/* Node indicator on connecting line */}
-                        <span
-                          aria-hidden="true"
-                          className={`absolute -left-[9px] top-4 w-2.5 h-2.5 rounded-full border transition-transform ${
-                            isSelected
-                              ? 'scale-115 bg-[#17243A] border-[#D4AC62]'
-                              : isTested
-                                ? 'bg-[#3D7F63] border-[#3D7F63]'
-                                : 'bg-[#F2EADB] border-current/45'
+              <div className="md:sticky md:top-4 md:max-h-[calc(88dvh-10rem)] md:overflow-y-auto md:pr-1 space-y-5">
+                {/* Chapter Switcher (Switch between the 5 eras without closing the Codex) */}
+                <div className="pb-3.5 border-b border-current/12">
+                  <div className="text-[10px] font-mono uppercase tracking-widest opacity-65 mb-2">
+                    Capítulos de la Travesía
+                  </div>
+                  <div className="flex items-center justify-between gap-1">
+                    {HISTORICAL_ERAS.map((era, idx) => {
+                      const isFocused = era.id === focusedEra.id;
+                      const done = completedMissionEraIds.includes(era.id);
+                      return (
+                        <button
+                          key={era.id}
+                          type="button"
+                          onClick={() => handleSelectEra(era)}
+                          title={era.name}
+                          className={`relative px-2.5 py-1.5 rounded-lg font-serif font-bold text-xs transition-all min-h-[36px] flex items-center gap-1 ${
+                            isFocused
+                              ? 'bg-[#17243A] text-[#F2EADB] shadow-sm'
+                              : 'opacity-70 hover:opacity-100 hover:bg-black/5'
                           }`}
-                        />
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 text-[10px] font-mono opacity-75">
-                            <span className="font-bold">0{trIdx + 1}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className={tr.isHarmful ? 'text-[#8C2B29]' : 'text-[#1E543E]'}>
-                              {tr.isHarmful ? 'Riesgo' : 'Compatible'}
-                            </span>
-                          </div>
-                          <div
-                            className={`font-serif text-[13px] leading-snug mt-0.5 break-words ${
-                              isSelected ? 'font-bold underline decoration-[#D4AC62]/70 underline-offset-4' : 'font-semibold'
-                            }`}
-                          >
-                            {tr.name}
-                          </div>
-                        </div>
-
-                        {isTested && (
-                          <CheckCircle2
-                            className="w-4 h-4 text-[#28634B] shrink-0 mt-1"
-                            aria-label="Analizado"
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
+                        >
+                          <span>{ROMAN_NUMERALS[idx]}</span>
+                          {done && (
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                isFocused ? 'bg-[#83D9D1]' : 'bg-[#3D7F63]'
+                              }`}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
+                {/* Chapter Mission Intro directly typeset on the page */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-[11px] font-mono opacity-75">
+                    <span>Capítulo {ROMAN_NUMERALS[focusedIdx]}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{focusedEra.name}</span>
+                  </div>
+                  <h3 className={`font-serif font-bold text-base leading-snug ${eraTheme.titleColorClass}`}>
+                    {focusedEra.mission.title}
+                  </h3>
+                  <p className="text-xs leading-relaxed opacity-85">
+                    {focusedEra.mission.objective}
+                  </p>
+
+                  <div className="pt-1 flex items-center justify-between text-[11px] font-semibold">
+                    <span className={missionDone ? 'text-[#1E543E]' : 'opacity-80'}>
+                      {missionDone
+                        ? '✓ Misión completada'
+                        : `Progreso: ${testedCountForFocused}/${focusedEra.treatments.length}`}
+                    </span>
+                    <span className="font-mono opacity-75">+{focusedEra.mission.bonusPoints} pts</span>
+                  </div>
+                </div>
+
+                {/* Vertical Illuminated Table of Contents with Connecting Line */}
+                <div className="pt-2" role="listbox" aria-label="Prácticas de la época">
+                  <div className="text-[10px] font-mono uppercase tracking-widest opacity-65 mb-3">
+                    Índice de prácticas
+                  </div>
+
+                  <div className="relative pl-4 space-y-1.5">
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-[11px] top-3 bottom-3 w-px bg-current opacity-20"
+                    />
+
+                    {focusedEra.treatments.map((tr, trIdx) => {
+                      const isSelected = selectedPractice?.id === tr.id;
+                      const isTested = testedTreatmentIds.includes(tr.id);
+
+                      return (
+                        <button
+                          key={tr.id}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => {
+                            soundFx.playClick();
+                            setSelectedTreatmentId(tr.id);
+                            setMobileCodexPage('folio');
+                            requestAnimationFrame(() => {
+                              detailArticleRef.current?.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'nearest',
+                              });
+                            });
+                          }}
+                          className={`relative w-full text-left py-2.5 pl-4 pr-2.5 rounded-lg transition-all flex items-start justify-between gap-2 min-h-[52px] ${
+                            isSelected
+                              ? 'bg-[#17243A]/9 text-[#111D30]'
+                              : 'hover:bg-black/4 opacity-80 hover:opacity-100'
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`absolute -left-[9px] top-4 w-2.5 h-2.5 rounded-full border transition-transform ${
+                              isSelected
+                                ? 'scale-115 bg-[#17243A] border-[#D4AC62]'
+                                : isTested
+                                  ? 'bg-[#3D7F63] border-[#3D7F63]'
+                                  : 'bg-[#F2EADB] border-current/45'
+                            }`}
+                          />
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 text-[10px] font-mono opacity-75">
+                              <span className="font-bold">0{trIdx + 1}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className={tr.isHarmful ? 'text-[#8C2B29]' : 'text-[#1E543E]'}>
+                                {tr.isHarmful ? 'Riesgo' : 'Compatible'}
+                              </span>
+                            </div>
+                            <div
+                              className={`font-serif text-[13px] leading-snug mt-0.5 break-words ${
+                                isSelected ? 'font-bold underline decoration-[#D4AC62]/70 underline-offset-4' : 'font-semibold'
+                              }`}
+                            >
+                              {tr.name}
+                            </div>
+                          </div>
+
+                          {isTested && (
+                            <CheckCircle2
+                              className="w-4 h-4 text-[#28634B] shrink-0 mt-1"
+                              aria-label="Analizado"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Left Page Discrete Folio Numbering */}
+              <div className="hidden md:flex items-center justify-between pt-6 mt-6 text-[10px] font-mono opacity-55 select-none">
+                <span>Folio {ROMAN_NUMERALS[focusedIdx]}</span>
+                <span>pág. 1</span>
               </div>
             </aside>
 
@@ -802,187 +906,189 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
             {selectedPractice && contextualLabels && (
               <article
                 ref={detailArticleRef}
-                className={`${codexRightPageClass} p-5 sm:p-8 scroll-mt-5 md:border-l md:border-black/10 ${
-                  mobileCodexPage === 'folio' ? 'block' : 'hidden md:block'
+                className={`${codexRightPageClass} p-5 sm:p-8 md:pl-10 flex flex-col justify-between scroll-mt-5 ${
+                  mobileCodexPage === 'folio' ? 'flex' : 'hidden md:flex'
                 }`}
               >
-                {/* Mobile Page-Flip Navigation */}
-                <div className="md:hidden flex items-center justify-between pb-3 mb-4 border-b border-current/15 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundFx.playClick();
-                      setMobileCodexPage('indice');
-                    }}
-                    className="font-serif font-bold flex items-center gap-1.5 text-[#17243A] min-h-[38px]"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Índice ({focusedEra.name})</span>
-                  </button>
-                  <span className="font-mono text-[11px] opacity-70">
-                    {ROMAN_NUMERALS[focusedIdx]} · {focusedEra.treatments.findIndex((t) => t.id === selectedPractice.id) + 1}/{focusedEra.treatments.length}
-                  </span>
-                </div>
-
-                {/* Editorial Folio Masthead */}
-                <header className={`pb-5 border-b ${eraTheme.headerStripClass}`}>
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0 flex-1 space-y-2">
-                      {/* Clean Unboxed Folio Metadata */}
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono opacity-80">
-                        <span className="font-semibold">{eraTheme.eraTag}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{isModernDossier ? 'Actualidad' : focusedEra.name}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">{focusedEra.period}</span>
-                      </div>
-
-                      <h4 className={`font-serif font-bold text-xl sm:text-2xl leading-tight break-words ${eraTheme.titleColorClass}`}>
-                        {selectedPractice.name}
-                      </h4>
-
-                      {/* Unboxed Safety Signal */}
-                      <div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs font-semibold">
-                        <span
-                          className={`inline-flex items-center gap-1.5 ${
-                            selectedPractice.isHarmful ? 'text-[#8A2626]' : 'text-[#1E543E]'
-                          }`}
-                        >
-                          {selectedPractice.isHarmful ? (
-                            <AlertTriangle className="w-3.5 h-3.5" />
-                          ) : (
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                          )}
-                          <span>
-                            {selectedPractice.isHarmful ? 'Práctica nociva documentada' : 'Uso compatible'}
-                          </span>
-                        </span>
-                        <span aria-hidden="true" className="opacity-35">·</span>
-                        <span className="text-xs font-normal opacity-75">
-                          Recompensa de capítulo: {focusedEra.mission.rewardTitle}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Asymmetric Editorial Specimen Illustration + Emblem */}
-                    <div className="shrink-0 flex flex-col items-center gap-1.5">
-                      <HistoricalSpecimenIllustration
-                        eraId={focusedEra.id}
-                        liquidColor={selectedPractice.liquidColor}
-                        isHarmful={selectedPractice.isHarmful}
-                        size={70}
-                      />
-                      {eraTheme.isScientificModern ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[#29475A]">
-                          <Atom className="w-3 h-3" />
-                          <span>{isSiglo20 ? 'Archivo' : 'Clínico'}</span>
-                        </span>
-                      ) : (
-                        <EraMedallion eraId={focusedEra.id} size={28} active visited />
-                      )}
-                    </div>
+                <div key={`${focusedEra.id}-${selectedPractice.id}`} className="animate-fadeIn">
+                  {/* Mobile Page-Flip Navigation */}
+                  <div className="md:hidden flex items-center justify-between pb-3 mb-4 border-b border-current/15 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFx.playClick();
+                        setMobileCodexPage('indice');
+                      }}
+                      className="font-serif font-bold flex items-center gap-1.5 text-[#17243A] min-h-[38px]"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>Índice ({focusedEra.name})</span>
+                    </button>
+                    <span className="font-mono text-[11px] opacity-70">
+                      {ROMAN_NUMERALS[focusedIdx]} · {focusedEra.treatments.findIndex((t) => t.id === selectedPractice.id) + 1}/{focusedEra.treatments.length}
+                    </span>
                   </div>
-                </header>
 
-                {/* Real Data-Backed Physiological Diagram (when deltaState has entries) */}
-                {Object.keys(selectedPractice.deltaState).length > 0 && (
-                  <section className={`py-4 border-b ${eraTheme.headerStripClass}`}>
-                    <h5 className={`${eraTheme.labelClass} mb-2.5`}>
-                      Impacto fisiológico observado
-                    </h5>
-                    <SkinImpactDiagram delta={selectedPractice.deltaState} />
-                  </section>
-                )}
+                  {/* Editorial Folio Masthead */}
+                  <header className={`pb-5 border-b ${eraTheme.headerStripClass}`}>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono opacity-85">
+                          <EraArchiveSeal eraId={focusedEra.id} isHarmful={selectedPractice.isHarmful} />
+                          <span aria-hidden="true" className="opacity-45">·</span>
+                          <span className="tabular-nums">{focusedEra.period}</span>
+                        </div>
 
-                {/* Flowing Editorial Body (No cards inside cards — clean prose & hairline dividers) */}
-                <div className={`divide-y ${eraTheme.dividerClass} text-[13px] sm:text-sm leading-relaxed`}>
-                  {contextualLabels.usesModernFormulation ? (
-                    <section className="py-4 space-y-2">
-                      <h5 className={eraTheme.labelClass}>Componentes y formulación</h5>
-                      <p className={eraTheme.bodyColorClass}>
-                        <strong className="font-semibold">Componentes: </strong>
-                        {selectedPractice.materialsUsed.join(' · ')}
-                      </p>
-                      <p className={`${eraTheme.bodyColorClass} opacity-90`}>
-                        <strong className="font-semibold">Formulación: </strong>
-                        {selectedPractice.historicalPreparation}
-                      </p>
-                    </section>
-                  ) : (
-                    <section className="py-4 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                      <div>
-                        <h5 className={`${eraTheme.labelClass} mb-1.5`}>Materiales</h5>
-                        <p className={`${eraTheme.bodyColorClass} font-medium`}>
-                          {selectedPractice.materialsUsed.join(' · ')}
-                        </p>
+                        <h4 className={`font-serif font-bold text-xl sm:text-2xl leading-tight break-words ${eraTheme.titleColorClass}`}>
+                          {selectedPractice.name}
+                        </h4>
+
+                        <div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs font-semibold">
+                          <span
+                            className={`inline-flex items-center gap-1.5 ${
+                              selectedPractice.isHarmful ? 'text-[#8A2626]' : 'text-[#1E543E]'
+                            }`}
+                          >
+                            {selectedPractice.isHarmful ? (
+                              <AlertTriangle className="w-3.5 h-3.5" />
+                            ) : (
+                              <ShieldCheck className="w-3.5 h-3.5" />
+                            )}
+                            <span>
+                              {selectedPractice.isHarmful ? 'Práctica nociva documentada' : 'Uso compatible'}
+                            </span>
+                          </span>
+                          <span aria-hidden="true" className="opacity-35">·</span>
+                          <span className="text-xs font-normal opacity-75">
+                            Recompensa: {focusedEra.mission.rewardTitle}
+                          </span>
+                        </div>
                       </div>
-                      <div>
-                        <h5 className={`${eraTheme.labelClass} mb-1.5`}>Preparación</h5>
+
+                      <div className="shrink-0 flex flex-col items-center gap-1.5">
+                        <HistoricalSpecimenIllustration
+                          eraId={focusedEra.id}
+                          liquidColor={selectedPractice.liquidColor}
+                          isHarmful={selectedPractice.isHarmful}
+                          size={72}
+                        />
+                        {eraTheme.isScientificModern ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[#29475A]">
+                            <Atom className="w-3 h-3" />
+                            <span>{isSiglo20 ? 'Archivo' : 'Clínico'}</span>
+                          </span>
+                        ) : (
+                          <EraMedallion eraId={focusedEra.id} size={28} active visited />
+                        )}
+                      </div>
+                    </div>
+                  </header>
+
+                  {/* Real Data-Backed Visual Diagrams (Negative-Space Separation — No Heavy Lines) */}
+                  <div className="space-y-6 mt-6 text-[13px] sm:text-sm leading-relaxed">
+                    {Object.keys(selectedPractice.deltaState).length > 0 && (
+                      <section className="space-y-2.5">
+                        <h5 className={eraTheme.labelClass}>
+                          Impacto fisiológico observado
+                        </h5>
+                        <SkinImpactDiagram delta={selectedPractice.deltaState} />
+                      </section>
+                    )}
+
+                    {contextualLabels.usesModernFormulation ? (
+                      <section className="space-y-2.5">
+                        <h5 className={eraTheme.labelClass}>Componentes y formulación</h5>
+                        <FormulationArchitectureDiagram
+                          materialsUsed={selectedPractice.materialsUsed}
+                          isHarmful={selectedPractice.isHarmful}
+                          eraId={focusedEra.id}
+                        />
                         <p className={`${eraTheme.bodyColorClass} opacity-90`}>
+                          <strong className="font-semibold">Formulación: </strong>
                           {selectedPractice.historicalPreparation}
                         </p>
+                      </section>
+                    ) : (
+                      <section className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-7">
+                        <div>
+                          <h5 className={`${eraTheme.labelClass} mb-1.5`}>Materiales</h5>
+                          <p className={`${eraTheme.bodyColorClass} font-medium`}>
+                            {selectedPractice.materialsUsed.join(' · ')}
+                          </p>
+                        </div>
+                        <div>
+                          <h5 className={`${eraTheme.labelClass} mb-1.5`}>Preparación</h5>
+                          <p className={`${eraTheme.bodyColorClass} opacity-90`}>
+                            {selectedPractice.historicalPreparation}
+                          </p>
+                        </div>
+                      </section>
+                    )}
+
+                    {/* Editorial Pull-Quote */}
+                    <section>
+                      <h5 className={`${eraTheme.labelClass} mb-1.5`}>{contextualLabels.useHeading}</h5>
+                      <blockquote className="pl-1 font-serif italic text-[14px] sm:text-[15px] leading-relaxed opacity-95">
+                        <span aria-hidden="true" className="text-[#C89B3C] mr-1.5 font-sans not-italic">✦</span>
+                        {selectedPractice.attributedUse}
+                      </blockquote>
+                    </section>
+
+                    {/* Open Two-Column Comparison */}
+                    <section className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-7">
+                      <div>
+                        <h5 className={`${eraTheme.labelClass} mb-1.5`}>Evidencia científica</h5>
+                        <p className="text-[#163242] leading-relaxed">
+                          {selectedPractice.explanation}
+                        </p>
+                      </div>
+
+                      <div className="sm:border-l sm:border-current/12 sm:pl-6">
+                        <h5 className={`${eraTheme.labelClass} mb-1.5`}>Riesgos</h5>
+                        {selectedPractice.dangerDetail ? (
+                          <p className="text-[#782424] leading-relaxed font-medium">
+                            {selectedPractice.dangerDetail}
+                          </p>
+                        ) : (
+                          <p className="text-[#1E4D39] leading-relaxed">
+                            Sin toxicidad severa documentada bajo la formulación descrita; evalúa tolerancia individual.
+                          </p>
+                        )}
                       </div>
                     </section>
-                  )}
 
-                  {/* Editorial Pull-Quote (No boxy container!) */}
-                  <section className="py-4">
-                    <h5 className={`${eraTheme.labelClass} mb-2`}>{contextualLabels.useHeading}</h5>
-                    <blockquote className="pl-1 font-serif italic text-[14px] sm:text-[15px] leading-relaxed opacity-95">
-                      <span aria-hidden="true" className="text-[#C89B3C] mr-1.5 font-sans not-italic">✦</span>
-                      {selectedPractice.attributedUse}
-                    </blockquote>
-                  </section>
-
-                  {/* Two-Column Open Editorial Spread: Evidencia vs Riesgos */}
-                  <section className="py-4 grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-7">
-                    <div>
-                      <h5 className={`${eraTheme.labelClass} mb-1.5`}>Evidencia científica</h5>
-                      <p className="text-[#163242] leading-relaxed">
-                        {selectedPractice.explanation}
+                    {/* Editorial Marginalia Annotation */}
+                    <section className="border-l-2 border-[#D4AC62]/50 pl-3.5 py-0.5">
+                      <h5 className={`${eraTheme.labelClass} mb-1`}>Marginalia · Precauciones de archivo</h5>
+                      <p className={`${eraTheme.bodyColorClass} text-xs sm:text-[13px] opacity-85 italic`}>
+                        {focusedEra.mission.educationalNote}
                       </p>
-                    </div>
-
-                    <div className="sm:border-l sm:border-current/12 sm:pl-6">
-                      <h5 className={`${eraTheme.labelClass} mb-1.5`}>Riesgos</h5>
-                      {selectedPractice.dangerDetail ? (
-                        <p className="text-[#782424] leading-relaxed font-medium">
-                          {selectedPractice.dangerDetail}
-                        </p>
-                      ) : (
-                        <p className="text-[#1E4D39] leading-relaxed">
-                          Sin toxicidad severa documentada bajo la formulación descrita; evalúa tolerancia individual.
-                        </p>
-                      )}
-                    </div>
-                  </section>
-
-                  {/* Marginalia Note: Precauciones */}
-                  <section className="py-4">
-                    <h5 className={`${eraTheme.labelClass} mb-1.5`}>Precauciones de archivo</h5>
-                    <p className={`${eraTheme.bodyColorClass} text-xs sm:text-[13px] opacity-85 italic`}>
-                      {focusedEra.mission.educationalNote}
-                    </p>
-                  </section>
+                    </section>
+                  </div>
                 </div>
 
-                {/* Open Book Folio Footer */}
-                <footer className={`pt-4 mt-2 border-t ${eraTheme.headerStripClass} flex flex-wrap items-center justify-between gap-3`}>
-                  <span className="text-xs font-medium flex items-center gap-1.5 opacity-85">
-                    {testedTreatmentIds.includes(selectedPractice.id) ? (
-                      <>
-                        <CheckCircle2 className="w-4 h-4 text-[#28634B]" />
-                        <span className="text-[#1E543E] font-semibold">
-                          Ya simulado en el laboratorio
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <FlaskConical className="w-4 h-4 text-[#29475A]" />
-                        <span>Pendiente de probar en el estante 3D</span>
-                      </>
-                    )}
-                  </span>
+                {/* Open Book Folio Footer + Page Number */}
+                <footer className={`pt-4 mt-7 border-t ${eraTheme.headerStripClass} flex flex-wrap items-center justify-between gap-3`}>
+                  <div className="flex flex-wrap items-center gap-3 text-xs font-medium opacity-85">
+                    <span className="flex items-center gap-1.5">
+                      {testedTreatmentIds.includes(selectedPractice.id) ? (
+                        <>
+                          <CheckCircle2 className="w-4 h-4 text-[#28634B]" />
+                          <span className="text-[#1E543E] font-semibold">
+                            Ya simulado en el laboratorio
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <FlaskConical className="w-4 h-4 text-[#29475A]" />
+                          <span>Pendiente de probar en el estante 3D</span>
+                        </>
+                      )}
+                    </span>
+                    <span className="hidden sm:inline font-mono text-[10px] opacity-55">
+                      · pág. 2
+                    </span>
+                  </div>
 
                   <div className="flex flex-wrap items-center gap-2.5">
                     <button
@@ -1021,7 +1127,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
           VIEW 3: RESUMEN HISTÓRICO Y CIENCIA — COMPOSICIÓN EDITORIAL ABIERTA
          ===================================================================== */}
       {activeView === 'resumen' && (
-        <div className="px-6 sm:px-10 py-6 sm:py-8 space-y-7">
+        <div key={focusedEra.id} className="px-6 sm:px-10 py-6 sm:py-8 space-y-8 animate-fadeIn">
           {/* Era Header with Floating Medallion & Chapter Switcher */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#83D9D1]/20">
             <div className="flex items-center gap-4">
@@ -1082,11 +1188,14 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
             </div>
           </div>
 
-          {/* Center Editorial Pull-Quote for Scientific Lesson */}
-          <blockquote className="py-5 border-y border-[#B9ACDF]/22 text-center max-w-2xl mx-auto space-y-2">
-            <div className="text-xs font-serif font-bold uppercase tracking-widest text-[#B9ACDF] flex items-center justify-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-[#83D9D1]" />
-              <span>Lección científica de {focusedEra.name}</span>
+          {/* Center Editorial Pull-Quote with Delicate Spirit Filigree */}
+          <blockquote className="py-5 border-y border-[#B9ACDF]/20 text-center max-w-2xl mx-auto space-y-2.5">
+            <div className="flex flex-col items-center gap-1.5">
+              <SpiritAmbientFiligree />
+              <div className="text-xs font-serif font-bold uppercase tracking-widest text-[#B9ACDF] flex items-center justify-center gap-2">
+                <Sparkles className="w-3.5 h-3.5 text-[#83D9D1]" />
+                <span>Lección científica de {focusedEra.name}</span>
+              </div>
             </div>
             <p className="font-serif italic text-base sm:text-lg text-[#FAF3E3] leading-relaxed">
               &ldquo;{focusedEra.summary.scientificLesson}&rdquo;
