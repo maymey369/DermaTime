@@ -58,11 +58,12 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
   const [concern, setConcern] = useState<string>('Acné y poros');
   const [timing, setTiming] = useState<'AM' | 'PM'>('AM');
 
-  // Selected Ingredients in current routine
-  const [selectedIngredientIds, setSelectedIngredientIds] = useState<string[]>([
-    'acido_hialuronico',
-    'filtro_uv_amplio',
-  ]);
+  // Selected Ingredients separated independently for AM and PM routines
+  const [routinesByTiming, setRoutinesByTiming] = useState<{ AM: string[]; PM: string[] }>({
+    AM: ['acido_hialuronico', 'filtro_uv_amplio'],
+    PM: [],
+  });
+  const selectedIngredientIds = routinesByTiming[timing];
 
   // Card inspect modal
   const [inspectingIngredient, setInspectingIngredient] = useState<RoutineIngredient | null>(null);
@@ -72,16 +73,21 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
   const [mentorSpeech, setMentorSpeech] = useState<string | null>(null);
   const [mentorMood, setMentorMood] = useState<'friendly' | 'warning' | 'celebrating' | 'thinking'>('friendly');
 
-  // Evaluate compatibility from local catalog
+  // Evaluate compatibility strictly for the active timing routine
   const compatibilityResult = evaluateRoutineCompatibility(selectedIngredientIds, timing);
   const hasConflicts = compatibilityResult.conflicts.length > 0;
 
-  // Selected routine ingredients objects
+  // Non-sunscreen warnings (the missing AM sunscreen alert has its own dedicated banner below)
+  const additionalWarnings = compatibilityResult.warnings.filter(
+    (w) => !w.startsWith('Falta fotoprotección SPF en tu rutina de día')
+  );
+
+  // Selected routine ingredients objects (active timing only)
   const selectedIngredients = selectedIngredientIds
     .map((id) => DETAILED_INGREDIENTS.find((i) => i.id === id))
     .filter(Boolean) as RoutineIngredient[];
 
-  // Current liquid color based on latest added ingredient
+  // Current liquid color based on latest added ingredient of active routine
   const currentLiquidColor =
     selectedIngredients.length > 0
       ? selectedIngredients[selectedIngredients.length - 1].liquidColor
@@ -92,51 +98,100 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
     onUpdateFlaskState(currentLiquidColor, hasConflicts, selectedIngredients.length >= 2 && !hasConflicts);
   }, [currentLiquidColor, hasConflicts, selectedIngredients.length, onUpdateFlaskState]);
 
-  // Add ingredient to flask
-  const handleAddIngredient = (ing: RoutineIngredient) => {
-    if (selectedIngredientIds.includes(ing.id)) return;
-    if (selectedIngredientIds.length >= 6) {
-      alert('El matraz de alquimia tiene capacidad máxima para 6 ingredientes en una sola rutina.');
-      return;
-    }
-
+  // Switch between AM and PM keeping each routine's selection independent
+  const handleSwitchTiming = (nextTiming: 'AM' | 'PM') => {
+    if (nextTiming === timing) return;
     soundFx.playClick();
-    const nextList = [...selectedIngredientIds, ing.id];
-    setSelectedIngredientIds(nextList);
+    setTiming(nextTiming);
 
-    // Check conflict
-    const check = evaluateRoutineCompatibility(nextList, timing);
+    const nextIds = routinesByTiming[nextTiming];
+    const check = evaluateRoutineCompatibility(nextIds, nextTiming);
     if (check.conflicts.length > 0) {
       setMentorMood('warning');
       setMentorSpeech(
-        `⚠️ ¡Atención al matraz! ${check.conflicts[0].reason}\n\n💡 Alternativa de sabio: ${check.conflicts[0].alternativeSolution}`
+        `⚠️ ¡Atención al matraz (${nextTiming})! ${check.conflicts[0].reason}\n\n💡 Alternativa de sabio: ${check.conflicts[0].alternativeSolution}`
       );
     } else {
-      setMentorMood('friendly');
-      setMentorSpeech(
-        `⚗️ Has añadido ${ing.name} al matraz. ${ing.whatItDoes}`
-      );
-    }
-  };
-
-  // Remove ingredient from flask
-  const handleRemoveIngredient = (id: string) => {
-    soundFx.playClick();
-    const nextList = selectedIngredientIds.filter((item) => item !== id);
-    setSelectedIngredientIds(nextList);
-
-    const check = evaluateRoutineCompatibility(nextList, timing);
-    if (check.conflicts.length === 0) {
       setMentorMood('friendly');
       setMentorSpeech(null);
     }
   };
 
-  // Consult Maestro Alquimio
+  // Add ingredient to active routine flask (max 6 per routine)
+  const handleAddIngredient = (ing: RoutineIngredient) => {
+    const currentIds = routinesByTiming[timing];
+    if (currentIds.includes(ing.id)) return;
+    if (currentIds.length >= 6) {
+      soundFx.playWarning();
+      setMentorMood('warning');
+      setMentorSpeech(
+        `⚠️ El matraz de alquimia tiene capacidad máxima para 6 ingredientes en la rutina ${timing}.`
+      );
+      return;
+    }
+
+    soundFx.playClick();
+    const nextList = [...currentIds, ing.id];
+    setRoutinesByTiming((prev) => ({
+      ...prev,
+      [timing]: nextList,
+    }));
+
+    // Check conflicts & warnings strictly within the active timing routine
+    const check = evaluateRoutineCompatibility(nextList, timing);
+    if (check.conflicts.length > 0) {
+      setMentorMood('warning');
+      setMentorSpeech(
+        `⚠️ ¡Atención al matraz (${timing})! ${check.conflicts[0].reason}\n\n💡 Alternativa de sabio: ${check.conflicts[0].alternativeSolution}`
+      );
+    } else if (check.warnings.length > 0) {
+      setMentorMood('friendly');
+      setMentorSpeech(
+        `⚗️ Has añadido ${ing.name} a tu rutina ${timing}. ${ing.whatItDoes}\n\n📋 Aviso de formulación (${timing}): ${check.warnings.join(' ')}`
+      );
+    } else {
+      setMentorMood('friendly');
+      setMentorSpeech(
+        `⚗️ Has añadido ${ing.name} a tu rutina ${timing}. ${ing.whatItDoes}`
+      );
+    }
+  };
+
+  // Remove ingredient from active routine flask
+  const handleRemoveIngredient = (id: string) => {
+    soundFx.playClick();
+    const nextList = routinesByTiming[timing].filter((item) => item !== id);
+    setRoutinesByTiming((prev) => ({
+      ...prev,
+      [timing]: nextList,
+    }));
+
+    const check = evaluateRoutineCompatibility(nextList, timing);
+    if (check.conflicts.length > 0) {
+      setMentorMood('warning');
+      setMentorSpeech(
+        `⚠️ ¡Atención al matraz (${timing})! ${check.conflicts[0].reason}\n\n💡 Alternativa de sabio: ${check.conflicts[0].alternativeSolution}`
+      );
+    } else {
+      setMentorMood('friendly');
+      setMentorSpeech(null);
+    }
+  };
+
+  // Consult Maestro Alquimio (active timing and ingredients only)
   const handleConsultMentor = async () => {
+    soundFx.playClick();
+
+    if (selectedIngredients.length === 0) {
+      setMentorMood('friendly');
+      setMentorSpeech(
+        `⚗️ Tu matraz de ${timing === 'AM' ? 'Mañana (AM)' : 'Noche (PM)'} está vacío. Agrega ingredientes desde los estantes para analizar esta rutina.`
+      );
+      return;
+    }
+
     setIsConsultingMentor(true);
     setMentorMood('thinking');
-    soundFx.playClick();
 
     const selectedIngNames = selectedIngredients.map((i) => i.name);
 
@@ -162,18 +217,26 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
         throw new Error('Sin respuesta');
       }
     } catch {
-      // Local fallback
+      // Local fallback strictly reflecting active timing compatibility
       if (hasConflicts) {
         const c = compatibilityResult.conflicts[0];
+        const extraWarnings =
+          compatibilityResult.warnings.length > 0
+            ? `\n\n📋 Avisos adicionales (${timing}): ${compatibilityResult.warnings.join(' ')}`
+            : '';
         setMentorSpeech(
-          `📜 SABIDURÍA DEL GRIMORIO (Catálogo Validado):\n⚠️ Conflicto detectado: ${c.reason}\n\n💡 Consejo seguro: ${c.alternativeSolution}`
+          `📜 SABIDURÍA DEL GRIMORIO — Rutina ${timing} (Catálogo Validado):\n⚠️ Conflicto detectado: ${c.reason}\n\n💡 Consejo seguro: ${c.alternativeSolution}${extraWarnings}`
         );
         setMentorMood('warning');
       } else if (compatibilityResult.warnings.length > 0) {
+        const guidanceTip =
+          timing === 'AM'
+            ? '💡 Revisa la fotoprotección diurna, el soporte de barrera y la separación entre activos según tu fórmula.'
+            : '💡 Revisa el soporte hidratante o de barrera y la tolerancia nocturna según tu fórmula.';
         setMentorSpeech(
-          `📜 ANÁLISIS DEL MAESTRO ALQUIMIO:\n${compatibilityResult.warnings.join(
+          `📜 ANÁLISIS DEL MAESTRO ALQUIMIO (Rutina ${timing}):\n${compatibilityResult.warnings.join(
             '\n'
-          )}\n\n💡 Agrega un protector solar o crema según el caso para sellar la alquimia.`
+          )}\n\n${guidanceTip}`
         );
         setMentorMood('friendly');
       } else {
@@ -187,8 +250,10 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
     }
   };
 
-  // Test Routine on Skin
+  // Test Active Routine on 3D Skin
   const handleApplyToSkin = () => {
+    if (selectedIngredients.length === 0) return;
+
     let deltaHydration = 0;
     let deltaIrritation = 0;
     let deltaBlemishes = 0;
@@ -205,14 +270,13 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
       if (ing.deltaBenefit.oiliness) deltaOil += ing.deltaBenefit.oiliness;
     });
 
-    let scoreGain = 140;
-    let isHarmful = false;
+    const baseReward = 140;
 
     if (hasConflicts) {
-      isHarmful = true;
       deltaIrritation += 50;
       deltaBarrier -= 40;
-      scoreGain = -30;
+      // Use engine's scoreAdjustment directly on recognized clinical/mixing conflicts (always < 0, no base reward)
+      const scoreGain = Math.min(-10, compatibilityResult.scoreAdjustment);
       soundFx.playWarning();
       onApplyRoutine(
         {
@@ -226,10 +290,11 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
         currentLiquidColor
       );
     } else {
+      // Apply UV pigment simulation effect in AM without SPF; score deduction comes strictly once from scoreAdjustment
       if (timing === 'AM' && !selectedIngredients.some((i) => i.family === 'filtros')) {
         deltaHyperpigmentation += 20;
-        scoreGain -= 30;
       }
+      const scoreGain = Math.max(0, baseReward + compatibilityResult.scoreAdjustment);
       soundFx.playSuccess();
       onApplyRoutine(
         {
@@ -262,10 +327,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
             {/* AM / PM Selector */}
             <div className="flex items-center bg-white/10 rounded-lg p-0.5 border border-amber-400/30">
               <button
-                onClick={() => {
-                  setTiming('AM');
-                  soundFx.playClick();
-                }}
+                onClick={() => handleSwitchTiming('AM')}
                 className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition-all ${
                   timing === 'AM'
                     ? 'bg-amber-400 text-slate-950 shadow-2xs font-serif'
@@ -276,10 +338,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
                 AM (Día)
               </button>
               <button
-                onClick={() => {
-                  setTiming('PM');
-                  soundFx.playClick();
-                }}
+                onClick={() => handleSwitchTiming('PM')}
                 className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition-all ${
                   timing === 'PM'
                     ? 'bg-purple-600 text-white shadow-2xs font-serif'
@@ -402,12 +461,26 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
 
           {/* Incompatibility / Warning Alerts */}
           {hasConflicts && (
-            <div className="mt-2 p-2 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-950">
-              <div className="font-bold text-rose-800 flex items-center gap-1.5 mb-0.5">
+            <div className="mt-2 p-2 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-950 space-y-1">
+              <div className="font-bold text-rose-800 flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4 text-rose-600" />
-                Choque molecular detectado:
+                Choque molecular detectado ({timing}):
               </div>
-              <p className="leading-snug">{compatibilityResult.conflicts[0].reason}</p>
+              {compatibilityResult.conflicts.map((conflict, idx) => (
+                <p key={`${conflict.ingredients.join('-')}-${idx}`} className="leading-snug">
+                  {conflict.reason}
+                </p>
+              ))}
+            </div>
+          )}
+
+          {additionalWarnings.length > 0 && (
+            <div className="mt-2 p-2 bg-amber-50 border border-amber-300 rounded-lg text-xs text-amber-900 space-y-1">
+              {additionalWarnings.map((warning, idx) => (
+                <p key={idx} className="leading-snug">
+                  {warning}
+                </p>
+              ))}
             </div>
           )}
 
