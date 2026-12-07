@@ -1244,6 +1244,7 @@ export interface ModernMyth {
     ingredient: string;
     why: string;
     step: string;
+    recoveryDelta: Partial<SkinState>;
   };
 }
 
@@ -1262,6 +1263,7 @@ export const MODERN_MYTHS: ModernMyth[] = [
       ingredient: 'Vitamina C estabilizada o Ácido Azelaico al 10%',
       why: 'Formulados a un pH seguro y sin furocumarinas, ayudan a regular el tono sin provocar fotosensibilidad ni irritación ácida extrema.',
       step: 'Sérum en la mañana antes de la hidratante y el protector solar.',
+      recoveryDelta: { irritation: -24, barrierHealth: 18, hyperpigmentation: -16, hydration: 14 },
     },
   },
   {
@@ -1278,6 +1280,7 @@ export const MODERN_MYTHS: ModernMyth[] = [
       ingredient: 'Niacinamida (Vitamina B3) al 5%',
       why: 'Ayuda a moderar el sebo superficial y reforzar la barrera, mejorando el aspecto uniforme de la textura cutánea.',
       step: 'Sérum ligero en rutina AM o PM.',
+      recoveryDelta: { irritation: -20, barrierHealth: 14, blemishes: -8, oiliness: -10 },
     },
   },
   {
@@ -1294,6 +1297,7 @@ export const MODERN_MYTHS: ModernMyth[] = [
       ingredient: 'Peróxido de Benzoilo al 2.5% o Parches hidrocoloides',
       why: 'El peróxido reduce C. acnes en dosis formuladas para la piel y el parche hidrocoloide absorbe el exudado protegiendo la lesión del roce.',
       step: 'Tratamiento puntual nocturno solo sobre la lesión.',
+      recoveryDelta: { irritation: -22, barrierHealth: 16, hyperpigmentation: -12, blemishes: -12 },
     },
   },
   {
@@ -1310,6 +1314,7 @@ export const MODERN_MYTHS: ModernMyth[] = [
       ingredient: 'Ácido Salicílico (BHA) al 1% - 2%',
       why: 'Es liposoluble y ayuda a desobstruir el poro dentro de un vehículo formulado a pH biocompatible (~3.5–4.0).',
       step: 'Exfoliante químico líquido 2 a 3 veces por semana en la noche.',
+      recoveryDelta: { irritation: -20, barrierHealth: 22, hydration: 14, blemishes: -10 },
     },
   },
   {
@@ -1326,6 +1331,7 @@ export const MODERN_MYTHS: ModernMyth[] = [
       ingredient: 'Extracto fermentado de arroz purificado o Ácido Fítico',
       why: 'Formulados de manera estable y microbiológicamente segura, aportan humectantes y antioxidantes ligeros de acción superficial.',
       step: 'Esencia o tónico hidratante tras la limpieza.',
+      recoveryDelta: { blemishes: -12, irritation: -8, barrierHealth: 6, hydration: 12 },
     },
   },
   {
@@ -1342,6 +1348,46 @@ export const MODERN_MYTHS: ModernMyth[] = [
       ingredient: 'Ácido Láctico al 5% o Gluconolactona (PHA)',
       why: 'Facilitan la renovación celular de forma uniforme y humectante sin fricción mecánica agresiva.',
       step: 'Tratamiento exfoliante suave 1 o 2 noches por semana.',
+      recoveryDelta: { irritation: -18, barrierHealth: 16, hyperpigmentation: -8, hydration: 10 },
     },
+  },
+];
+
+export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
+  {
+    question:
+      '¿Por qué aplicar jugo de limón directo sobre el rostro antes de exponerse al sol resulta especialmente riesgoso?',
+    options: [
+      'Porque su pH alcalino obstruye las glándulas sebáceas de forma irreversible',
+      'Porque el almidón cítrico impide la transpiración epidérmica durante días',
+      'Porque su pH cercano a 2.0 irrita la barrera y sus furocumarinas reaccionan con la radiación UV causando fitofotodermatitis',
+    ],
+    correctIndex: 2,
+    explanation:
+      'El ácido cítrico sin tampón irrita la epidermis y las furocumarinas (psoralenos) del limón inducen reacciones fotoquímicas con luz UV que pueden dejar inflamación e hiperpigmentación persistente.',
+  },
+  {
+    question:
+      '¿Qué ocurre realmente en la piel cuando se aplica bicarbonato de sodio o pasta dental convencional como remedio casero?',
+    options: [
+      'Se altera el pH ácido fisiológico (~4.7–5.5) y la barrera sufre por alcalinidad, abrasivos, mentol o tensioactivos irritantes',
+      'Se estimula la producción de ceramidas mediante enzimas activadas a pH 9.0',
+      'Se cierran las fibras musculares del poro reduciendo definitivamente el sebo',
+    ],
+    correctIndex: 0,
+    explanation:
+      'El bicarbonato (pH ~8.5–9.0) afecta enzimas clave de los lípidos del estrato córneo como la beta-glucocerebrosidasa, mientras que la pasta dental aporta abrasivos, mentol y SLS que favorecen irritación y manchas post-inflamatorias.',
+  },
+  {
+    question:
+      '¿Qué reemplazo cosmético respaldado sustituye de forma segura a los exfoliantes de azúcar/café o a la pulpa de tomate crudo?',
+    options: [
+      'Frotar sal marina gruesa con leche fermentada sin conservantes',
+      'Emplear activos formulados a pH biocompatible como Ácido Láctico al 5% (AHA/PHA) o Niacinamida al 5%',
+      'Superponer tres ácidos exfoliantes diarios sin protector solar para acelerar resultados',
+    ],
+    correctIndex: 1,
+    explanation:
+      'El ácido láctico o los PHA renuevan de manera uniforme sin micro-abrasiones mecánicas, y la niacinamida al 5% ayuda a moderar el sebo superficial y reforzar la barrera con buena tolerancia.',
   },
 ];

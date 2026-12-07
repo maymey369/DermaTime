@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { Sparkles, ScrollText } from 'lucide-react';
+import { Sparkles, ScrollText, ShieldCheck } from 'lucide-react';
 import { soundFx } from '../utils/audio';
 import { AlchemicalModalShell } from './ui/AlchemicalModalShell';
 
@@ -16,6 +16,12 @@ interface ParchmentCardModalProps {
   onClose: () => void;
   onAction?: () => void;
   actionLabel?: string;
+  actionDisabled?: boolean;
+  closeOnAction?: boolean;
+  onSecondaryAction?: () => void;
+  secondaryActionLabel?: string;
+  secondaryActionDisabled?: boolean;
+  closeOnSecondaryAction?: boolean;
   surfaceVariant?: 'parchment' | 'wood' | 'dossier' | 'retro';
   headerIcon?: React.ReactNode;
   className?: string;
@@ -29,6 +35,12 @@ export const ParchmentCardModal: React.FC<ParchmentCardModalProps> = ({
   onClose,
   onAction,
   actionLabel,
+  actionDisabled = false,
+  closeOnAction = true,
+  onSecondaryAction,
+  secondaryActionLabel,
+  secondaryActionDisabled = false,
+  closeOnSecondaryAction = true,
   surfaceVariant = 'parchment',
   headerIcon,
 }) => {
@@ -55,15 +67,44 @@ export const ParchmentCardModal: React.FC<ParchmentCardModalProps> = ({
             Cerrar
           </button>
 
+          {onSecondaryAction && secondaryActionLabel && (
+            <button
+              type="button"
+              disabled={secondaryActionDisabled}
+              onClick={() => {
+                if (secondaryActionDisabled) return;
+                soundFx.playSuccess();
+                onSecondaryAction();
+                if (closeOnSecondaryAction) {
+                  onClose();
+                }
+              }}
+              className={`py-2 px-4 sm:px-5 rounded-full text-xs font-serif font-bold flex items-center gap-1.5 min-h-[42px] transition-all border ${
+                secondaryActionDisabled
+                  ? 'bg-[#1D353A]/45 border-[#6BBF9B]/25 text-[#9DB1C9] opacity-65 cursor-not-allowed'
+                  : 'bg-[#175B49] hover:bg-[#1E725C] text-[#FAF3E3] border-[#6BBF9B]/70 shadow-md'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>{secondaryActionLabel}</span>
+            </button>
+          )}
+
           {onAction && actionLabel && (
             <button
               type="button"
+              disabled={actionDisabled}
               onClick={() => {
+                if (actionDisabled) return;
                 soundFx.playSuccess();
                 onAction();
-                onClose();
+                if (closeOnAction) {
+                  onClose();
+                }
               }}
-              className="dt-btn-primary py-2 px-5 rounded-full text-xs font-serif font-bold flex items-center gap-1.5 min-h-[42px]"
+              className={`dt-btn-primary py-2 px-5 rounded-full text-xs font-serif font-bold flex items-center gap-1.5 min-h-[42px] ${
+                actionDisabled ? 'opacity-60 cursor-not-allowed' : ''
+              }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>{actionLabel}</span>

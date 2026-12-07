@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { SkinState } from '../data/skincareData';
+import { SkinEvolutionState } from '../utils/skinEvolution';
 import { createGlowSpriteTexture } from '../utils/proceduralTextures';
 
 export type SpiritMood = 'neutral' | 'happy' | 'worried' | 'surprised';
@@ -17,7 +18,7 @@ export interface SkinSpiritRig {
   rootGroup: THREE.Group;
   loupeGroup: THREE.Group;
   hitTargetMesh: THREE.Mesh;
-  updateSkinState: (state: SkinState) => void;
+  updateSkinState: (state: SkinState, evolution?: SkinEvolutionState) => void;
   setMood: (mood: SpiritMood, durationSec?: number) => void;
   triggerSparkleBurst: () => void;
   setAnalysisMode: (enabled: boolean) => void;
@@ -684,7 +685,7 @@ export function createSkinSpiritRig(options: SpiritRigOptions): SkinSpiritRig {
   let currentEyeTargetX = 0;
   let currentEyeTargetY = 0;
 
-  const updateSkinState = (state: SkinState) => {
+  const updateSkinState = (state: SkinState, evolution?: SkinEvolutionState) => {
     currentSkinState = { ...state };
     const ctx = skinCanvas.getContext('2d');
     if (!ctx) return;
@@ -697,35 +698,64 @@ export function createSkinSpiritRig(options: SpiritRigOptions): SkinSpiritRig {
     const oilNorm = THREE.MathUtils.clamp(state.oiliness / 100, 0, 1);
     const spotNorm = THREE.MathUtils.clamp(state.hyperpigmentation / 100, 0, 1);
     const blemishNorm = THREE.MathUtils.clamp(state.blemishes / 100, 0, 1);
+    const barNorm = THREE.MathUtils.clamp(state.barrierHealth / 100, 0, 1);
 
-    // Balanced pearlescent cool-aqua-porcelain base (rich contrast so highlights never blow out to flat white)
+    // Cumulative evolution normalized factors (persistent vs partially recoverable)
+    const exp = evolution?.exposure;
+    const uvNorm = THREE.MathUtils.clamp((exp?.cumulativeUV ?? 0) / 100, 0, 1);
+    const oxNorm = THREE.MathUtils.clamp((exp?.oxidativeStress ?? 0) / 100, 0, 1);
+    const toxNorm = THREE.MathUtils.clamp((exp?.toxicExposure ?? 0) / 100, 0, 1);
+    const recIrrNorm = THREE.MathUtils.clamp((exp?.recurrentIrritation ?? 0) / 100, 0, 1);
+    const barDmgNorm = THREE.MathUtils.clamp((exp?.barrierDamage ?? 0) / 100, 0, 1);
+    const careNorm = THREE.MathUtils.clamp((exp?.protectiveCare ?? 0) / 100, 0, 1);
+
+    const photoagingNorm = THREE.MathUtils.clamp(uvNorm * 0.65 + oxNorm * 0.35, 0, 1);
+    const textureAlterNorm = THREE.MathUtils.clamp(
+      barDmgNorm * 0.55 + photoagingNorm * 0.45 - careNorm * 0.18,
+      0,
+      1
+    );
+    const combinedIrrNorm = THREE.MathUtils.clamp(irrNorm * 0.72 + recIrrNorm * 0.45, 0, 1);
+
+    // Balanced pearlescent cool-aqua-porcelain base + subtle photoaging/toxic undertone evolution
     const dryness = 1 - hydNorm;
-    const rBase = Math.round(220 - dryness * 10);
-    const gBase = Math.round(234 - dryness * 14);
-    const bBase = Math.round(246 - dryness * 18);
+    const dulling = Math.max(0, photoagingNorm * 0.65 + toxNorm * 0.5 - careNorm * 0.14);
+    const rBase = Math.round(220 - dryness * 10 - dulling * 14);
+    const gBase = Math.round(234 - dryness * 14 - dulling * 20);
+    const bBase = Math.round(246 - dryness * 18 - dulling * 26);
 
     const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.44, w * 0.08, w * 0.5, h * 0.52, w * 0.65);
     bgGrad.addColorStop(0, `rgb(${Math.min(242, rBase + 10)}, ${Math.min(248, gBase + 8)}, ${Math.min(254, bBase + 6)})`);
     bgGrad.addColorStop(
       0.65,
-      `rgb(${Math.max(170, rBase - 18)}, ${Math.max(190, gBase - 12)}, ${Math.max(210, bBase - 4)})`
+      `rgb(${Math.max(162, rBase - 18)}, ${Math.max(178, gBase - 12)}, ${Math.max(196, bBase - 4)})`
     );
     bgGrad.addColorStop(
       1,
-      `rgb(${Math.max(150, rBase - 36)}, ${Math.max(176, gBase - 22)}, ${Math.max(205, bBase - 10)})`
+      `rgb(${Math.max(142, rBase - 36)}, ${Math.max(164, gBase - 22)}, ${Math.max(188, bBase - 10)})`
     );
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 
-    // Delicate pastel rose-pink cheek blush (gentle baseline, deepens with irritation)
-    const blushBaseAlpha = 0.25 + irrNorm * 0.38;
+    // Subtle ashy/devitalized pallor cue if repeated heavy-metal/radiation toxic exposure occurred
+    if (toxNorm > 0.12) {
+      const toxAlpha = Math.min(0.28, (toxNorm - 0.12) * 0.34);
+      const toxVeil = ctx.createRadialGradient(w * 0.5, h * 0.54, w * 0.06, w * 0.5, h * 0.54, w * 0.24);
+      toxVeil.addColorStop(0, `rgba(138, 146, 152, ${toxAlpha})`);
+      toxVeil.addColorStop(1, 'rgba(138, 146, 152, 0)');
+      ctx.fillStyle = toxVeil;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Delicate pastel rose-pink cheek blush (deepens with acute + recurrent irritation)
+    const blushBaseAlpha = 0.25 + combinedIrrNorm * 0.38;
     [
       { x: w * 0.415, y: h * 0.545 },
       { x: w * 0.585, y: h * 0.545 },
     ].forEach(({ x, y }) => {
       const blush = ctx.createRadialGradient(x, y, 6, x, y, w * 0.058);
-      blush.addColorStop(0, `rgba(244, 128, 154, ${Math.min(0.72, blushBaseAlpha)})`);
-      blush.addColorStop(0.6, `rgba(244, 152, 174, ${Math.min(0.36, blushBaseAlpha * 0.5)})`);
+      blush.addColorStop(0, `rgba(244, 128, 154, ${Math.min(0.76, blushBaseAlpha)})`);
+      blush.addColorStop(0.6, `rgba(244, 152, 174, ${Math.min(0.38, blushBaseAlpha * 0.5)})`);
       blush.addColorStop(1, 'rgba(244, 152, 174, 0)');
       ctx.fillStyle = blush;
       ctx.beginPath();
@@ -733,19 +763,22 @@ export function createSkinSpiritRig(options: SpiritRigOptions): SkinSpiritRig {
       ctx.fill();
     });
 
-    // Rosy sensitivity flush when irritation is elevated
-    if (irrNorm > 0.12) {
+    // Rosy sensitivity flush when acute or recurrent irritation is elevated
+    if (combinedIrrNorm > 0.12) {
       const flush = ctx.createRadialGradient(w * 0.5, h * 0.51, 14, w * 0.5, h * 0.52, w * 0.155);
-      flush.addColorStop(0, `rgba(244, 96, 118, ${irrNorm * 0.36})`);
+      flush.addColorStop(0, `rgba(244, 96, 118, ${combinedIrrNorm * 0.36})`);
       flush.addColorStop(1, 'rgba(244, 96, 118, 0)');
       ctx.fillStyle = flush;
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Dryness cues (subtle matte patches when hydration < 55)
-    if (hydNorm < 0.55) {
-      const dryAlpha = ((0.55 - hydNorm) / 0.55) * 0.38;
-      ctx.fillStyle = `rgba(206, 198, 208, ${dryAlpha})`;
+    // Dryness & barrier deterioration cues
+    if (hydNorm < 0.55 || barDmgNorm > 0.22) {
+      const dryAlpha = Math.max(
+        hydNorm < 0.55 ? ((0.55 - hydNorm) / 0.55) * 0.38 : 0,
+        barDmgNorm > 0.22 ? (barDmgNorm - 0.22) * 0.34 : 0
+      );
+      ctx.fillStyle = `rgba(206, 198, 208, ${Math.min(0.42, dryAlpha)})`;
       const dryPatches = [
         [0.41, 0.59],
         [0.425, 0.605],
@@ -761,6 +794,50 @@ export function createSkinSpiritRig(options: SpiritRigOptions): SkinSpiritRig {
         ctx.beginPath();
         ctx.ellipse(w * px, h * py, 7 + (i % 3) * 3, 3.5, (i * 0.7) % Math.PI, 0, Math.PI * 2);
         ctx.fill();
+      });
+    }
+
+    // Subtle surface texture alteration speckles from barrier/oxidative stress
+    if (textureAlterNorm > 0.16) {
+      const texAlpha = Math.min(0.28, (textureAlterNorm - 0.16) * 0.34);
+      ctx.fillStyle = `rgba(148, 134, 152, ${texAlpha})`;
+      const textureNodes: [number, number, number][] = [
+        [0.435, 0.555, 2.2], [0.448, 0.572, 1.8], [0.418, 0.568, 2.0],
+        [0.565, 0.555, 2.2], [0.552, 0.572, 1.8], [0.582, 0.568, 2.0],
+        [0.482, 0.425, 2.1], [0.518, 0.425, 2.1], [0.502, 0.448, 1.9],
+        [0.465, 0.582, 1.7], [0.535, 0.582, 1.7],
+      ];
+      textureNodes.forEach(([tx, ty, tr]) => {
+        ctx.beginPath();
+        ctx.arc(w * tx, h * ty, tr, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // Delicate photoaging expression micro-lines (forehead + outer eye contour) when cumulative UV/oxidative stress builds
+    if (photoagingNorm > 0.16) {
+      const lineAlpha = Math.min(0.4, (photoagingNorm - 0.16) * 0.48);
+      ctx.strokeStyle = `rgba(128, 108, 126, ${lineAlpha})`;
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      // Fine forehead curves
+      [0.395, 0.412].forEach((ly, idx) => {
+        ctx.beginPath();
+        ctx.moveTo(w * (0.455 + idx * 0.01), h * ly);
+        ctx.quadraticCurveTo(w * 0.5, h * (ly - 0.008), w * (0.545 - idx * 0.01), h * ly);
+        ctx.stroke();
+      });
+      // Soft outer corner expression arcs
+      [-1, 1].forEach((side) => {
+        const cx = w * (0.5 + side * 0.106);
+        ctx.beginPath();
+        ctx.moveTo(cx, h * 0.485);
+        ctx.quadraticCurveTo(cx + side * 12, h * 0.492, cx + side * 18, h * 0.478);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx, h * 0.502);
+        ctx.quadraticCurveTo(cx + side * 11, h * 0.508, cx + side * 16, h * 0.504);
+        ctx.stroke();
       });
     }
 
@@ -780,9 +857,10 @@ export function createSkinSpiritRig(options: SpiritRigOptions): SkinSpiritRig {
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Hyperpigmentation: gentle warm freckle-like spots
-    if (spotNorm > 0.08) {
-      const spotAlpha = Math.min(0.68, spotNorm * 0.7);
+    // Hyperpigmentation + persistent cumulative UV spots
+    const combinedSpotIntensity = THREE.MathUtils.clamp(Math.max(spotNorm, uvNorm * 0.9), 0, 1);
+    if (combinedSpotIntensity > 0.08) {
+      const spotAlpha = Math.min(0.76, combinedSpotIntensity * 0.72);
       const freckles = [
         { x: 0.415, y: 0.495, r: 9 },
         { x: 0.43, y: 0.51, r: 7 },
@@ -800,6 +878,28 @@ export function createSkinSpiritRig(options: SpiritRigOptions): SkinSpiritRig {
         ctx.arc(w * f.x, h * f.y, f.r, 0, Math.PI * 2);
         ctx.fill();
       });
+
+      // Persistent solar lentigines appear progressively with cumulative UV exposure
+      if (uvNorm > 0.14) {
+        const uvSpotAlpha = Math.min(0.62, (uvNorm - 0.14) * 0.72);
+        const uvMarks = [
+          { x: 0.402, y: 0.524, r: 8.5 },
+          { x: 0.598, y: 0.524, r: 8.5 },
+          { x: 0.494, y: 0.478, r: 6.2 },
+          { x: 0.509, y: 0.483, r: 5.8 },
+          { x: 0.448, y: 0.398, r: 7.5 },
+          { x: 0.552, y: 0.402, r: 7.5 },
+        ];
+        uvMarks.forEach((m) => {
+          const ug = ctx.createRadialGradient(w * m.x, h * m.y, 1, w * m.x, h * m.y, m.r);
+          ug.addColorStop(0, `rgba(140, 92, 68, ${uvSpotAlpha})`);
+          ug.addColorStop(1, 'rgba(140, 92, 68, 0)');
+          ctx.fillStyle = ug;
+          ctx.beginPath();
+          ctx.arc(w * m.x, h * m.y, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
     }
 
     // Soft pastel halos behind micro-dot blemishes
@@ -823,11 +923,36 @@ export function createSkinSpiritRig(options: SpiritRigOptions): SkinSpiritRig {
 
     skinTexture.needsUpdate = true;
 
-    // Pearlescent aquatic-gel physical response: hydrated skin is crystalline & glossy; dry skin is softer/matte
-    bodyMaterial.roughness = THREE.MathUtils.clamp(0.56 - oilNorm * 0.3 - hydNorm * 0.24, 0.12, 0.6);
-    bodyMaterial.clearcoat = THREE.MathUtils.clamp(0.28 + oilNorm * 0.46 + hydNorm * 0.22, 0.24, 0.92);
-    bodyMaterial.clearcoatRoughness = THREE.MathUtils.clamp(0.22 - hydNorm * 0.12 - oilNorm * 0.06, 0.05, 0.26);
-    bodyMaterial.iridescence = THREE.MathUtils.clamp(0.32 + hydNorm * 0.44, 0.28, 0.78);
+    // Pearlescent aquatic-gel physical response: healthy/hydrated barrier is smooth & luminous;
+    // cumulative texture damage & barrier loss raise surface roughness and dull sheen/iridescence.
+    const careSmoothBoost = careNorm * 0.08 + barNorm * 0.06;
+    const damageRoughPenalty = textureAlterNorm * 0.24 + photoagingNorm * 0.12;
+
+    bodyMaterial.roughness = THREE.MathUtils.clamp(
+      0.52 - oilNorm * 0.28 - hydNorm * 0.2 - careSmoothBoost + damageRoughPenalty,
+      0.12,
+      0.72
+    );
+    bodyMaterial.clearcoat = THREE.MathUtils.clamp(
+      0.28 + oilNorm * 0.42 + hydNorm * 0.2 + careNorm * 0.12 - textureAlterNorm * 0.2,
+      0.16,
+      0.92
+    );
+    bodyMaterial.clearcoatRoughness = THREE.MathUtils.clamp(
+      0.22 - hydNorm * 0.1 - oilNorm * 0.06 + textureAlterNorm * 0.18,
+      0.05,
+      0.38
+    );
+    bodyMaterial.iridescence = THREE.MathUtils.clamp(
+      0.32 + hydNorm * 0.4 + careNorm * 0.1 - photoagingNorm * 0.24,
+      0.16,
+      0.78
+    );
+    bodyMaterial.sheen = THREE.MathUtils.clamp(
+      0.55 + careNorm * 0.12 - textureAlterNorm * 0.22,
+      0.25,
+      0.72
+    );
 
     eyelidMat.color.setRGB(rBase / 255, gBase / 255, bBase / 255);
 

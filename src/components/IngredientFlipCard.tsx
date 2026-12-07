@@ -20,6 +20,7 @@ interface IngredientFlipCardProps {
   ingredient: RoutineIngredient;
   onAddToFlask?: (ingredient: RoutineIngredient) => void;
   isInFlask?: boolean;
+  status?: 'experimentado' | 'descubierto' | 'pendiente';
   className?: string;
 }
 
@@ -27,6 +28,7 @@ export const IngredientFlipCard: React.FC<IngredientFlipCardProps> = ({
   ingredient,
   onAddToFlask,
   isInFlask = false,
+  status,
   className = '',
 }) => {
   const [isFlipped, setIsFlipped] = useState<boolean>(false);
@@ -101,14 +103,33 @@ export const IngredientFlipCard: React.FC<IngredientFlipCardProps> = ({
                 </div>
               </div>
 
-              <span className={`inline-flex items-center gap-1 text-[11px] font-semibold shrink-0 ${levelTextColor}`}>
-                {ingredient.level === 'leve' ? (
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                ) : (
-                  <Sparkles className="w-3.5 h-3.5" />
+              <div className="flex flex-col items-end gap-0.5 shrink-0">
+                <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${levelTextColor}`}>
+                  {ingredient.level === 'leve' ? (
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5" />
+                  )}
+                  <span>{levelLabel}</span>
+                </span>
+                {status && (
+                  <span
+                    className={`text-[10px] font-mono font-bold ${
+                      status === 'experimentado'
+                        ? 'text-[#175B49]'
+                        : status === 'descubierto'
+                          ? 'text-[#2B5972]'
+                          : 'text-[#6A7E92]'
+                    }`}
+                  >
+                    {status === 'experimentado'
+                      ? '✓ Experimentado'
+                      : status === 'descubierto'
+                        ? '• Descubierto'
+                        : 'Pendiente'}
+                  </span>
                 )}
-                <span>{levelLabel}</span>
-              </span>
+              </div>
             </div>
 
             <h3 className="font-serif font-bold text-base sm:text-lg text-[#132232] leading-snug">

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Direct3DLab, GameMode, CameraPerspective, GraphicsQuality } from './components/Direct3DLab';
 import { DirectGameHud } from './components/DirectGameHud';
 import { ParchmentCardModal } from './components/ParchmentCardModal';
@@ -17,6 +17,7 @@ import { FinalResultsModal } from './components/FinalResultsModal';
 import { TimelineModal, EraQuizResult } from './components/TimelineModal';
 import { SettingsModal } from './components/SettingsModal';
 import { RoutineBuilderMode } from './components/RoutineBuilderMode';
+import { SkinEvolutionModal } from './components/SkinEvolutionModal';
 import {
   SkinState,
   calculateSkinHealthScore,
@@ -25,17 +26,33 @@ import {
   HISTORICAL_ERAS,
   DETAILED_INGREDIENTS,
   RoutineIngredient,
+  MODERN_MYTHS,
+  MYTHS_QUIZ_QUESTIONS,
   ModernMyth,
   ChemicalFamilyId,
   CHEMICAL_FAMILIES,
   QuizQuestion,
 } from './data/skincareData';
+import {
+  SkinEvolutionState,
+  ExposureProfile,
+  createInitialEvolutionState,
+  applyEvolutionEvent,
+  applySkinStateWithEvolutionConstraints,
+  sanitizeEvolutionState,
+  getHistoricalTreatmentProfile,
+  getIngredientProfile,
+  getMythProfile,
+  getMythReplacementProfile,
+  getRoutineProfile,
+} from './utils/skinEvolution';
 import { soundFx } from './utils/audio';
+import { computeCampaignProgress } from './utils/campaignProgress';
 import {
   HistoricalSpecimenIllustration,
   SkinImpactDiagram,
 } from './components/ui/EditorialIllustrations';
-import { Atom, ShieldCheck, AlertTriangle, FlaskConical, X } from 'lucide-react';
+import { Atom, ShieldCheck, AlertTriangle, FlaskConical, CheckCircle2, X } from 'lucide-react';
 
 const PROGRESS_STORAGE_KEY = 'dermatime_progress_v1';
 
@@ -96,9 +113,14 @@ interface PersistedProgress {
   unlockedRewards: string[];
   discoveredIngredientIds: string[];
   testedMythIds: string[];
+  appliedMythReplacementIds: string[];
   appliedIngredientIds: string[];
   appliedRoutineKeys: string[];
+  score?: number;
+  unlockedBadges?: string[];
+  endingPresented?: boolean;
   skinState: SkinState;
+  evolutionState?: SkinEvolutionState;
 }
 
 function isValidSkinState(value: unknown): value is SkinState {
@@ -120,7 +142,32 @@ function isValidSkinState(value: unknown): value is SkinState {
 
 function filterStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === 'string');
+  return Array.from(
+    new Set(value.filter((item): item is string => typeof item === 'string' && item.trim() !== ''))
+  );
+}
+
+function loadLegacyScore(): number {
+  try {
+    const savedScore = localStorage.getItem('dermatime_score');
+    if (savedScore !== null) {
+      const parsed = parseInt(savedScore, 10);
+      if (!Number.isNaN(parsed)) return Math.max(0, parsed);
+    }
+  } catch {
+    // ignore
+  }
+  return 100;
+}
+
+function loadLegacyBadges(): string[] {
+  try {
+    const savedBadges = localStorage.getItem('dermatime_badges');
+    if (savedBadges) return filterStringArray(JSON.parse(savedBadges));
+  } catch {
+    // ignore
+  }
+  return [];
 }
 
 function loadSavedProgress(): PersistedProgress {
@@ -133,13 +180,24 @@ function loadSavedProgress(): PersistedProgress {
     unlockedRewards: [],
     discoveredIngredientIds: ['acido_hialuronico'],
     testedMythIds: [],
+    appliedMythReplacementIds: [],
     appliedIngredientIds: [],
     appliedRoutineKeys: [],
+    score: 100,
+    unlockedBadges: [],
+    endingPresented: false,
     skinState: { ...INITIAL_SKIN_STATE },
+    evolutionState: createInitialEvolutionState(INITIAL_SKIN_STATE),
   };
   try {
     const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
-    if (!raw) return defaults;
+    if (!raw) {
+      return {
+        ...defaults,
+        score: loadLegacyScore(),
+        unlockedBadges: loadLegacyBadges(),
+      };
+    }
     const parsed = JSON.parse(raw) as Partial<PersistedProgress>;
     const validEra = HISTORICAL_ERAS.some((e) => e.id === parsed.currentEraId)
       ? (parsed.currentEraId as string)
@@ -147,6 +205,17 @@ function loadSavedProgress(): PersistedProgress {
     const visitedRaw = filterStringArray(parsed.visitedEraIds);
     const visited = visitedRaw.length > 0 ? Array.from(new Set([validEra, ...visitedRaw])) : [validEra];
     const discovered = filterStringArray(parsed.discoveredIngredientIds);
+    const resolvedSkinState = isValidSkinState(parsed.skinState)
+      ? { ...parsed.skinState }
+      : { ...INITIAL_SKIN_STATE };
+    const resolvedScore =
+      typeof parsed.score === 'number' && Number.isFinite(parsed.score)
+        ? Math.max(0, Math.round(parsed.score))
+        : loadLegacyScore();
+    const resolvedBadges = Array.isArray(parsed.unlockedBadges)
+      ? filterStringArray(parsed.unlockedBadges)
+      : loadLegacyBadges();
+
     return {
       currentEraId: validEra,
       visitedEraIds: visited,
@@ -156,11 +225,14 @@ function loadSavedProgress(): PersistedProgress {
       unlockedRewards: filterStringArray(parsed.unlockedRewards),
       discoveredIngredientIds: discovered.length > 0 ? discovered : defaults.discoveredIngredientIds,
       testedMythIds: filterStringArray(parsed.testedMythIds),
+      appliedMythReplacementIds: filterStringArray(parsed.appliedMythReplacementIds),
       appliedIngredientIds: filterStringArray(parsed.appliedIngredientIds),
       appliedRoutineKeys: filterStringArray(parsed.appliedRoutineKeys),
-      skinState: isValidSkinState(parsed.skinState)
-        ? { ...parsed.skinState }
-        : { ...INITIAL_SKIN_STATE },
+      score: resolvedScore,
+      unlockedBadges: resolvedBadges,
+      endingPresented: parsed.endingPresented === true,
+      skinState: resolvedSkinState,
+      evolutionState: sanitizeEvolutionState(parsed.evolutionState, resolvedSkinState),
     };
   } catch {
     return defaults;
@@ -180,18 +252,15 @@ export default function App() {
   const [graphicsQuality] = useState<GraphicsQuality>('alta');
 
   const [skinState, setSkinState] = useState<SkinState>(initialProgress.skinState);
-  const [score, setScore] = useState<number>(() => {
-    try {
-      const savedScore = localStorage.getItem('dermatime_score');
-      if (savedScore !== null) {
-        const parsed = parseInt(savedScore, 10);
-        if (!Number.isNaN(parsed)) return Math.max(0, parsed);
-      }
-    } catch {
-      // ignore
-    }
-    return 100;
-  });
+  const skinStateRef = useRef<SkinState>(skinState);
+  skinStateRef.current = skinState;
+
+  const [evolutionState, setEvolutionState] = useState<SkinEvolutionState>(() =>
+    sanitizeEvolutionState(initialProgress.evolutionState, initialProgress.skinState)
+  );
+  const evolutionStateRef = useRef<SkinEvolutionState>(evolutionState);
+  evolutionStateRef.current = evolutionState;
+  const [score, setScore] = useState<number>(initialProgress.score ?? 100);
 
   const [currentEraIndex, setCurrentEraIndex] = useState<number>(initialEraIdx);
   const [currentEra, setCurrentEra] = useState<HistoricalEra>(HISTORICAL_ERAS[initialEraIdx]);
@@ -221,6 +290,9 @@ export default function App() {
     initialProgress.discoveredIngredientIds
   );
   const [testedMythIds, setTestedMythIds] = useState<string[]>(initialProgress.testedMythIds);
+  const [appliedMythReplacementIds, setAppliedMythReplacementIds] = useState<string[]>(
+    initialProgress.appliedMythReplacementIds
+  );
   const [appliedIngredientIds, setAppliedIngredientIds] = useState<string[]>(
     initialProgress.appliedIngredientIds
   );
@@ -237,19 +309,17 @@ export default function App() {
   const [showTimeline, setShowTimeline] = useState<boolean>(false);
   const [showRoutineBuilder, setShowRoutineBuilder] = useState<boolean>(false);
   const [routineBuilderResetKey, setRoutineBuilderResetKey] = useState<number>(0);
-  const [unlockedBadges, setUnlockedBadges] = useState<string[]>(() => {
-    try {
-      const savedBadges = localStorage.getItem('dermatime_badges');
-      if (savedBadges) return JSON.parse(savedBadges);
-    } catch {
-      // ignore
-    }
-    return [];
-  });
+  const [unlockedBadges, setUnlockedBadges] = useState<string[]>(
+    initialProgress.unlockedBadges ?? []
+  );
+  const [endingPresented, setEndingPresented] = useState<boolean>(
+    initialProgress.endingPresented ?? false
+  );
   const [showTutorial, setShowTutorial] = useState<boolean>(false);
   const [showBadges, setShowBadges] = useState<boolean>(false);
   const [showResults, setShowResults] = useState<boolean>(false);
   const [showGrimoire, setShowGrimoire] = useState<boolean>(false);
+  const [showEvolution, setShowEvolution] = useState<boolean>(false);
   const [activeQuiz, setActiveQuiz] = useState<{
     eraId?: string;
     title: string;
@@ -275,7 +345,72 @@ export default function App() {
     }
   }, []);
 
-  // Persist temporal, collection & skin state progress cleanly without wiping prior scores/badges
+  const campaignProgress = useMemo(
+    () =>
+      computeCampaignProgress({
+        visitedEraIds,
+        testedTreatmentIds,
+        completedMissionEraIds,
+        quizResults,
+        unlockedRewards,
+        discoveredIngredientIds,
+        appliedIngredientIds,
+        testedMythIds,
+        appliedMythReplacementIds,
+        unlockedBadgeIds: unlockedBadges,
+        skinState,
+        evolutionState,
+      }),
+    [
+      visitedEraIds,
+      testedTreatmentIds,
+      completedMissionEraIds,
+      quizResults,
+      unlockedRewards,
+      discoveredIngredientIds,
+      appliedIngredientIds,
+      testedMythIds,
+      appliedMythReplacementIds,
+      unlockedBadges,
+      skinState,
+      evolutionState,
+    ]
+  );
+
+  // Unlock cumulative scientific score badge automatically when reaching 500 pts
+  useEffect(() => {
+    if (score >= 500 && !unlockedBadges.includes('mente_quimica')) {
+      setUnlockedBadges((prev) =>
+        prev.includes('mente_quimica') ? prev : [...prev, 'mente_quimica']
+      );
+    }
+  }, [score, unlockedBadges]);
+
+  // Present final narrative resolution automatically once when full campaign completes
+  useEffect(() => {
+    if (
+      campaignProgress.isCampaignCompleted &&
+      !endingPresented &&
+      !activeQuiz &&
+      !transitioningEra
+    ) {
+      setEndingPresented(true);
+      setInspectingIngredient(null);
+      setInspectingMyth(null);
+      setShowRoutineBuilder(false);
+      setShowTimeline(false);
+      setShowGrimoire(false);
+      setShowBadges(false);
+      setShowEvolution(false);
+      setShowResults(true);
+      soundFx.playSuccess();
+      setMentorSpeech(
+        '🏆 ¡Campaña completada al 100%! Has dominado las cinco épocas, la química cosmética y los mitos populares. Descubre el desenlace final de tu laboratorio.'
+      );
+    }
+  }, [campaignProgress.isCampaignCompleted, endingPresented, activeQuiz, transitioningEra]);
+
+  // Persist complete unified campaign, collection, badges, score & skin state progress
   useEffect(() => {
     try {
       const payload: PersistedProgress = {
@@ -287,11 +422,18 @@ export default function App() {
         unlockedRewards,
         discoveredIngredientIds,
         testedMythIds,
+        appliedMythReplacementIds,
         appliedIngredientIds,
         appliedRoutineKeys,
+        score,
+        unlockedBadges,
+        endingPresented,
         skinState,
+        evolutionState,
       };
       localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(payload));
+      localStorage.setItem('dermatime_score', score.toString());
+      localStorage.setItem('dermatime_badges', JSON.stringify(unlockedBadges));
     } catch {
       // ignore
     }
@@ -304,26 +446,39 @@ export default function App() {
     unlockedRewards,
     discoveredIngredientIds,
     testedMythIds,
+    appliedMythReplacementIds,
     appliedIngredientIds,
     appliedRoutineKeys,
+    score,
+    unlockedBadges,
+    endingPresented,
     skinState,
+    evolutionState,
   ]);
 
   const handleRestart = () => {
-    setSkinState({ ...INITIAL_SKIN_STATE });
+    const freshSkin = { ...INITIAL_SKIN_STATE };
+    const freshEvolution = createInitialEvolutionState(freshSkin);
+    skinStateRef.current = freshSkin;
+    evolutionStateRef.current = freshEvolution;
+    setSkinState(freshSkin);
+    setEvolutionState(freshEvolution);
     setScore(100);
     setCurrentEraIndex(0);
     setCurrentEra(HISTORICAL_ERAS[0]);
+    setTransitioningEra(null);
     setVisitedEraIds([HISTORICAL_ERAS[0].id]);
     setTestedTreatmentIds([]);
     setCompletedMissionEraIds([]);
     setQuizResults({});
     setUnlockedRewards([]);
     setUnlockedBadges([]);
+    setEndingPresented(false);
     setSelectedIngredientId(null);
     setSelectedTreatmentId(null);
     setDiscoveredIngredientIds(['acido_hialuronico']);
     setTestedMythIds([]);
+    setAppliedMythReplacementIds([]);
     setAppliedIngredientIds([]);
     setAppliedRoutineKeys([]);
     setFlaskLiquidColor('#0EA5E9');
@@ -333,9 +488,14 @@ export default function App() {
     setInspectingMyth(null);
     setShowRoutineBuilder(false);
     setRoutineBuilderResetKey((k) => k + 1);
+    setShowTimeline(false);
+    setShowGrimoire(false);
+    setShowBadges(false);
     setShowResults(false);
+    setShowEvolution(false);
+    setActiveQuiz(null);
     try {
-      localStorage.setItem('dermatime_score', '100');
+      localStorage.removeItem('dermatime_score');
       localStorage.removeItem('dermatime_badges');
       localStorage.removeItem(PROGRESS_STORAGE_KEY);
     } catch {
@@ -360,15 +520,7 @@ export default function App() {
   };
 
   const unlockBadge = (badgeId: string) => {
-    if (!unlockedBadges.includes(badgeId)) {
-      const updated = [...unlockedBadges, badgeId];
-      setUnlockedBadges(updated);
-      try {
-        localStorage.setItem('dermatime_badges', JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
-    }
+    setUnlockedBadges((prev) => (prev.includes(badgeId) ? prev : [...prev, badgeId]));
   };
 
   const handleApplyDelta = (
@@ -376,7 +528,8 @@ export default function App() {
     isHarmful: boolean,
     scoreGain: number = 0,
     liquidCol?: string,
-    message?: string
+    message?: string,
+    evolutionProfile?: ExposureProfile
   ) => {
     if (liquidCol) setFlaskLiquidColor(liquidCol);
     if (isHarmful) {
@@ -391,17 +544,23 @@ export default function App() {
 
     if (message) setMentorSpeech(message);
 
-    setSkinState((prev) => {
-      const clamp = (val: number) => Math.max(0, Math.min(100, val));
-      return {
-        hydration: clamp(prev.hydration + (delta.hydration || 0)),
-        irritation: clamp(prev.irritation + (delta.irritation || 0)),
-        blemishes: clamp(prev.blemishes + (delta.blemishes || 0)),
-        hyperpigmentation: clamp(prev.hyperpigmentation + (delta.hyperpigmentation || 0)),
-        oiliness: clamp(prev.oiliness + (delta.oiliness || 0)),
-        barrierHealth: clamp(prev.barrierHealth + (delta.barrierHealth || 0)),
-      };
-    });
+    const prevSkin = skinStateRef.current;
+    const prevEvo = evolutionStateRef.current;
+    const isCareAction = evolutionProfile ? evolutionProfile.category === 'care' : !isHarmful;
+    const nextSkin = applySkinStateWithEvolutionConstraints(
+      prevSkin,
+      delta,
+      prevEvo.exposure,
+      isCareAction
+    );
+    skinStateRef.current = nextSkin;
+    setSkinState(nextSkin);
+
+    if (evolutionProfile) {
+      const nextEvo = applyEvolutionEvent(prevEvo, nextSkin, evolutionProfile);
+      evolutionStateRef.current = nextEvo;
+      setEvolutionState(nextEvo);
+    }
 
     const addedScore = Number.isFinite(scoreGain) ? scoreGain : 0;
     setScore((prev) => {
@@ -481,6 +640,18 @@ export default function App() {
     });
   };
 
+  const handleStartMythsQuiz = () => {
+    if (testedMythIds.length < MODERN_MYTHS.length) return;
+    setActiveQuiz({
+      eraId: undefined,
+      title: 'Mini Quiz · Cazador de Mitos',
+      badgeId: 'cazador_mitos',
+      badgeName: 'Cazador de Mitos',
+      badgeIcon: '🛡️',
+      questions: MYTHS_QUIZ_QUESTIONS,
+    });
+  };
+
   const handleApplyHistoricalTreatment = (tr: HistoricalTreatment) => {
     const alreadyTested = testedTreatmentIds.includes(tr.id);
     const nextTested = alreadyTested ? testedTreatmentIds : [...testedTreatmentIds, tr.id];
@@ -516,7 +687,8 @@ export default function App() {
       tr.isHarmful,
       basePts + bonusPts,
       tr.liquidColor,
-      `${prefix} (${tr.name}): ${tr.attributedUse} ${tr.explanation}${missionNote}`
+      `${prefix} (${tr.name}): ${tr.attributedUse} ${tr.explanation}${missionNote}`,
+      getHistoricalTreatmentProfile(tr, currentEra.id)
     );
   };
 
@@ -531,7 +703,9 @@ export default function App() {
       ing.deltaBenefit,
       false,
       alreadyApplied ? 0 : 40,
-      ing.liquidColor
+      ing.liquidColor,
+      undefined,
+      getIngredientProfile(ing, currentEra.id)
     );
   };
 
@@ -545,7 +719,23 @@ export default function App() {
       true,
       alreadyTested ? 0 : -20,
       '#EF4444',
-      `⚠️ Mito detectado: ${myth.title}. ${myth.reactionDescription}`
+      `⚠️ Mito detectado: ${myth.title}. ${myth.reactionDescription}`,
+      getMythProfile(myth, currentEra.id)
+    );
+  };
+
+  const handleApplyMythReplacement = (myth: ModernMyth) => {
+    if (!testedMythIds.includes(myth.id) || appliedMythReplacementIds.includes(myth.id)) {
+      return;
+    }
+    setAppliedMythReplacementIds((prev) => (prev.includes(myth.id) ? prev : [...prev, myth.id]));
+    handleApplyDelta(
+      myth.safeReplacement.recoveryDelta,
+      false,
+      25,
+      '#10B981',
+      `🌿 Alternativa segura aplicada (${myth.safeReplacement.ingredient}): alivia parcialmente la reacción irritativa y apoya la barrera cutánea (${myth.safeReplacement.step}).`,
+      getMythReplacementProfile(currentEra.id)
     );
   };
 
@@ -579,6 +769,9 @@ export default function App() {
       setDiscoveredIngredientIds((prev) =>
         Array.from(new Set([...prev, ...routineMeta.ingredientIds]))
       );
+      setAppliedIngredientIds((prev) =>
+        Array.from(new Set([...prev, ...routineMeta.ingredientIds]))
+      );
     }
 
     if (!isHarmful && routineMeta && routineMeta.ingredientIds.length >= 2 && scoreGain >= 140) {
@@ -592,7 +785,14 @@ export default function App() {
       ? `⚠️ Rutina ${timingLabel} con incompatibilidad molecular.${repeatNote}`
       : `🧪 Rutina ${timingLabel} aplicada al rostro (${sortedIds.length} activos).${repeatNote}`;
 
-    handleApplyDelta(delta, isHarmful, effectiveScore, liquidColor, feedback);
+    handleApplyDelta(
+      delta,
+      isHarmful,
+      effectiveScore,
+      liquidColor,
+      feedback,
+      getRoutineProfile(timingLabel, routineMeta?.ingredientIds ?? [], isHarmful, currentEra.id)
+    );
   };
 
   return (
@@ -602,6 +802,7 @@ export default function App() {
       {/* 1. Direct 3D Alchemist Laboratory Viewport */}
       <Direct3DLab
         skinState={skinState}
+        evolutionState={evolutionState}
         currentEra={currentEra}
         activeMode={activeMode}
         activePerspective={activePerspective}
@@ -697,6 +898,17 @@ export default function App() {
             return;
           }
 
+          if (activeMode === 'mitos') {
+            setMentorSpeech(
+              `🔬 Modo Mitos: llevas ${testedMythIds.length}/${MODERN_MYTHS.length} mitos probados en el rostro y ${appliedMythReplacementIds.length}/${MODERN_MYTHS.length} alternativas seguras aplicadas. ${
+                testedMythIds.length >= MODERN_MYTHS.length
+                  ? 'Ya puedes abrir el Mini Quiz de Mitos.'
+                  : 'Toca cada objeto casero sobre la mesa para evaluarlo.'
+              }`
+            );
+            return;
+          }
+
           if (selectedIngredientId) {
             const activeIng = DETAILED_INGREDIENTS.find((i) => i.id === selectedIngredientId);
             if (activeIng) {
@@ -706,7 +918,7 @@ export default function App() {
               return;
             }
           }
-          setMentorSpeech('📜 Recuerda: protege siempre tu piel con fotoprotección y cuida tu barrera cutánea con ceramidas.');
+          setMentorSpeech(`📜 ${campaignProgress.nextPendingObjective}`);
         }}
         onOpenSettings={() => setShowSettings(true)}
         selectedFamily={selectedFamily}
@@ -714,6 +926,14 @@ export default function App() {
         selectedTreatmentId={selectedTreatmentId}
         testedTreatmentIds={testedTreatmentIds}
         completedMissionEraIds={completedMissionEraIds}
+        testedMythIds={testedMythIds}
+        appliedMythReplacementIds={appliedMythReplacementIds}
+        hasUnlockedMythsBadge={unlockedBadges.includes('cazador_mitos')}
+        onOpenMythsQuiz={handleStartMythsQuiz}
+        evolutionState={evolutionState}
+        onOpenEvolution={() => setShowEvolution(true)}
+        campaignProgress={campaignProgress}
+        onOpenResults={() => setShowResults(true)}
         onFamilyChange={(fam) => setSelectedFamily(fam)}
       />
 
@@ -888,59 +1108,121 @@ export default function App() {
         );
       })()}
 
-      {inspectingMyth && (
-        <ParchmentCardModal
-          title={inspectingMyth.title}
-          subtitle="Expediente de Análisis · Mito o Realidad"
-          isOpen={!!inspectingMyth}
-          surfaceVariant="dossier"
-          headerIcon={<AlertTriangle className="w-5 h-5 text-[#D98583]" />}
-          onClose={() => setInspectingMyth(null)}
-          onAction={() => handleApplyMyth(inspectingMyth)}
-          actionLabel="Probar en el Rostro"
-          content={
-            <div className="space-y-4 text-[13px] sm:text-sm text-[#162635]">
-              <blockquote className="pb-4 border-b border-[#5E8299]/22 font-serif italic text-base text-[#17243A] leading-relaxed">
-                &ldquo;{inspectingMyth.claim}&rdquo;
-              </blockquote>
+      {inspectingMyth && (() => {
+        const isMythTested = testedMythIds.includes(inspectingMyth.id);
+        const isReplacementApplied = appliedMythReplacementIds.includes(inspectingMyth.id);
 
-              {Object.keys(inspectingMyth.deltaState).length > 0 && (
-                <div className="pb-4 border-b border-[#5E8299]/20">
-                  <div className="font-serif font-bold text-[11px] uppercase tracking-wider text-[#8C2B29] mb-2">
-                    Efecto fisiológico simulado
+        return (
+          <ParchmentCardModal
+            title={inspectingMyth.title}
+            subtitle="Expediente de Análisis · Mito o Realidad"
+            isOpen={!!inspectingMyth}
+            surfaceVariant="dossier"
+            headerIcon={<AlertTriangle className="w-5 h-5 text-[#D98583]" />}
+            onClose={() => setInspectingMyth(null)}
+            onAction={() => handleApplyMyth(inspectingMyth)}
+            actionLabel={isMythTested ? 'Volver a probar en el rostro 3D' : 'Probar en el rostro 3D'}
+            closeOnAction={false}
+            onSecondaryAction={() => handleApplyMythReplacement(inspectingMyth)}
+            secondaryActionLabel={
+              isReplacementApplied ? 'Alternativa segura aplicada' : 'Aplicar alternativa segura'
+            }
+            secondaryActionDisabled={!isMythTested || isReplacementApplied}
+            closeOnSecondaryAction={false}
+            content={
+              <div className="space-y-4 text-[13px] sm:text-sm text-[#162635]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#5E8299]/22">
+                  <div className="text-xs text-[#29475A] font-medium">
+                    <span className="font-serif font-bold uppercase tracking-wider text-[11px] text-[#2B5972] mr-1.5">
+                      Ingrediente casero:
+                    </span>
+                    <span className="text-[#17243A] font-semibold">{inspectingMyth.ingredient}</span>
                   </div>
-                  <SkinImpactDiagram delta={inspectingMyth.deltaState} />
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                    {isMythTested && (
+                      <span className="inline-flex items-center gap-1 text-[#8C2B29]">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Probado en rostro 3D</span>
+                      </span>
+                    )}
+                    {isReplacementApplied && (
+                      <span className="inline-flex items-center gap-1 text-[#175B49]">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>Alternativa aplicada</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
-              )}
 
-              <div className="divide-y divide-[#5E8299]/18">
-                <section className="pb-3.5">
-                  <h5 className="font-serif font-bold text-[11px] uppercase tracking-wider text-[#8C2B29] mb-1">
-                    Reacción en la piel
-                  </h5>
-                  <p className="text-[#662222] leading-relaxed">{inspectingMyth.reactionDescription}</p>
-                </section>
+                <blockquote className="pb-4 border-b border-[#5E8299]/22 font-serif italic text-base text-[#17243A] leading-relaxed">
+                  &ldquo;{inspectingMyth.claim}&rdquo;
+                </blockquote>
 
-                <section className="py-3.5">
-                  <h5 className="font-serif font-bold text-[11px] uppercase tracking-wider text-[#2B5972] mb-1">
-                    Explicación científica
-                  </h5>
-                  <p className="text-[#213544] leading-relaxed">{inspectingMyth.scientificExplanation}</p>
-                </section>
+                {!isMythTested ? (
+                  <div className="py-3 px-4 rounded-xl bg-[#29475A]/10 border border-[#5E8299]/30 text-xs sm:text-[13px] text-[#1E3648] leading-relaxed">
+                    Pulsa <strong className="font-serif text-[#132232]">«Probar en el rostro 3D»</strong> para simular el efecto de este mito sobre la piel, observar la reacción real, desbloquear la explicación científica y habilitar su alternativa segura.
+                  </div>
+                ) : (
+                  <>
+                    {Object.keys(inspectingMyth.deltaState).length > 0 && (
+                      <div className="pb-4 border-b border-[#5E8299]/20">
+                        <div className="font-serif font-bold text-[11px] uppercase tracking-wider text-[#8C2B29] mb-2">
+                          Efecto fisiológico del mito
+                        </div>
+                        <SkinImpactDiagram delta={inspectingMyth.deltaState} />
+                      </div>
+                    )}
 
-                <section className="pt-3.5">
-                  <h5 className="font-serif font-bold text-[11px] uppercase tracking-wider text-[#1E543E] mb-1">
-                    Alternativa segura recomendada
-                  </h5>
-                  <p className="text-[#194231] leading-relaxed">
-                    <strong>{inspectingMyth.safeReplacement.ingredient}</strong> — {inspectingMyth.safeReplacement.why}
-                  </p>
-                </section>
+                    <div className="divide-y divide-[#5E8299]/18">
+                      <section className="pb-3.5">
+                        <h5 className="font-serif font-bold text-[11px] uppercase tracking-wider text-[#8C2B29] mb-1">
+                          Reacción observada en la piel
+                        </h5>
+                        <p className="text-[#662222] leading-relaxed">{inspectingMyth.reactionDescription}</p>
+                      </section>
+
+                      <section className="py-3.5">
+                        <h5 className="font-serif font-bold text-[11px] uppercase tracking-wider text-[#2B5972] mb-1">
+                          Explicación científica
+                        </h5>
+                        <p className="text-[#213544] leading-relaxed">{inspectingMyth.scientificExplanation}</p>
+                      </section>
+
+                      <section className="pt-3.5 space-y-2.5">
+                        <h5 className="font-serif font-bold text-[11px] uppercase tracking-wider text-[#1E543E]">
+                          Alternativa cosmética segura
+                        </h5>
+                        <p className="text-[#194231] leading-relaxed">
+                          <strong>{inspectingMyth.safeReplacement.ingredient}</strong> — {inspectingMyth.safeReplacement.why}
+                        </p>
+                        <p className="text-xs text-[#29475A]">
+                          <strong>Uso sugerido:</strong> {inspectingMyth.safeReplacement.step}
+                        </p>
+
+                        {Object.keys(inspectingMyth.safeReplacement.recoveryDelta).length > 0 && (
+                          <div className="pt-1">
+                            <div className="font-serif font-bold text-[10px] uppercase tracking-wider text-[#1E543E] mb-1.5">
+                              Alivio y soporte simulado en rostro 3D
+                            </div>
+                            <SkinImpactDiagram delta={inspectingMyth.safeReplacement.recoveryDelta} />
+                          </div>
+                        )}
+
+                        {isReplacementApplied && (
+                          <div className="p-3 rounded-xl bg-[#175B49]/12 border border-[#1E543E]/30 text-xs text-[#163F2E] leading-relaxed">
+                            <strong>Alternativa aplicada al rostro 3D:</strong> se sustituyó el remedio casero por{' '}
+                            <strong>{inspectingMyth.safeReplacement.ingredient}</strong>, logrando una recuperación parcial y moderada de la irritación y del soporte de barrera (+25 pts).
+                          </div>
+                        )}
+                      </section>
+                    </div>
+                  </>
+                )}
               </div>
-            </div>
-          }
-        />
-      )}
+            }
+          />
+        );
+      })()}
 
       {/* Unified Settings & Navigation Menu Modal */}
       <SettingsModal
@@ -973,6 +1255,9 @@ export default function App() {
             switchToHistoryMode: true,
           })
         }
+        onOpenResults={() => setShowResults(true)}
+        evolutionState={evolutionState}
+        campaignProgress={campaignProgress}
         onClose={() => setShowTimeline(false)}
       />
 
@@ -988,12 +1273,21 @@ export default function App() {
       {showGrimoire && (
         <GrimoireCollectionModal
           discoveredIngredientIds={discoveredIngredientIds}
+          appliedIngredientIds={appliedIngredientIds}
           testedMythIds={testedMythIds}
+          appliedMythReplacementIds={appliedMythReplacementIds}
+          visitedEraIds={visitedEraIds}
+          testedTreatmentIds={testedTreatmentIds}
+          completedMissionEraIds={completedMissionEraIds}
+          unlockedBadgeIds={unlockedBadges}
+          unlockedRewards={unlockedRewards}
+          quizResults={quizResults}
+          campaignProgress={campaignProgress}
           onAddToFlask={(ing) => {
             setShowGrimoire(false);
             handleApplySingleIngredient(ing);
           }}
-          flaskIngredientIds={[]}
+          flaskIngredientIds={appliedIngredientIds}
           onClose={() => setShowGrimoire(false)}
         />
       )}
@@ -1007,14 +1301,20 @@ export default function App() {
           badgeIcon={activeQuiz.badgeIcon}
           questions={activeQuiz.questions}
           onComplete={(correctCount, badgeUnlocked) => {
-            if (activeQuiz.eraId) {
-              const targetEraId = activeQuiz.eraId;
+            const quizKey =
+              activeQuiz.eraId ??
+              (activeQuiz.badgeId === 'cazador_mitos'
+                ? 'mitos'
+                : activeQuiz.badgeId === 'maestro_formulador'
+                  ? 'rutina'
+                  : undefined);
+            if (quizKey) {
               const totalQuestions = activeQuiz.questions.length;
               setQuizResults((prev) => {
-                const existing = prev[targetEraId];
+                const existing = prev[quizKey];
                 return {
                   ...prev,
-                  [targetEraId]: {
+                  [quizKey]: {
                     bestScore: Math.max(existing?.bestScore ?? 0, correctCount),
                     totalQuestions,
                     passed: Boolean(existing?.passed || badgeUnlocked),
@@ -1026,15 +1326,7 @@ export default function App() {
               const wasAlreadyUnlocked = unlockedBadges.includes(activeQuiz.badgeId);
               unlockBadge(activeQuiz.badgeId);
               if (!wasAlreadyUnlocked) {
-                setScore((s) => {
-                  const next = s + 80;
-                  try {
-                    localStorage.setItem('dermatime_score', next.toString());
-                  } catch {
-                    // ignore
-                  }
-                  return next;
-                });
+                setScore((s) => s + 80);
               }
             }
           }}
@@ -1066,11 +1358,28 @@ export default function App() {
         <FinalResultsModal
           score={score}
           skinHealth={calculateSkinHealthScore(skinState)}
+          skinState={skinState}
           unlockedBadgeIds={unlockedBadges}
+          unlockedRewards={unlockedRewards}
+          evolutionState={evolutionState}
+          campaignProgress={campaignProgress}
+          onOpenEvolution={() => {
+            setShowResults(false);
+            setShowEvolution(true);
+          }}
+          onContinueExploringEras={() => setShowTimeline(true)}
           onRestart={handleRestart}
           onClose={() => setShowResults(false)}
         />
       )}
+
+      <SkinEvolutionModal
+        isOpen={showEvolution}
+        skinState={skinState}
+        evolutionState={evolutionState}
+        currentEraId={currentEra.id}
+        onClose={() => setShowEvolution(false)}
+      />
     </div>
   );
 }

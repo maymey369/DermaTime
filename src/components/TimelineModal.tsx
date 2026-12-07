@@ -5,6 +5,8 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { HISTORICAL_ERAS, HistoricalEra, HistoricalTreatment } from '../data/skincareData';
+import { SkinEvolutionState } from '../utils/skinEvolution';
+import { CampaignProgressSummary } from '../utils/campaignProgress';
 import { soundFx } from '../utils/audio';
 import { getEraVisualTheme } from '../utils/eraTheme';
 import { AlchemicalModalShell } from './ui/AlchemicalModalShell';
@@ -53,8 +55,11 @@ interface TimelineModalProps {
   onSelectTravelEra: (era: HistoricalEra) => void;
   onStartQuiz: (era: HistoricalEra) => void;
   onInspectTreatmentInLab?: (era: HistoricalEra, treatmentId: string) => void;
+  onOpenResults?: () => void;
   onClose: () => void;
   initialView?: TimelineViewMode;
+  evolutionState?: SkinEvolutionState;
+  campaignProgress?: CampaignProgressSummary;
 }
 
 const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V'];
@@ -104,8 +109,11 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
   onSelectTravelEra,
   onStartQuiz,
   onInspectTreatmentInLab,
+  onOpenResults,
   onClose,
   initialView = 'mapa',
+  evolutionState,
+  campaignProgress,
 }) => {
   const [focusedEraId, setFocusedEraId] = useState<string>(currentEra.id);
   const [activeView, setActiveView] = useState<TimelineViewMode>(initialView);
@@ -137,12 +145,20 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
   const testedCountForFocused = focusedEra.treatments.filter((t) =>
     testedTreatmentIds.includes(t.id)
   ).length;
+  const isFocusedVisited = visitedEraIds.includes(focusedEra.id);
+  const discoveredCountForFocused = isFocusedVisited
+    ? focusedEra.treatments.length
+    : testedCountForFocused;
   const progressPct = Math.round(
     (testedCountForFocused / Math.max(1, focusedEra.treatments.length)) * 100
   );
-  const missionDone = completedMissionEraIds.includes(focusedEra.id);
+  const missionDone =
+    completedMissionEraIds.includes(focusedEra.id) ||
+    testedCountForFocused >= focusedEra.treatments.length;
   const quizMeta = quizResults[focusedEra.id];
   const badgeUnlocked = unlockedBadgeIds.includes(focusedEra.badgeId);
+  const quizPassed = Boolean(quizMeta?.passed || badgeUnlocked);
+  const eraFullyCompleted = missionDone && quizPassed;
 
   const selectedPractice =
     focusedEra.treatments.find((t) => t.id === selectedTreatmentId) ??
@@ -201,6 +217,16 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
           <span>
             Misiones {completedMissionEraIds.length}/{HISTORICAL_ERAS.length}
           </span>
+          {campaignProgress && (
+            <>
+              <span aria-hidden="true" className="text-[#83D9D1]/50">
+                ·
+              </span>
+              <span className="text-[#D4AC62]">
+                Campaña {campaignProgress.percent}%
+              </span>
+            </>
+          )}
         </div>
       }
       maxWidthClass="max-w-5xl"
@@ -628,13 +654,22 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                     {focusedEra.environmentChallenge}
                   </p>
                 </div>
+                <div>
+                  <div className="font-serif font-bold text-[#D4AC62] mb-0.5 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Objetivo de la misión: {focusedEra.mission.title}</span>
+                  </div>
+                  <p className="text-[#E6EEF7] leading-relaxed">
+                    {focusedEra.mission.objective}
+                  </p>
+                </div>
               </div>
 
               {/* Open Progress & Reward Strip */}
-              <div className="border-t border-[#83D9D1]/18 pt-4 space-y-3">
-                <div className="flex items-center justify-between text-xs">
+              <div className="border-t border-[#83D9D1]/18 pt-4 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between">
                   <span className="text-[#C6D4E5] font-medium">
-                    Prácticas exploradas ({testedCountForFocused}/{focusedEra.treatments.length})
+                    Descubiertos {discoveredCountForFocused}/{focusedEra.treatments.length} · Experimentados {testedCountForFocused}/{focusedEra.treatments.length}
                   </span>
                   <div className="flex items-center gap-2">
                     <div className="flex items-center gap-1.5" aria-label={`Progreso ${progressPct}%`}>
@@ -660,11 +695,52 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 text-xs text-[#E8DFCE]">
-                  <Award className="w-4 h-4 text-[#D4AC62] shrink-0" />
-                  <span>
-                    Recompensa: <strong className="font-serif text-[#FAF3E3]">{focusedEra.mission.rewardTitle}</strong>{' '}
-                    <span className="font-mono tabular-nums text-[#83D9D1]">(+{focusedEra.mission.bonusPoints} pts)</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
+                  <div className="flex items-center gap-1.5 text-[#D8E3F0]">
+                    <HelpCircle className="w-3.5 h-3.5 text-[#83D9D1] shrink-0" />
+                    <span>
+                      Cuestionario:{' '}
+                      <strong className={quizPassed ? 'text-[#6BBF9B]' : 'text-[#EBD08F]'}>
+                        {quizPassed
+                          ? `Aprobado${quizMeta ? ` (${quizMeta.bestScore}/${quizMeta.totalQuestions})` : ''}`
+                          : 'Pendiente'}
+                      </strong>
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 text-[#D8E3F0]">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#B9ACDF] shrink-0" />
+                    <span className="truncate">
+                      Insignia {focusedEra.badgeName}:{' '}
+                      <strong className={badgeUnlocked ? 'text-[#6BBF9B]' : 'text-[#9FB2CA]'}>
+                        {badgeUnlocked ? 'Obtenida' : 'Pendiente'}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#E8DFCE]">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Award className="w-4 h-4 text-[#D4AC62] shrink-0" />
+                    <span className="truncate">
+                      Recompensa: <strong className="font-serif text-[#FAF3E3]">{focusedEra.mission.rewardTitle}</strong>{' '}
+                      <span className="font-mono tabular-nums text-[#83D9D1]">(+{focusedEra.mission.bonusPoints} pts)</span>
+                    </span>
+                  </div>
+                  <span
+                    className={`font-semibold text-[11px] shrink-0 ${
+                      eraFullyCompleted
+                        ? 'text-[#6BBF9B]'
+                        : missionDone
+                          ? 'text-[#83D9D1]'
+                          : 'text-[#9FB2CA]'
+                    }`}
+                  >
+                    {eraFullyCompleted
+                      ? '✓ Época completada'
+                      : missionDone
+                        ? 'Conseguida · falta quiz'
+                        : 'Pendiente'}
                   </span>
                 </div>
               </div>
@@ -718,6 +794,21 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                     </span>
                   </button>
                 </div>
+
+                {campaignProgress?.isCampaignCompleted && onOpenResults && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFx.playClick();
+                      onClose();
+                      onOpenResults();
+                    }}
+                    className="text-xs font-serif font-bold text-[#6BBF9B] hover:text-[#FAF3E3] underline underline-offset-4 transition-colors flex items-center gap-1.5"
+                  >
+                    <Award className="w-3.5 h-3.5" />
+                    <span>Abrir Crónica Final de Campaña (100%)</span>
+                  </button>
+                )}
               </div>
             </aside>
           </div>
@@ -1224,6 +1315,20 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
               {focusedEra.mission.educationalNote}
             </p>
           </div>
+
+          {evolutionState && evolutionState.eraRecords[focusedEra.id] && (
+            <div className="pt-3 border-t border-[#83D9D1]/14 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#B7C9DE]">
+              <span>
+                Huella en tu piel ({focusedEra.name}):{' '}
+                {evolutionState.eraRecords[focusedEra.id].practicesCount} pruebas registradas
+              </span>
+              <span className="flex items-center gap-3">
+                <span className="text-[#D4AC62]">+{evolutionState.eraRecords[focusedEra.id].uvGain} UV</span>
+                <span className="text-[#D98583]">+{evolutionState.eraRecords[focusedEra.id].toxicGain} Tóx.</span>
+                <span className="text-[#6BBF9B]">+{evolutionState.eraRecords[focusedEra.id].careGain} Cuid.</span>
+              </span>
+            </div>
+          )}
         </div>
       )}
     </AlchemicalModalShell>

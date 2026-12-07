@@ -30,6 +30,7 @@ import {
   disposeObjectResources,
 } from '../utils/modelLoader';
 import { createSkinSpiritRig, SkinSpiritRig, BLOOM_LAYER } from './SkinSpirit3D';
+import { SkinEvolutionState } from '../utils/skinEvolution';
 import {
   AlchemistShelvesRig,
   buildAlchemistShelvesRig,
@@ -68,6 +69,7 @@ export type GraphicsQuality = 'baja' | 'media' | 'alta';
 
 interface Direct3DLabProps {
   skinState: SkinState;
+  evolutionState?: SkinEvolutionState;
   currentEra: HistoricalEra;
   activeMode: GameMode;
   activePerspective: CameraPerspective;
@@ -121,6 +123,7 @@ interface ModelDiagnosticsSummary {
 
 export const Direct3DLab: React.FC<Direct3DLabProps> = ({
   skinState,
+  evolutionState,
   currentEra,
   activeMode,
   activePerspective,
@@ -177,6 +180,9 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
 
   const skinStateRef = useRef<SkinState>(skinState);
   skinStateRef.current = skinState;
+
+  const evolutionStateRef = useRef<SkinEvolutionState | undefined>(evolutionState);
+  evolutionStateRef.current = evolutionState;
 
   const currentEraRef = useRef<HistoricalEra>(currentEra);
   currentEraRef.current = currentEra;
@@ -2949,7 +2955,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
       sharedGlowTexture: glowSpriteTex,
     });
     spiritRig.rootGroup.position.set(0.48, 0.4, -0.02);
-    spiritRig.updateSkinState(skinStateRef.current);
+    spiritRig.updateSkinState(skinStateRef.current, evolutionStateRef.current);
     spiritRig.setAnalysisMode(activePerspectiveRef.current === 'analisis');
     skinSpiritRigRef.current = spiritRig;
 
@@ -3400,10 +3406,10 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
     };
   }, [applyEraEnvironment, buildShelvesAndBottles, graphicsQuality, recomputeModelDiagnostics]);
 
-  // Reactive Skin State Updates (NO scene rebuild)
+  // Reactive Skin State & Evolution Updates (NO scene rebuild)
   useEffect(() => {
-    skinSpiritRigRef.current?.updateSkinState(skinState);
-  }, [skinState]);
+    skinSpiritRigRef.current?.updateSkinState(skinState, evolutionState);
+  }, [skinState, evolutionState]);
 
   // Reactive Spirit Mood Expressions
   useEffect(() => {

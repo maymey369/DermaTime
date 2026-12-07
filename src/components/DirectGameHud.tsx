@@ -17,8 +17,11 @@ import {
   CHEMICAL_FAMILIES,
   ChemicalFamilyId,
   DETAILED_INGREDIENTS,
+  MODERN_MYTHS,
   calculateSkinHealthScore,
 } from '../data/skincareData';
+import { SkinEvolutionState } from '../utils/skinEvolution';
+import { CampaignProgressSummary } from '../utils/campaignProgress';
 import { soundFx } from '../utils/audio';
 import { EraMedallion } from './ui/EraMedallion';
 import {
@@ -38,6 +41,8 @@ import {
   Compass,
   HelpCircle,
   CheckCircle2,
+  ShieldCheck,
+  Lock,
 } from 'lucide-react';
 
 interface DirectGameHudProps {
@@ -63,6 +68,14 @@ interface DirectGameHudProps {
   selectedTreatmentId?: string | null;
   testedTreatmentIds?: string[];
   completedMissionEraIds?: string[];
+  testedMythIds?: string[];
+  appliedMythReplacementIds?: string[];
+  hasUnlockedMythsBadge?: boolean;
+  onOpenMythsQuiz?: () => void;
+  evolutionState?: SkinEvolutionState;
+  onOpenEvolution?: () => void;
+  campaignProgress?: CampaignProgressSummary;
+  onOpenResults?: () => void;
   onFamilyChange: (fam: ChemicalFamilyId) => void;
 }
 
@@ -98,12 +111,22 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
   selectedTreatmentId = null,
   testedTreatmentIds = [],
   completedMissionEraIds = [],
+  testedMythIds = [],
+  appliedMythReplacementIds = [],
+  hasUnlockedMythsBadge = false,
+  onOpenMythsQuiz,
+  evolutionState,
+  onOpenEvolution,
+  campaignProgress,
+  onOpenResults,
   onFamilyChange,
 }) => {
   const [showShelfSlots, setShowShelfSlots] = useState(false);
   const [showShelfMentorBubble, setShowShelfMentorBubble] = useState(false);
   const isShelfView = activePerspective === 'ingredientes';
   const isHistoryMode = activeMode === 'historia';
+  const isMythsMode = activeMode === 'mitos';
+  const canStartMythsQuiz = testedMythIds.length >= MODERN_MYTHS.length;
   const health = calculateSkinHealthScore(skinState);
   const familyIndex = FAMILY_IDS.indexOf(selectedFamily);
 
@@ -159,27 +182,70 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
             <Compass className="w-3.5 h-3.5 text-[#83D9D1] ml-0.5" />
           </button>
 
-          {/* Center: Fine Skin Health Gauge */}
-          <div className="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-xl dt-hud-glass border border-[#83D9D1]/40 text-[#F2EADB] shadow-[0_8px_22px_rgba(6,12,24,0.48)] whitespace-nowrap shrink-0">
+          {/* Center: Interactive Skin Health & Evolution Gauge */}
+          <button
+            type="button"
+            onClick={() => {
+              soundFx.playClick();
+              onOpenEvolution?.();
+            }}
+            className="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-xl dt-hud-glass border border-[#83D9D1]/40 hover:border-[#83D9D1]/85 text-[#F2EADB] shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all whitespace-nowrap shrink-0"
+            title="Ver evolución cutánea y exposición acumulada"
+            aria-label="Ver evolución cutánea"
+          >
             <HeartPulse
               className={`w-3.5 h-3.5 ${
                 health >= 70 ? 'text-[#6BBF9B]' : health >= 40 ? 'text-[#EBD08F]' : 'text-[#D98583]'
               }`}
             />
-            <div className="text-xs font-semibold">
-              <span className="text-[#C8D4E3]">Piel </span>
-              <span
-                className={`font-mono tabular-nums ${
-                  health >= 70 ? 'text-[#6BBF9B]' : health >= 40 ? 'text-[#EBD08F]' : 'text-[#D98583]'
-                }`}
-              >
-                {health}%
+            <div className="text-xs font-semibold flex items-center gap-1.5">
+              <span>
+                <span className="text-[#C8D4E3]">Piel </span>
+                <span
+                  className={`font-mono tabular-nums ${
+                    health >= 70 ? 'text-[#6BBF9B]' : health >= 40 ? 'text-[#EBD08F]' : 'text-[#D98583]'
+                  }`}
+                >
+                  {health}%
+                </span>
               </span>
+              {evolutionState && evolutionState.uvShieldStrength >= 40 && (
+                <ShieldCheck
+                  className="w-3.5 h-3.5 text-[#83D9D1]"
+                  aria-hidden="true"
+                />
+              )}
             </div>
-          </div>
+          </button>
 
-          {/* Right: Score & Menu */}
+          {/* Right: Campaign Progress, Score & Menu */}
           <div className="pointer-events-auto flex items-center gap-2 shrink-0">
+            {campaignProgress && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundFx.playClick();
+                  if (campaignProgress.isCampaignCompleted && onOpenResults) {
+                    onOpenResults();
+                  } else {
+                    onOpenTimeline?.();
+                  }
+                }}
+                className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl dt-hud-glass border text-xs font-semibold shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all whitespace-nowrap ${
+                  campaignProgress.isCampaignCompleted
+                    ? 'border-[#6BBF9B]/75 text-[#6BBF9B] hover:border-[#83D9D1]'
+                    : 'border-[#D4AC62]/45 text-[#F2EADB] hover:border-[#83D9D1]/75'
+                }`}
+                title={campaignProgress.nextPendingObjective}
+                aria-label="Ver progreso de campaña"
+              >
+                <Compass className="w-3.5 h-3.5 text-[#D4AC62]" />
+                <span className="font-mono tabular-nums">
+                  {campaignProgress.isCampaignCompleted ? '100% ★' : `${campaignProgress.percent}%`}
+                </span>
+              </button>
+            )}
+
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl dt-hud-glass border border-[#B9ACDF]/45 text-[#F2EADB] text-xs font-semibold shadow-[0_8px_22px_rgba(6,12,24,0.48)] whitespace-nowrap">
               <Sparkles className="w-3.5 h-3.5 text-[#83D9D1]" />
               <span className="font-mono tabular-nums">{score} pts</span>
@@ -432,20 +498,24 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                       <span>Épocas</span>
                     </button>
                   )}
-                  {onOpenEraQuiz && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundFx.playClick();
-                        onOpenEraQuiz();
-                      }}
-                      className="dt-btn-secondary-dark px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1"
-                      title="Mini Quiz de esta época"
-                    >
-                      <HelpCircle className="w-3 h-3 text-[#83D9D1]" />
-                      <span>Quiz</span>
-                    </button>
-                  )}
+                  {onOpenEraQuiz && (() => {
+                    const currentEraProg = campaignProgress?.eras.find((e) => e.eraId === currentEra.id);
+                    const eraQuizDone = Boolean(currentEraProg?.quizPassed);
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundFx.playClick();
+                          onOpenEraQuiz();
+                        }}
+                        className="dt-btn-secondary-dark px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1"
+                        title={eraQuizDone ? `Quiz aprobado (${currentEra.badgeName})` : `Mini Quiz de ${currentEra.name}`}
+                      >
+                        <HelpCircle className={`w-3 h-3 ${eraQuizDone ? 'text-[#6BBF9B]' : 'text-[#83D9D1]'}`} />
+                        <span>{eraQuizDone ? 'Quiz ✓' : 'Quiz'}</span>
+                      </button>
+                    );
+                  })()}
                   {isShelfView && (
                     <button
                       type="button"
@@ -508,6 +578,55 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                   })}
                 </div>
               )}
+            </>
+          ) : isMythsMode ? (
+            <>
+              <div className="flex items-center justify-between gap-2 dt-hud-glass border border-[#D4AC62]/50 px-3 py-1.5 rounded-xl shadow-[0_12px_28px_rgba(5,10,22,0.58)]">
+                <div className="flex items-center gap-2.5 min-w-0 text-xs font-serif font-bold text-[#F2EADB]">
+                  <ShieldCheck className="w-4 h-4 text-[#83D9D1] shrink-0" />
+                  <span className="font-mono tabular-nums text-[11px] text-[#83D9D1] whitespace-nowrap">
+                    Mitos {testedMythIds.length}/{MODERN_MYTHS.length}
+                  </span>
+                  <span aria-hidden="true" className="text-[#83D9D1]/40">·</span>
+                  <span className="font-mono tabular-nums text-[11px] text-[#6BBF9B] whitespace-nowrap truncate">
+                    Alternativas {appliedMythReplacementIds.length}/{MODERN_MYTHS.length}
+                  </span>
+                </div>
+
+                {onOpenMythsQuiz && (
+                  <button
+                    type="button"
+                    disabled={!canStartMythsQuiz}
+                    onClick={() => {
+                      if (!canStartMythsQuiz) return;
+                      soundFx.playClick();
+                      onOpenMythsQuiz();
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-serif font-bold flex items-center gap-1 shrink-0 transition-all ${
+                      canStartMythsQuiz
+                        ? 'dt-btn-primary'
+                        : 'dt-btn-secondary-dark opacity-60 cursor-not-allowed'
+                    }`}
+                    title={
+                      canStartMythsQuiz
+                        ? 'Realizar Mini Quiz de Mitos'
+                        : `Prueba los ${MODERN_MYTHS.length} mitos en el laboratorio 3D para desbloquear (${testedMythIds.length}/${MODERN_MYTHS.length})`
+                    }
+                  >
+                    {canStartMythsQuiz ? (
+                      <HelpCircle className="w-3 h-3" />
+                    ) : (
+                      <Lock className="w-3 h-3 text-[#D4AC62]" />
+                    )}
+                    <span>{hasUnlockedMythsBadge ? 'Quiz Mitos ✓' : 'Mini Quiz'}</span>
+                  </button>
+                )}
+              </div>
+              <p className="mt-1 text-center text-[11px] font-medium text-[#E8EEF5]/95 drop-shadow-[0_1px_3px_rgba(4,9,20,0.95)]">
+                {canStartMythsQuiz
+                  ? '¡6/6 mitos probados! Aplica sus alternativas seguras o realiza el Mini Quiz.'
+                  : 'Toca un objeto de mito sobre la mesa 3D para probar su efecto y aplicar su alternativa segura'}
+              </p>
             </>
           ) : (
             <>
