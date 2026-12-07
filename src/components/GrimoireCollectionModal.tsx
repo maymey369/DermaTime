@@ -21,6 +21,7 @@ import {
   RotateCw,
   Search,
   ShieldCheck,
+  CheckCircle2,
 } from 'lucide-react';
 
 interface GrimoireCollectionModalProps {
@@ -208,6 +209,7 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {MODERN_MYTHS.map((myth) => {
               const isFlipped = flippedMythIds.includes(myth.id);
+              const isMythTested = testedMythIds.includes(myth.id);
 
               return (
                 <div key={myth.id} className="perspective-1000 w-full min-h-[326px] select-none">
@@ -224,7 +226,15 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
                             <AlertTriangle className="w-3.5 h-3.5" />
                             <span>Mito casero viral</span>
                           </span>
-                          <span className="text-[#B9ACDF] truncate">{myth.ingredient}</span>
+                          <div className="flex items-center gap-2 min-w-0">
+                            {isMythTested && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6BBF9B] shrink-0">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Probado</span>
+                              </span>
+                            )}
+                            <span className="text-[#B9ACDF] truncate">{myth.ingredient}</span>
+                          </div>
                         </div>
 
                         <h3 className="font-serif font-bold text-base sm:text-lg text-[#FAF3E3] leading-snug">

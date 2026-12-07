@@ -55,6 +55,7 @@ interface DirectGameHudProps {
   onSelectTreatmentSlot?: (tr: HistoricalTreatment) => void;
   onOpenTimeline?: () => void;
   onOpenEraQuiz?: () => void;
+  onOpenRoutineBuilder?: () => void;
   onTapMentor: () => void;
   onOpenSettings: () => void;
   selectedFamily: ChemicalFamilyId;
@@ -89,6 +90,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
   onSelectTreatmentSlot,
   onOpenTimeline,
   onOpenEraQuiz,
+  onOpenRoutineBuilder,
   onTapMentor,
   onOpenSettings,
   selectedFamily,
@@ -549,6 +551,21 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
+
+                {activeMode === 'alquimia' && onOpenRoutineBuilder && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFx.playClick();
+                      onOpenRoutineBuilder();
+                    }}
+                    className="ml-2 dt-btn-primary px-2.5 py-1 rounded-lg text-[11px] font-serif font-bold flex items-center gap-1 shrink-0"
+                    title="Abrir Constructor de Rutinas AM y PM"
+                  >
+                    <FlaskConical className="w-3 h-3" />
+                    <span>Rutinas AM/PM</span>
+                  </button>
+                )}
 
                 {isShelfView && (
                   <button

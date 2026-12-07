@@ -3768,15 +3768,15 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                         selectedIng.level === 'leve'
                           ? 'text-[#6BBF9B]'
                           : selectedIng.level === 'moderada'
-                            ? 'text-[#EBD08F]'
-                            : 'text-[#D98583]'
+                            ? 'text-[#83D9D1]'
+                            : 'text-[#B9ACDF]'
                       }`}
                     >
                       {selectedIng.level === 'leve'
-                        ? 'Riesgo bajo'
+                        ? 'Nivel básico'
                         : selectedIng.level === 'moderada'
-                          ? 'Riesgo mod.'
-                          : 'Riesgo alto'}
+                          ? 'Nivel moderado'
+                          : 'Nivel avanzado'}
                     </span>
                   </div>
                   <p className="text-[13px] font-serif font-bold text-[#F2EADB] leading-snug mt-1 break-words">

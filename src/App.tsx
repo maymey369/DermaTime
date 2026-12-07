@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Direct3DLab, GameMode, CameraPerspective, GraphicsQuality } from './components/Direct3DLab';
 import { DirectGameHud } from './components/DirectGameHud';
 import { ParchmentCardModal } from './components/ParchmentCardModal';
@@ -16,6 +16,7 @@ import { BadgesModal } from './components/BadgesModal';
 import { FinalResultsModal } from './components/FinalResultsModal';
 import { TimelineModal, EraQuizResult } from './components/TimelineModal';
 import { SettingsModal } from './components/SettingsModal';
+import { RoutineBuilderMode } from './components/RoutineBuilderMode';
 import {
   SkinState,
   calculateSkinHealthScore,
@@ -34,9 +35,57 @@ import {
   HistoricalSpecimenIllustration,
   SkinImpactDiagram,
 } from './components/ui/EditorialIllustrations';
-import { Atom, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { Atom, ShieldCheck, AlertTriangle, FlaskConical, X } from 'lucide-react';
 
 const PROGRESS_STORAGE_KEY = 'dermatime_progress_v1';
+
+const INITIAL_SKIN_STATE: SkinState = {
+  hydration: 65,
+  irritation: 15,
+  blemishes: 20,
+  hyperpigmentation: 15,
+  oiliness: 35,
+  barrierHealth: 70,
+};
+
+const ROUTINE_QUIZ_QUESTIONS: QuizQuestion[] = [
+  {
+    question:
+      '¿Cuál es la forma correcta de combinar Vitamina C (ácido L-ascórbico) y Peróxido de Benzoilo dentro de una rutina diaria?',
+    options: [
+      'Aplicarlos juntos en el mismo paso nocturno para potenciar su efecto oxidante',
+      'Separarlos por horario: Vitamina C por la mañana (AM) y Peróxido de Benzoilo por la noche (PM)',
+      'Mezclarlos en el frasco antes de usar para estabilizar el pH en la piel',
+    ],
+    correctIndex: 1,
+    explanation:
+      'El peróxido de benzoilo puede oxidar e inactivar el ácido L-ascórbico al aplicarse simultáneamente. Separarlos en AM y PM conserva la eficacia antioxidante y antibacteriana.',
+  },
+  {
+    question:
+      '¿Qué paso es indispensable en la rutina de mañana (AM), especialmente cuando se utilizan retinoides o hidroxiácidos por la noche?',
+    options: [
+      'Exfoliación química con AHA al 10% cada mañana',
+      'Aplicar bicarbonato diluido para neutralizar el sebo diurno',
+      'Aplicar fotoprotector de amplio espectro (SPF 50+) todos los días',
+    ],
+    correctIndex: 2,
+    explanation:
+      'La radiación UV degrada el colágeno, agrava la hiperpigmentación y aumenta la fotosensibilidad tras el uso de activos renovadores nocturnos.',
+  },
+  {
+    question:
+      '¿Por qué debe evitarse superponer Retinol y Adapaleno o múltiples exfoliantes ácidos fuertes en un mismo horario?',
+    options: [
+      'Aumenta la irritación acumulada y compromete la barrera lipídica cutánea',
+      'Porque el retinol anula completamente la hidratación del ácido hialurónico',
+      'Porque los retinoides solo funcionan en pieles con exceso severo de sebo',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Duplicar retinoides o sumar exfoliantes intensos en el mismo paso acelera en exceso el recambio epidérmico y eleva el riesgo de dermatitis irritativa.',
+  },
+];
 
 interface PersistedProgress {
   currentEraId: string;
@@ -47,6 +96,31 @@ interface PersistedProgress {
   unlockedRewards: string[];
   discoveredIngredientIds: string[];
   testedMythIds: string[];
+  appliedIngredientIds: string[];
+  appliedRoutineKeys: string[];
+  skinState: SkinState;
+}
+
+function isValidSkinState(value: unknown): value is SkinState {
+  if (!value || typeof value !== 'object') return false;
+  const obj = value as Record<string, unknown>;
+  const keys: (keyof SkinState)[] = [
+    'hydration',
+    'irritation',
+    'blemishes',
+    'hyperpigmentation',
+    'oiliness',
+    'barrierHealth',
+  ];
+  return keys.every((key) => {
+    const num = obj[key];
+    return typeof num === 'number' && Number.isFinite(num) && num >= 0 && num <= 100;
+  });
+}
+
+function filterStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === 'string');
 }
 
 function loadSavedProgress(): PersistedProgress {
@@ -59,6 +133,9 @@ function loadSavedProgress(): PersistedProgress {
     unlockedRewards: [],
     discoveredIngredientIds: ['acido_hialuronico'],
     testedMythIds: [],
+    appliedIngredientIds: [],
+    appliedRoutineKeys: [],
+    skinState: { ...INITIAL_SKIN_STATE },
   };
   try {
     const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
@@ -67,35 +144,28 @@ function loadSavedProgress(): PersistedProgress {
     const validEra = HISTORICAL_ERAS.some((e) => e.id === parsed.currentEraId)
       ? (parsed.currentEraId as string)
       : defaults.currentEraId;
-    const visited = Array.isArray(parsed.visitedEraIds) && parsed.visitedEraIds.length > 0
-      ? Array.from(new Set([validEra, ...parsed.visitedEraIds]))
-      : [validEra];
+    const visitedRaw = filterStringArray(parsed.visitedEraIds);
+    const visited = visitedRaw.length > 0 ? Array.from(new Set([validEra, ...visitedRaw])) : [validEra];
+    const discovered = filterStringArray(parsed.discoveredIngredientIds);
     return {
       currentEraId: validEra,
       visitedEraIds: visited,
-      testedTreatmentIds: Array.isArray(parsed.testedTreatmentIds) ? parsed.testedTreatmentIds : [],
-      completedMissionEraIds: Array.isArray(parsed.completedMissionEraIds) ? parsed.completedMissionEraIds : [],
+      testedTreatmentIds: filterStringArray(parsed.testedTreatmentIds),
+      completedMissionEraIds: filterStringArray(parsed.completedMissionEraIds),
       quizResults: parsed.quizResults && typeof parsed.quizResults === 'object' ? parsed.quizResults : {},
-      unlockedRewards: Array.isArray(parsed.unlockedRewards) ? parsed.unlockedRewards : [],
-      discoveredIngredientIds:
-        Array.isArray(parsed.discoveredIngredientIds) && parsed.discoveredIngredientIds.length > 0
-          ? parsed.discoveredIngredientIds
-          : defaults.discoveredIngredientIds,
-      testedMythIds: Array.isArray(parsed.testedMythIds) ? parsed.testedMythIds : [],
+      unlockedRewards: filterStringArray(parsed.unlockedRewards),
+      discoveredIngredientIds: discovered.length > 0 ? discovered : defaults.discoveredIngredientIds,
+      testedMythIds: filterStringArray(parsed.testedMythIds),
+      appliedIngredientIds: filterStringArray(parsed.appliedIngredientIds),
+      appliedRoutineKeys: filterStringArray(parsed.appliedRoutineKeys),
+      skinState: isValidSkinState(parsed.skinState)
+        ? { ...parsed.skinState }
+        : { ...INITIAL_SKIN_STATE },
     };
   } catch {
     return defaults;
   }
 }
-
-const INITIAL_SKIN_STATE: SkinState = {
-  hydration: 65,
-  irritation: 15,
-  blemishes: 20,
-  hyperpigmentation: 15,
-  oiliness: 35,
-  barrierHealth: 70,
-};
 
 export default function App() {
   const [initialProgress] = useState<PersistedProgress>(() => loadSavedProgress());
@@ -109,13 +179,13 @@ export default function App() {
   const [activePerspective, setActivePerspective] = useState<CameraPerspective>('panoramica');
   const [graphicsQuality] = useState<GraphicsQuality>('alta');
 
-  const [skinState, setSkinState] = useState<SkinState>(INITIAL_SKIN_STATE);
+  const [skinState, setSkinState] = useState<SkinState>(initialProgress.skinState);
   const [score, setScore] = useState<number>(() => {
     try {
       const savedScore = localStorage.getItem('dermatime_score');
       if (savedScore !== null) {
         const parsed = parseInt(savedScore, 10);
-        if (!Number.isNaN(parsed)) return parsed;
+        if (!Number.isNaN(parsed)) return Math.max(0, parsed);
       }
     } catch {
       // ignore
@@ -151,6 +221,12 @@ export default function App() {
     initialProgress.discoveredIngredientIds
   );
   const [testedMythIds, setTestedMythIds] = useState<string[]>(initialProgress.testedMythIds);
+  const [appliedIngredientIds, setAppliedIngredientIds] = useState<string[]>(
+    initialProgress.appliedIngredientIds
+  );
+  const [appliedRoutineKeys, setAppliedRoutineKeys] = useState<string[]>(
+    initialProgress.appliedRoutineKeys
+  );
 
   // Small Parchment Inspection Cards (<30% screen)
   const [inspectingIngredient, setInspectingIngredient] = useState<RoutineIngredient | null>(null);
@@ -159,6 +235,8 @@ export default function App() {
   // Settings & Modals
   const [showSettings, setShowSettings] = useState<boolean>(false);
   const [showTimeline, setShowTimeline] = useState<boolean>(false);
+  const [showRoutineBuilder, setShowRoutineBuilder] = useState<boolean>(false);
+  const [routineBuilderResetKey, setRoutineBuilderResetKey] = useState<number>(0);
   const [unlockedBadges, setUnlockedBadges] = useState<string[]>(() => {
     try {
       const savedBadges = localStorage.getItem('dermatime_badges');
@@ -197,7 +275,7 @@ export default function App() {
     }
   }, []);
 
-  // Persist temporal & collection progress cleanly without wiping prior scores/badges
+  // Persist temporal, collection & skin state progress cleanly without wiping prior scores/badges
   useEffect(() => {
     try {
       const payload: PersistedProgress = {
@@ -209,6 +287,9 @@ export default function App() {
         unlockedRewards,
         discoveredIngredientIds,
         testedMythIds,
+        appliedIngredientIds,
+        appliedRoutineKeys,
+        skinState,
       };
       localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(payload));
     } catch {
@@ -223,10 +304,13 @@ export default function App() {
     unlockedRewards,
     discoveredIngredientIds,
     testedMythIds,
+    appliedIngredientIds,
+    appliedRoutineKeys,
+    skinState,
   ]);
 
   const handleRestart = () => {
-    setSkinState(INITIAL_SKIN_STATE);
+    setSkinState({ ...INITIAL_SKIN_STATE });
     setScore(100);
     setCurrentEraIndex(0);
     setCurrentEra(HISTORICAL_ERAS[0]);
@@ -235,13 +319,24 @@ export default function App() {
     setCompletedMissionEraIds([]);
     setQuizResults({});
     setUnlockedRewards([]);
+    setUnlockedBadges([]);
     setSelectedIngredientId(null);
     setSelectedTreatmentId(null);
     setDiscoveredIngredientIds(['acido_hialuronico']);
     setTestedMythIds([]);
+    setAppliedIngredientIds([]);
+    setAppliedRoutineKeys([]);
+    setFlaskLiquidColor('#0EA5E9');
+    setIsFlaskDanger(false);
+    setIsFlaskSuccess(false);
+    setInspectingIngredient(null);
+    setInspectingMyth(null);
+    setShowRoutineBuilder(false);
+    setRoutineBuilderResetKey((k) => k + 1);
     setShowResults(false);
     try {
       localStorage.setItem('dermatime_score', '100');
+      localStorage.removeItem('dermatime_badges');
       localStorage.removeItem(PROGRESS_STORAGE_KEY);
     } catch {
       // ignore
@@ -308,7 +403,7 @@ export default function App() {
       };
     });
 
-    const addedScore = isHarmful ? Math.min(-10, scoreGain) : Math.max(20, scoreGain || 35);
+    const addedScore = Number.isFinite(scoreGain) ? scoreGain : 0;
     setScore((prev) => {
       const next = Math.max(0, prev + addedScore);
       try {
@@ -375,11 +470,23 @@ export default function App() {
     });
   };
 
+  const handleStartRoutineQuiz = () => {
+    setActiveQuiz({
+      eraId: undefined,
+      title: 'Mini Quiz · Maestro Formulador',
+      badgeId: 'maestro_formulador',
+      badgeName: 'Maestro Formulador',
+      badgeIcon: '🧪',
+      questions: ROUTINE_QUIZ_QUESTIONS,
+    });
+  };
+
   const handleApplyHistoricalTreatment = (tr: HistoricalTreatment) => {
-    const nextTested = testedTreatmentIds.includes(tr.id)
-      ? testedTreatmentIds
-      : [...testedTreatmentIds, tr.id];
-    setTestedTreatmentIds(nextTested);
+    const alreadyTested = testedTreatmentIds.includes(tr.id);
+    const nextTested = alreadyTested ? testedTreatmentIds : [...testedTreatmentIds, tr.id];
+    if (!alreadyTested) {
+      setTestedTreatmentIds(nextTested);
+    }
 
     const allEraTested = currentEra.treatments.every((t) => nextTested.includes(t.id));
     const newlyCompletedMission =
@@ -402,7 +509,7 @@ export default function App() {
       : '';
 
     const bonusPts = newlyCompletedMission ? currentEra.mission.bonusPoints : 0;
-    const basePts = tr.isHarmful ? -10 : 35;
+    const basePts = alreadyTested ? 0 : tr.isHarmful ? -10 : 35;
 
     handleApplyDelta(
       tr.deltaState,
@@ -411,6 +518,81 @@ export default function App() {
       tr.liquidColor,
       `${prefix} (${tr.name}): ${tr.attributedUse} ${tr.explanation}${missionNote}`
     );
+  };
+
+  const handleApplySingleIngredient = (ing: RoutineIngredient) => {
+    const alreadyApplied = appliedIngredientIds.includes(ing.id);
+    if (!alreadyApplied) {
+      setAppliedIngredientIds((prev) => (prev.includes(ing.id) ? prev : [...prev, ing.id]));
+    }
+    setDiscoveredIngredientIds((prev) => (prev.includes(ing.id) ? prev : [...prev, ing.id]));
+    setFlaskLiquidColor(ing.liquidColor);
+    handleApplyDelta(
+      ing.deltaBenefit,
+      false,
+      alreadyApplied ? 0 : 40,
+      ing.liquidColor
+    );
+  };
+
+  const handleApplyMyth = (myth: ModernMyth) => {
+    const alreadyTested = testedMythIds.includes(myth.id);
+    if (!alreadyTested) {
+      setTestedMythIds((prev) => (prev.includes(myth.id) ? prev : [...prev, myth.id]));
+    }
+    handleApplyDelta(
+      myth.deltaState,
+      true,
+      alreadyTested ? 0 : -20,
+      '#EF4444',
+      `⚠️ Mito detectado: ${myth.title}. ${myth.reactionDescription}`
+    );
+  };
+
+  const handleUpdateBuilderFlaskState = useCallback(
+    (liquidColor: string, isDanger: boolean, isSuccess: boolean) => {
+      if (!showRoutineBuilder) return;
+      setFlaskLiquidColor(liquidColor);
+      setIsFlaskDanger(isDanger);
+      setIsFlaskSuccess(isSuccess);
+    },
+    [showRoutineBuilder]
+  );
+
+  const handleApplyRoutineBuilder = (
+    delta: Partial<SkinState>,
+    isHarmful: boolean,
+    scoreGain: number,
+    _particleType: 'water' | 'gold' | 'irritation' | 'bubbles',
+    liquidColor: string,
+    routineMeta?: { timing: 'AM' | 'PM'; ingredientIds: string[] }
+  ) => {
+    const sortedIds = routineMeta ? [...routineMeta.ingredientIds].sort() : [];
+    const canonicalKey = routineMeta ? `${routineMeta.timing}:${sortedIds.join(',')}` : '';
+    const alreadyApplied = canonicalKey !== '' && appliedRoutineKeys.includes(canonicalKey);
+
+    if (canonicalKey && !alreadyApplied) {
+      setAppliedRoutineKeys((prev) => (prev.includes(canonicalKey) ? prev : [...prev, canonicalKey]));
+    }
+
+    if (routineMeta && routineMeta.ingredientIds.length > 0) {
+      setDiscoveredIngredientIds((prev) =>
+        Array.from(new Set([...prev, ...routineMeta.ingredientIds]))
+      );
+    }
+
+    if (!isHarmful && routineMeta && routineMeta.ingredientIds.length >= 2 && scoreGain >= 140) {
+      unlockBadge('maestro_formulador');
+    }
+
+    const effectiveScore = alreadyApplied ? 0 : scoreGain;
+    const timingLabel = routineMeta?.timing ?? 'AM';
+    const repeatNote = alreadyApplied ? ' (Fórmula ya registrada en este horario · efecto aplicado)' : '';
+    const feedback = isHarmful
+      ? `⚠️ Rutina ${timingLabel} con incompatibilidad molecular.${repeatNote}`
+      : `🧪 Rutina ${timingLabel} aplicada al rostro (${sortedIds.length} activos).${repeatNote}`;
+
+    handleApplyDelta(delta, isHarmful, effectiveScore, liquidColor, feedback);
   };
 
   return (
@@ -443,10 +625,7 @@ export default function App() {
         onExplainIngredient={(ing) => handleSharedIngredientSelect(ing.id, true)}
         onInspectIngredient={(ing) => setInspectingIngredient(ing)}
         onInspectMyth={(myth) => setInspectingMyth(myth)}
-        onApplyMythToHead={(myth) => {
-          setTestedMythIds((prev) => (prev.includes(myth.id) ? prev : [...prev, myth.id]));
-          handleApplyDelta(myth.deltaState, true, -20, '#EF4444', `⚠️ Mito detectado: ${myth.title}. ${myth.reactionDescription}`);
-        }}
+        onApplyMythToHead={handleApplyMyth}
         onRotateEra={handleRotateEra}
         onPerspectiveChange={(p) => setActivePerspective(p)}
         onFamilyChange={(fam) => setSelectedFamily(fam)}
@@ -493,6 +672,10 @@ export default function App() {
         }}
         onOpenTimeline={() => setShowTimeline(true)}
         onOpenEraQuiz={() => handleStartEraQuiz(currentEra)}
+        onOpenRoutineBuilder={() => {
+          soundFx.playClick();
+          setShowRoutineBuilder(true);
+        }}
         onTapMentor={() => {
           soundFx.playClick();
           if (activeMode === 'historia') {
@@ -534,28 +717,85 @@ export default function App() {
         onFamilyChange={(fam) => setSelectedFamily(fam)}
       />
 
+      {/* 2B. Persistent AM/PM Routine Builder Overlay (keeps independent AM/PM selections mounted) */}
+      <div
+        className={
+          showRoutineBuilder
+            ? 'fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-[#08101E]/52 backdrop-blur-[2px] animate-backdropIn'
+            : 'hidden'
+        }
+        aria-hidden={!showRoutineBuilder}
+        onClick={() => {
+          soundFx.playClick();
+          setShowRoutineBuilder(false);
+        }}
+      >
+        <div
+          role="dialog"
+          aria-modal={showRoutineBuilder}
+          aria-label="Constructor de Rutinas AM y PM"
+          className="relative w-full max-w-4xl h-[86vh] max-h-[780px] flex flex-col overflow-hidden rounded-2xl border border-[#83D9D1]/35 bg-[#121D30] shadow-[0_30px_80px_rgba(4,9,20,0.82)] animate-fadeIn"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <header className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-gradient-to-r from-[#111B2E] via-[#17243A] to-[#1F374C] border-b border-[#83D9D1]/24 text-[#F2EADB]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-[#1C2E49] border border-[#83D9D1]/35 flex items-center justify-center text-[#83D9D1] shrink-0">
+                <FlaskConical className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-serif font-bold text-sm sm:text-base text-[#F7F0DF] truncate">
+                  Mesa de Formulación · Rutinas AM y PM
+                </h2>
+                <p className="text-[11px] text-[#C6D5E6]/80 truncate">
+                  Combina activos por horario respetando estabilidad química y barrera cutánea
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                soundFx.playClick();
+                setShowRoutineBuilder(false);
+              }}
+              className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1C2E49] hover:bg-[#243B5C] border border-[#83D9D1]/30 text-xs font-semibold text-[#F2EADB] transition-colors min-h-[36px]"
+              aria-label="Cerrar constructor de rutinas"
+            >
+              <span className="hidden sm:inline">Volver al laboratorio 3D</span>
+              <X className="w-4 h-4" />
+            </button>
+          </header>
+
+          <RoutineBuilderMode
+            key={routineBuilderResetKey}
+            onApplyRoutine={handleApplyRoutineBuilder}
+            onUpdateFlaskState={handleUpdateBuilderFlaskState}
+            onStartRoutineQuiz={handleStartRoutineQuiz}
+            onOpenGrimoire={() => setShowGrimoire(true)}
+            hasUnlockedBadge={unlockedBadges.includes('maestro_formulador')}
+            className="flex-1 min-h-0"
+          />
+        </div>
+      </div>
+
       {/* 3. Ingredient & Myth Inspection Cards */}
       {inspectingIngredient && (() => {
         const famMeta = CHEMICAL_FAMILIES[inspectingIngredient.family];
-        const riskText =
+        const usageLevelText =
           inspectingIngredient.level === 'leve'
-            ? 'Riesgo bajo'
+            ? 'Nivel de uso: básico'
             : inspectingIngredient.level === 'moderada'
-              ? 'Riesgo moderado'
-              : 'Riesgo alto';
+              ? 'Nivel de uso: intermedio'
+              : 'Nivel de uso: avanzado';
 
         return (
           <ParchmentCardModal
             title={inspectingIngredient.name}
-            subtitle={`${famMeta?.icon ?? '🧪'} Familia: ${famMeta?.name ?? inspectingIngredient.family} · ${riskText}`}
+            subtitle={`${famMeta?.icon ?? '🧪'} Familia: ${famMeta?.name ?? inspectingIngredient.family} · ${usageLevelText}`}
             isOpen={!!inspectingIngredient}
             surfaceVariant="dossier"
             headerIcon={<Atom className="w-5 h-5" />}
             onClose={() => setInspectingIngredient(null)}
-            onAction={() => {
-              setFlaskLiquidColor(inspectingIngredient.liquidColor);
-              handleApplyDelta(inspectingIngredient.deltaBenefit, false, 40, inspectingIngredient.liquidColor);
-            }}
+            onAction={() => handleApplySingleIngredient(inspectingIngredient)}
             actionLabel="Aplicar al Rostro"
             content={
               <div className="space-y-4 text-[13px] sm:text-sm text-[#162635]">
@@ -574,13 +814,13 @@ export default function App() {
                     </h3>
                     <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E543E]">
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>{riskText}</span>
+                      <span>{usageLevelText}</span>
                     </div>
                   </div>
                   <HistoricalSpecimenIllustration
                     eraId="actualidad"
                     liquidColor={inspectingIngredient.liquidColor}
-                    isHarmful={inspectingIngredient.level === 'avanzada'}
+                    isHarmful={false}
                     size={66}
                     className="shrink-0"
                   />
@@ -656,9 +896,7 @@ export default function App() {
           surfaceVariant="dossier"
           headerIcon={<AlertTriangle className="w-5 h-5 text-[#D98583]" />}
           onClose={() => setInspectingMyth(null)}
-          onAction={() => {
-            handleApplyDelta(inspectingMyth.deltaState, true, -20, '#EF4444');
-          }}
+          onAction={() => handleApplyMyth(inspectingMyth)}
           actionLabel="Probar en el Rostro"
           content={
             <div className="space-y-4 text-[13px] sm:text-sm text-[#162635]">
@@ -752,9 +990,8 @@ export default function App() {
           discoveredIngredientIds={discoveredIngredientIds}
           testedMythIds={testedMythIds}
           onAddToFlask={(ing) => {
-            setFlaskLiquidColor(ing.liquidColor);
             setShowGrimoire(false);
-            handleApplyDelta(ing.deltaBenefit, false, 40, ing.liquidColor);
+            handleApplySingleIngredient(ing);
           }}
           flaskIngredientIds={[]}
           onClose={() => setShowGrimoire(false)}

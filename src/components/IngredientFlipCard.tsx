@@ -13,7 +13,6 @@ import {
   FlaskConical,
   Sun,
   Moon,
-  ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
 
@@ -39,19 +38,19 @@ export const IngredientFlipCard: React.FC<IngredientFlipCardProps> = ({
     soundFx.playClick();
   };
 
-  const riskLabel =
+  const levelLabel =
     ingredient.level === 'leve'
-      ? 'Riesgo bajo'
+      ? 'Uso básico'
       : ingredient.level === 'moderada'
-        ? 'Riesgo moderado'
-        : 'Riesgo alto';
+        ? 'Uso intermedio'
+        : 'Uso avanzado';
 
-  const riskTextColor =
+  const levelTextColor =
     ingredient.level === 'leve'
       ? 'text-[#1E543E]'
       : ingredient.level === 'moderada'
-        ? 'text-[#7A5414]'
-        : 'text-[#8C2B29]';
+        ? 'text-[#29475A]'
+        : 'text-[#4B3F72]';
 
   const timingLabel =
     ingredient.timing === 'AM' ? 'Uso AM' : ingredient.timing === 'PM' ? 'Uso PM' : 'AM y PM';
@@ -102,13 +101,13 @@ export const IngredientFlipCard: React.FC<IngredientFlipCardProps> = ({
                 </div>
               </div>
 
-              <span className={`inline-flex items-center gap-1 text-[11px] font-semibold shrink-0 ${riskTextColor}`}>
+              <span className={`inline-flex items-center gap-1 text-[11px] font-semibold shrink-0 ${levelTextColor}`}>
                 {ingredient.level === 'leve' ? (
                   <ShieldCheck className="w-3.5 h-3.5" />
                 ) : (
-                  <ShieldAlert className="w-3.5 h-3.5" />
+                  <Sparkles className="w-3.5 h-3.5" />
                 )}
-                <span>{riskLabel}</span>
+                <span>{levelLabel}</span>
               </span>
             </div>
 

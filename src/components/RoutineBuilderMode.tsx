@@ -36,7 +36,8 @@ interface RoutineBuilderModeProps {
     isHarmful: boolean,
     scoreGain: number,
     particleType: 'water' | 'gold' | 'irritation' | 'bubbles',
-    liquidColor: string
+    liquidColor: string,
+    routineMeta?: { timing: 'AM' | 'PM'; ingredientIds: string[] }
   ) => void;
   onUpdateFlaskState: (liquidColor: string, isDanger: boolean, isSuccess: boolean) => void;
   onStartRoutineQuiz: () => void;
@@ -287,7 +288,8 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
         true,
         scoreGain,
         'irritation',
-        currentLiquidColor
+        currentLiquidColor,
+        { timing, ingredientIds: selectedIngredientIds }
       );
     } else {
       // Apply UV pigment simulation effect in AM without SPF; score deduction comes strictly once from scoreAdjustment
@@ -308,7 +310,8 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
         false,
         scoreGain,
         'water',
-        currentLiquidColor
+        currentLiquidColor,
+        { timing, ingredientIds: selectedIngredientIds }
       );
     }
   };
