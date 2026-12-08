@@ -73,6 +73,38 @@ export interface ExposureProfile {
 
 const clamp100 = (val: number): number => Math.max(0, Math.min(100, Math.round(val)));
 
+const VALID_ERA_IDS = new Set<string>(HISTORICAL_ERAS.map((e) => e.id));
+
+const SAFE_FALLBACK_SKIN_STATE: SkinState = {
+  hydration: 65,
+  irritation: 15,
+  blemishes: 20,
+  hyperpigmentation: 15,
+  oiliness: 35,
+  barrierHealth: 70,
+};
+
+function isPlainObject(val: unknown): val is Record<string, unknown> {
+  return Boolean(val && typeof val === 'object' && !Array.isArray(val));
+}
+
+function isFiniteInRange(val: unknown, min: number, max: number): val is number {
+  return typeof val === 'number' && Number.isFinite(val) && val >= min && val <= max;
+}
+
+function isValidSkinState(val: unknown): val is SkinState {
+  if (!isPlainObject(val)) return false;
+  const keys: (keyof SkinState)[] = [
+    'hydration',
+    'irritation',
+    'blemishes',
+    'hyperpigmentation',
+    'oiliness',
+    'barrierHealth',
+  ];
+  return keys.every((k) => isFiniteInRange(val[k], 0, 100));
+}
+
 export function createEmptyExposure(): CumulativeExposure {
   return {
     cumulativeUV: 0,
@@ -102,12 +134,22 @@ function createInitialEraRecords(): Record<string, EraExposureRecord> {
 }
 
 export function createInitialEvolutionState(initialSkin: SkinState): SkinEvolutionState {
+  const safeSkin: SkinState = isValidSkinState(initialSkin)
+    ? {
+        hydration: clamp100(initialSkin.hydration),
+        irritation: clamp100(initialSkin.irritation),
+        blemishes: clamp100(initialSkin.blemishes),
+        hyperpigmentation: clamp100(initialSkin.hyperpigmentation),
+        oiliness: clamp100(initialSkin.oiliness),
+        barrierHealth: clamp100(initialSkin.barrierHealth),
+      }
+    : { ...SAFE_FALLBACK_SKIN_STATE };
   const exposure = createEmptyExposure();
   const initialSnapshot: EvolutionSnapshot = {
     label: 'Estado inicial',
     eraId: HISTORICAL_ERAS[0]?.id ?? 'egipto',
-    skinState: { ...initialSkin },
-    skinHealth: calculateSkinHealthScore(initialSkin),
+    skinState: safeSkin,
+    skinHealth: calculateSkinHealthScore(safeSkin),
     exposure: { ...exposure },
     uvShieldStrength: 0,
   };
@@ -647,8 +689,7 @@ export function applySkinStateWithEvolutionConstraints(
 }
 
 function isValidExposure(val: unknown): val is CumulativeExposure {
-  if (!val || typeof val !== 'object') return false;
-  const obj = val as Record<string, unknown>;
+  if (!isPlainObject(val)) return false;
   const keys: (keyof CumulativeExposure)[] = [
     'cumulativeUV',
     'oxidativeStress',
@@ -657,7 +698,84 @@ function isValidExposure(val: unknown): val is CumulativeExposure {
     'barrierDamage',
     'protectiveCare',
   ];
-  return keys.every((k) => typeof obj[k] === 'number' && Number.isFinite(obj[k]) && (obj[k] as number) >= 0 && (obj[k] as number) <= 100);
+  return keys.every((k) => isFiniteInRange(val[k], 0, 100));
+}
+
+function sanitizeExposureCopy(val: CumulativeExposure): CumulativeExposure {
+  return {
+    cumulativeUV: clamp100(val.cumulativeUV),
+    oxidativeStress: clamp100(val.oxidativeStress),
+    toxicExposure: clamp100(val.toxicExposure),
+    recurrentIrritation: clamp100(val.recurrentIrritation),
+    barrierDamage: clamp100(val.barrierDamage),
+    protectiveCare: clamp100(val.protectiveCare),
+  };
+}
+
+function sanitizeSnapshot(snap: unknown): EvolutionSnapshot | null {
+  if (!isPlainObject(snap)) return null;
+  if (
+    typeof snap.label !== 'string' ||
+    snap.label.trim().length === 0 ||
+    snap.label.length > 120 ||
+    typeof snap.eraId !== 'string' ||
+    !VALID_ERA_IDS.has(snap.eraId) ||
+    !isFiniteInRange(snap.skinHealth, 0, 100) ||
+    !isFiniteInRange(snap.uvShieldStrength, 0, 100) ||
+    !isValidSkinState(snap.skinState) ||
+    !isValidExposure(snap.exposure)
+  ) {
+    return null;
+  }
+
+  return {
+    label: snap.label.trim(),
+    eraId: snap.eraId,
+    skinState: {
+      hydration: clamp100(snap.skinState.hydration),
+      irritation: clamp100(snap.skinState.irritation),
+      blemishes: clamp100(snap.skinState.blemishes),
+      hyperpigmentation: clamp100(snap.skinState.hyperpigmentation),
+      oiliness: clamp100(snap.skinState.oiliness),
+      barrierHealth: clamp100(snap.skinState.barrierHealth),
+    },
+    skinHealth: clamp100(snap.skinHealth),
+    exposure: sanitizeExposureCopy(snap.exposure),
+    uvShieldStrength: clamp100(snap.uvShieldStrength),
+  };
+}
+
+function sanitizeEraRecord(eraId: string, rec: unknown): EraExposureRecord | null {
+  if (!isPlainObject(rec)) return null;
+  if (rec.eraId !== undefined && rec.eraId !== eraId) return null;
+
+  const isIntCount = (v: unknown): v is number =>
+    isFiniteInRange(v, 0, 10000) && Number.isInteger(v);
+  const isGainNum = (v: unknown): v is number => isFiniteInRange(v, 0, 10000);
+
+  if (
+    !isIntCount(rec.practicesCount) ||
+    !isIntCount(rec.harmfulCount) ||
+    !isIntCount(rec.protectiveCount) ||
+    rec.harmfulCount + rec.protectiveCount > rec.practicesCount ||
+    !isGainNum(rec.uvGain) ||
+    !isGainNum(rec.oxidativeGain) ||
+    !isGainNum(rec.toxicGain) ||
+    !isGainNum(rec.careGain)
+  ) {
+    return null;
+  }
+
+  return {
+    eraId,
+    practicesCount: rec.practicesCount,
+    harmfulCount: rec.harmfulCount,
+    protectiveCount: rec.protectiveCount,
+    uvGain: Math.round(rec.uvGain),
+    oxidativeGain: Math.round(rec.oxidativeGain),
+    toxicGain: Math.round(rec.toxicGain),
+    careGain: Math.round(rec.careGain),
+  };
 }
 
 export function sanitizeEvolutionState(
@@ -665,69 +783,39 @@ export function sanitizeEvolutionState(
   fallbackSkin: SkinState
 ): SkinEvolutionState {
   const defaults = createInitialEvolutionState(fallbackSkin);
-  if (!raw || typeof raw !== 'object') return defaults;
-  const parsed = raw as Partial<SkinEvolutionState>;
+  if (!isPlainObject(raw)) return defaults;
 
-  const exposure = isValidExposure(parsed.exposure) ? { ...parsed.exposure } : defaults.exposure;
-  const uvShieldStrength =
-    typeof parsed.uvShieldStrength === 'number' && Number.isFinite(parsed.uvShieldStrength)
-      ? clamp100(parsed.uvShieldStrength)
-      : 0;
-
-  const sanitizeSnapshot = (snap: unknown): EvolutionSnapshot | null => {
-    if (!snap || typeof snap !== 'object') return null;
-    const s = snap as Partial<EvolutionSnapshot>;
-    if (
-      typeof s.label !== 'string' ||
-      typeof s.eraId !== 'string' ||
-      typeof s.skinHealth !== 'number' ||
-      !s.skinState ||
-      !isValidExposure(s.exposure)
-    ) {
-      return null;
-    }
-    return {
-      label: s.label,
-      eraId: s.eraId,
-      skinState: { ...s.skinState },
-      skinHealth: clamp100(s.skinHealth),
-      exposure: { ...s.exposure },
-      uvShieldStrength:
-        typeof s.uvShieldStrength === 'number' && Number.isFinite(s.uvShieldStrength)
-          ? clamp100(s.uvShieldStrength)
-          : 0,
-    };
-  };
+  const exposure = isValidExposure(raw.exposure)
+    ? sanitizeExposureCopy(raw.exposure)
+    : defaults.exposure;
+  const uvShieldStrength = isFiniteInRange(raw.uvShieldStrength, 0, 100)
+    ? clamp100(raw.uvShieldStrength)
+    : 0;
 
   const eraRecords = createInitialEraRecords();
-  if (parsed.eraRecords && typeof parsed.eraRecords === 'object') {
-    for (const [eraId, rec] of Object.entries(parsed.eraRecords)) {
-      if (rec && typeof rec === 'object' && eraId in eraRecords) {
-        const r = rec as Partial<EraExposureRecord>;
-        eraRecords[eraId] = {
-          eraId,
-          practicesCount: typeof r.practicesCount === 'number' ? Math.max(0, r.practicesCount) : 0,
-          harmfulCount: typeof r.harmfulCount === 'number' ? Math.max(0, r.harmfulCount) : 0,
-          protectiveCount: typeof r.protectiveCount === 'number' ? Math.max(0, r.protectiveCount) : 0,
-          uvGain: typeof r.uvGain === 'number' ? Math.max(0, r.uvGain) : 0,
-          oxidativeGain: typeof r.oxidativeGain === 'number' ? Math.max(0, r.oxidativeGain) : 0,
-          toxicGain: typeof r.toxicGain === 'number' ? Math.max(0, r.toxicGain) : 0,
-          careGain: typeof r.careGain === 'number' ? Math.max(0, r.careGain) : 0,
-        };
+  if (isPlainObject(raw.eraRecords)) {
+    for (const [eraId, rec] of Object.entries(raw.eraRecords)) {
+      if (VALID_ERA_IDS.has(eraId) && eraId in eraRecords) {
+        const sanitized = sanitizeEraRecord(eraId, rec);
+        if (sanitized) {
+          eraRecords[eraId] = sanitized;
+        }
       }
     }
   }
 
+  const totalEvents =
+    isFiniteInRange(raw.totalEvents, 0, 100000) && Number.isInteger(raw.totalEvents)
+      ? raw.totalEvents
+      : 0;
+
   return {
     exposure,
     uvShieldStrength,
-    initialSnapshot: sanitizeSnapshot(parsed.initialSnapshot) ?? defaults.initialSnapshot,
-    afterExperimentSnapshot: sanitizeSnapshot(parsed.afterExperimentSnapshot),
-    afterCareSnapshot: sanitizeSnapshot(parsed.afterCareSnapshot),
+    initialSnapshot: sanitizeSnapshot(raw.initialSnapshot) ?? defaults.initialSnapshot,
+    afterExperimentSnapshot: sanitizeSnapshot(raw.afterExperimentSnapshot),
+    afterCareSnapshot: sanitizeSnapshot(raw.afterCareSnapshot),
     eraRecords,
-    totalEvents:
-      typeof parsed.totalEvents === 'number' && Number.isFinite(parsed.totalEvents)
-        ? Math.max(0, parsed.totalEvents)
-        : 0,
+    totalEvents,
   };
 }

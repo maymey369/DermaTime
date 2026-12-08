@@ -30,7 +30,90 @@ import {
   BookOpen,
 } from 'lucide-react';
 
+export type RoutineSkinType = 'Grasa' | 'Seca' | 'Mixta' | 'Sensible';
+
+export interface RoutineBuilderDraft {
+  skinType: RoutineSkinType;
+  concern: string;
+  timing: 'AM' | 'PM';
+  routinesByTiming: {
+    AM: string[];
+    PM: string[];
+  };
+}
+
+const VALID_SKIN_TYPES = new Set<RoutineSkinType>(['Grasa', 'Seca', 'Mixta', 'Sensible']);
+const VALID_CONCERNS = new Set<string>([
+  'Acné y poros',
+  'Manchas e hiperpigmentación',
+  'Resequedad y tirantez',
+  'Barrera dañada',
+]);
+const VALID_INGREDIENT_IDS = new Set<string>(DETAILED_INGREDIENTS.map((i) => i.id));
+const MAX_ROUTINE_INGREDIENTS = 6;
+
+export function createDefaultRoutineDraft(): RoutineBuilderDraft {
+  return {
+    skinType: 'Mixta',
+    concern: 'Acné y poros',
+    timing: 'AM',
+    routinesByTiming: {
+      AM: ['acido_hialuronico', 'filtro_uv_amplio'],
+      PM: [],
+    },
+  };
+}
+
+function sanitizeIngredientList(raw: unknown, fallback: string[]): string[] {
+  if (!Array.isArray(raw)) return [...fallback];
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (typeof item === 'string' && VALID_INGREDIENT_IDS.has(item) && !seen.has(item)) {
+      seen.add(item);
+      unique.push(item);
+      if (unique.length >= MAX_ROUTINE_INGREDIENTS) break;
+    }
+  }
+  return unique;
+}
+
+export function sanitizeRoutineDraft(raw: unknown): RoutineBuilderDraft {
+  const defaults = createDefaultRoutineDraft();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return defaults;
+  const obj = raw as Record<string, unknown>;
+
+  const skinType: RoutineSkinType =
+    typeof obj.skinType === 'string' && VALID_SKIN_TYPES.has(obj.skinType as RoutineSkinType)
+      ? (obj.skinType as RoutineSkinType)
+      : defaults.skinType;
+
+  const concern: string =
+    typeof obj.concern === 'string' && VALID_CONCERNS.has(obj.concern)
+      ? obj.concern
+      : defaults.concern;
+
+  const timing: 'AM' | 'PM' = obj.timing === 'PM' ? 'PM' : 'AM';
+
+  const rawRoutines =
+    obj.routinesByTiming && typeof obj.routinesByTiming === 'object' && !Array.isArray(obj.routinesByTiming)
+      ? (obj.routinesByTiming as Record<string, unknown>)
+      : null;
+
+  return {
+    skinType,
+    concern,
+    timing,
+    routinesByTiming: {
+      AM: sanitizeIngredientList(rawRoutines?.AM, defaults.routinesByTiming.AM),
+      PM: sanitizeIngredientList(rawRoutines?.PM, defaults.routinesByTiming.PM),
+    },
+  };
+}
+
 interface RoutineBuilderModeProps {
+  initialDraft?: RoutineBuilderDraft;
+  onDraftChange?: (draft: RoutineBuilderDraft) => void;
   onApplyRoutine: (
     delta: Partial<SkinState>,
     isHarmful: boolean,
@@ -47,6 +130,8 @@ interface RoutineBuilderModeProps {
 }
 
 export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
+  initialDraft,
+  onDraftChange,
   onApplyRoutine,
   onUpdateFlaskState,
   onStartRoutineQuiz,
@@ -54,17 +139,36 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
   hasUnlockedBadge,
   className = '',
 }) => {
+  const [resolvedInitial] = useState<RoutineBuilderDraft>(() =>
+    sanitizeRoutineDraft(initialDraft)
+  );
+
   // Skin Profile
-  const [skinType, setSkinType] = useState<'Grasa' | 'Seca' | 'Mixta' | 'Sensible'>('Mixta');
-  const [concern, setConcern] = useState<string>('Acné y poros');
-  const [timing, setTiming] = useState<'AM' | 'PM'>('AM');
+  const [skinType, setSkinType] = useState<RoutineSkinType>(resolvedInitial.skinType);
+  const [concern, setConcern] = useState<string>(resolvedInitial.concern);
+  const [timing, setTiming] = useState<'AM' | 'PM'>(resolvedInitial.timing);
 
   // Selected Ingredients separated independently for AM and PM routines
-  const [routinesByTiming, setRoutinesByTiming] = useState<{ AM: string[]; PM: string[] }>({
-    AM: ['acido_hialuronico', 'filtro_uv_amplio'],
-    PM: [],
-  });
+  const [routinesByTiming, setRoutinesByTiming] = useState<{ AM: string[]; PM: string[] }>(
+    () => ({
+      AM: [...resolvedInitial.routinesByTiming.AM],
+      PM: [...resolvedInitial.routinesByTiming.PM],
+    })
+  );
   const selectedIngredientIds = routinesByTiming[timing];
+
+  // Sync independent AM/PM drafts & skin profile back to persisted parent state
+  useEffect(() => {
+    onDraftChange?.({
+      skinType,
+      concern,
+      timing,
+      routinesByTiming: {
+        AM: [...routinesByTiming.AM],
+        PM: [...routinesByTiming.PM],
+      },
+    });
+  }, [skinType, concern, timing, routinesByTiming, onDraftChange]);
 
   // Card inspect modal
   const [inspectingIngredient, setInspectingIngredient] = useState<RoutineIngredient | null>(null);
@@ -373,7 +477,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
             </label>
             <select
               value={skinType}
-              onChange={(e) => setSkinType(e.target.value as any)}
+              onChange={(e) => setSkinType(e.target.value as RoutineSkinType)}
               className="w-full bg-[#2A1D13] text-amber-100 rounded-lg px-2 py-1 border border-amber-500/40 text-xs font-medium focus:outline-none"
             >
               <option value="Mixta">Mixta (Zona T grasa / Mejillas secas)</option>

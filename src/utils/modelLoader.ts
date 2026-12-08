@@ -22,7 +22,7 @@ export interface ModelRegistryEntry {
   expectedMeshName?: string;
 }
 
-const BASE = '/models/DermaTime-main/public/models';
+const BASE = '/models';
 
 export const MODEL_REGISTRY = {
   // Furniture (Low Poly Alchemy Market Pack)

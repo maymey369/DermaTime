@@ -16,7 +16,12 @@ import { BadgesModal } from './components/BadgesModal';
 import { FinalResultsModal } from './components/FinalResultsModal';
 import { TimelineModal, EraQuizResult } from './components/TimelineModal';
 import { SettingsModal } from './components/SettingsModal';
-import { RoutineBuilderMode } from './components/RoutineBuilderMode';
+import {
+  RoutineBuilderMode,
+  RoutineBuilderDraft,
+  createDefaultRoutineDraft,
+  sanitizeRoutineDraft,
+} from './components/RoutineBuilderMode';
 import { SkinEvolutionModal } from './components/SkinEvolutionModal';
 import {
   SkinState,
@@ -121,6 +126,7 @@ interface PersistedProgress {
   endingPresented?: boolean;
   skinState: SkinState;
   evolutionState?: SkinEvolutionState;
+  routineDraft?: RoutineBuilderDraft;
 }
 
 function isValidSkinState(value: unknown): value is SkinState {
@@ -188,6 +194,7 @@ function loadSavedProgress(): PersistedProgress {
     endingPresented: false,
     skinState: { ...INITIAL_SKIN_STATE },
     evolutionState: createInitialEvolutionState(INITIAL_SKIN_STATE),
+    routineDraft: createDefaultRoutineDraft(),
   };
   try {
     const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
@@ -233,6 +240,7 @@ function loadSavedProgress(): PersistedProgress {
       endingPresented: parsed.endingPresented === true,
       skinState: resolvedSkinState,
       evolutionState: sanitizeEvolutionState(parsed.evolutionState, resolvedSkinState),
+      routineDraft: sanitizeRoutineDraft(parsed.routineDraft),
     };
   } catch {
     return defaults;
@@ -309,6 +317,9 @@ export default function App() {
   const [showTimeline, setShowTimeline] = useState<boolean>(false);
   const [showRoutineBuilder, setShowRoutineBuilder] = useState<boolean>(false);
   const [routineBuilderResetKey, setRoutineBuilderResetKey] = useState<number>(0);
+  const [routineDraft, setRoutineDraft] = useState<RoutineBuilderDraft>(() =>
+    sanitizeRoutineDraft(initialProgress.routineDraft)
+  );
   const [unlockedBadges, setUnlockedBadges] = useState<string[]>(
     initialProgress.unlockedBadges ?? []
   );
@@ -430,6 +441,7 @@ export default function App() {
         endingPresented,
         skinState,
         evolutionState,
+        routineDraft,
       };
       localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(payload));
       localStorage.setItem('dermatime_score', score.toString());
@@ -454,6 +466,7 @@ export default function App() {
     endingPresented,
     skinState,
     evolutionState,
+    routineDraft,
   ]);
 
   const handleRestart = () => {
@@ -487,6 +500,7 @@ export default function App() {
     setInspectingIngredient(null);
     setInspectingMyth(null);
     setShowRoutineBuilder(false);
+    setRoutineDraft(createDefaultRoutineDraft());
     setRoutineBuilderResetKey((k) => k + 1);
     setShowTimeline(false);
     setShowGrimoire(false);
@@ -749,6 +763,10 @@ export default function App() {
     [showRoutineBuilder]
   );
 
+  const handleRoutineDraftChange = useCallback((nextDraft: RoutineBuilderDraft) => {
+    setRoutineDraft(nextDraft);
+  }, []);
+
   const handleApplyRoutineBuilder = (
     delta: Partial<SkinState>,
     isHarmful: boolean,
@@ -987,6 +1005,8 @@ export default function App() {
 
           <RoutineBuilderMode
             key={routineBuilderResetKey}
+            initialDraft={routineDraft}
+            onDraftChange={handleRoutineDraftChange}
             onApplyRoutine={handleApplyRoutineBuilder}
             onUpdateFlaskState={handleUpdateBuilderFlaskState}
             onStartRoutineQuiz={handleStartRoutineQuiz}
