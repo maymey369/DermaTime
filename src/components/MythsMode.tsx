@@ -225,20 +225,20 @@ export const MythsMode: React.FC<MythsModeProps> = ({
             </div>
 
             {/* Modal actions */}
-            <div className="mt-4 flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
               <button
                 onClick={() => setShowResultCard(false)}
-                className="py-2 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                className="min-h-[40px] py-2 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 flex-1 sm:flex-initial"
               >
                 Cerrar
               </button>
 
               <button
                 onClick={() => handleApplyReplacement(selectedMyth)}
-                className="py-2 px-3.5 rounded-lg text-xs font-bold bg-[#10B981] hover:bg-emerald-600 text-white flex items-center gap-1.5 shadow-xs"
+                className="min-h-[40px] py-2 px-3.5 rounded-lg text-xs font-bold bg-[#10B981] hover:bg-emerald-600 text-white flex items-center justify-center gap-1.5 shadow-xs flex-1 sm:flex-initial"
               >
                 <Sparkles className="w-4 h-4" />
-                Aplicar reemplazo seguro en piel
+                <span>Aplicar reemplazo seguro en piel</span>
               </button>
             </div>
           </div>
@@ -246,8 +246,8 @@ export const MythsMode: React.FC<MythsModeProps> = ({
       )}
 
       {/* Bottom Action Footer */}
-      <div className="p-3 bg-white border-t border-slate-200 shrink-0">
-        <div className="flex items-center justify-between gap-2">
+      <div className="p-2.5 sm:p-3 bg-white border-t border-slate-200 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-xs">
             <span className="font-bold text-slate-800">
               {isAllTested ? '¡Todos los mitos analizados!' : 'Continúa desmintiendo'}
@@ -261,7 +261,7 @@ export const MythsMode: React.FC<MythsModeProps> = ({
 
           <button
             onClick={onStartMythsQuiz}
-            className="py-2 px-3.5 text-xs font-bold bg-[#10B981] hover:bg-emerald-600 text-white rounded-lg shadow-sm flex items-center gap-1.5 transition-all"
+            className="min-h-[40px] py-2 px-3.5 text-xs font-bold bg-[#10B981] hover:bg-emerald-600 text-white rounded-lg shadow-sm flex items-center justify-center gap-1.5 transition-all w-full sm:w-auto"
           >
             <Award className="w-4 h-4 text-white" />
             <span>Mini Quiz de Mitos</span>

@@ -58,7 +58,7 @@ export const AlchemicalModalShell: React.FC<AlchemicalModalShellProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-[#08101E]/68 backdrop-blur-sm select-none animate-backdropIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-5 bg-[#08101E]/68 backdrop-blur-sm select-none animate-backdropIn"
       onClick={() => {
         soundFx.playClick();
         onClose();
@@ -68,11 +68,11 @@ export const AlchemicalModalShell: React.FC<AlchemicalModalShellProps> = ({
       aria-label={title}
     >
       <div
-        className={`relative w-full ${maxWidthClass} max-h-[90vh] max-h-[90dvh] flex flex-col overflow-hidden rounded-2xl border shadow-[0_30px_80px_rgba(4,9,20,0.78)] ring-1 ring-inset ring-[#B9ACDF]/15 animate-fadeIn ${surfaceClass}`}
+        className={`relative w-full ${maxWidthClass} max-h-[94vh] max-h-[94dvh] flex flex-col overflow-hidden rounded-2xl border shadow-[0_30px_80px_rgba(4,9,20,0.78)] ring-1 ring-inset ring-[#B9ACDF]/15 animate-fadeIn ${surfaceClass}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Atmospheric Diegetic Header (open, minimal, zero heavy gold frame clutter) */}
-        <header className="relative z-20 shrink-0 overflow-hidden flex items-center justify-between gap-3 px-5 sm:px-7 py-3.5 bg-gradient-to-r from-[#111B2E]/96 via-[#17243A]/96 to-[#1F374C]/96 border-b border-[#83D9D1]/22 text-[#F2EADB]">
+        <header className="relative z-20 shrink-0 overflow-hidden flex items-center justify-between gap-2.5 px-3.5 sm:px-7 py-2.5 sm:py-3.5 bg-gradient-to-r from-[#111B2E]/96 via-[#17243A]/96 to-[#1F374C]/96 border-b border-[#83D9D1]/22 text-[#F2EADB]">
           <span
             aria-hidden="true"
             className="pointer-events-none absolute -top-8 right-24 w-32 h-16 rounded-full bg-[#83D9D1]/12 blur-2xl"
@@ -82,25 +82,25 @@ export const AlchemicalModalShell: React.FC<AlchemicalModalShellProps> = ({
             className="pointer-events-none absolute -bottom-6 left-16 w-28 h-12 rounded-full bg-[#B9ACDF]/14 blur-xl"
           />
 
-          <div className="relative flex items-center gap-3 min-w-0">
+          <div className="relative flex items-center gap-2.5 min-w-0 flex-1">
             {headerIcon && (
-              <div className="shrink-0 w-9 h-9 rounded-full bg-[#1C2E49]/85 border border-[#83D9D1]/35 flex items-center justify-center text-[#83D9D1]">
+              <div className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#1C2E49]/85 border border-[#83D9D1]/35 flex items-center justify-center text-[#83D9D1]">
                 {headerIcon}
               </div>
             )}
-            <div className="min-w-0">
-              <h2 className="font-serif font-bold text-base sm:text-lg text-[#F7F0DF] tracking-wide leading-tight truncate">
+            <div className="min-w-0 flex-1">
+              <h2 className="font-serif font-bold text-sm sm:text-base md:text-lg text-[#F7F0DF] tracking-wide leading-tight truncate">
                 {title}
               </h2>
               {subtitle && (
-                <p className="text-xs text-[#C6D5E6]/85 leading-snug truncate mt-0.5">
+                <p className="text-[11px] sm:text-xs text-[#C6D5E6]/85 leading-snug truncate mt-0.5">
                   {subtitle}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="relative flex items-center gap-3 shrink-0">
+          <div className="relative flex items-center gap-2 sm:gap-3 shrink-0">
             {headerExtra}
             <button
               type="button"
@@ -110,7 +110,7 @@ export const AlchemicalModalShell: React.FC<AlchemicalModalShellProps> = ({
               }}
               aria-label={closeLabel}
               title={closeLabel}
-              className="min-w-[40px] min-h-[40px] w-10 h-10 rounded-full bg-[#192840]/80 hover:bg-[#29475A] border border-[#B9ACDF]/28 hover:border-[#83D9D1]/70 text-[#DCE4EE] hover:text-white flex items-center justify-center transition-all focus-visible:outline-2 focus-visible:outline-[#83D9D1]"
+              className="min-w-[36px] min-h-[36px] sm:min-w-[40px] sm:min-h-[40px] w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#192840]/80 hover:bg-[#29475A] border border-[#B9ACDF]/28 hover:border-[#83D9D1]/70 text-[#DCE4EE] hover:text-white flex items-center justify-center transition-all focus-visible:outline-2 focus-visible:outline-[#83D9D1]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -127,7 +127,7 @@ export const AlchemicalModalShell: React.FC<AlchemicalModalShellProps> = ({
         {/* Optional Fixed Footer */}
         {footer && (
           <footer
-            className={`relative z-20 shrink-0 px-5 sm:px-7 py-3 border-t ${footerBorderClass} flex flex-wrap items-center justify-between gap-2.5`}
+            className={`relative z-20 shrink-0 px-3.5 sm:px-7 py-2.5 sm:py-3 border-t ${footerBorderClass} flex flex-wrap items-center justify-between gap-2`}
           >
             {footer}
           </footer>

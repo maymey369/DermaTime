@@ -67,7 +67,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ onFinish }) => {
       }
       maxWidthClass="max-w-md"
       surfaceVariant="wood"
-      bodyClassName="px-6 sm:px-7 py-6"
+      bodyClassName="px-4 sm:px-7 py-4 sm:py-6"
       closeLabel="Cerrar guía"
       footer={
         <>

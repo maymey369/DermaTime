@@ -21,6 +21,7 @@ import {
   RoutineBuilderDraft,
   createDefaultRoutineDraft,
   sanitizeRoutineDraft,
+  isCustomizedRoutineFormula,
 } from './components/RoutineBuilderMode';
 import { SkinEvolutionModal } from './components/SkinEvolutionModal';
 import {
@@ -792,16 +793,26 @@ export default function App() {
       );
     }
 
-    if (!isHarmful && routineMeta && routineMeta.ingredientIds.length >= 2 && scoreGain >= 140) {
+    const isCustomizedFormula = isCustomizedRoutineFormula(routineMeta);
+    const unlockedNow =
+      !isHarmful &&
+      isCustomizedFormula &&
+      Boolean(routineMeta && routineMeta.ingredientIds.length >= 2 && scoreGain >= 140);
+
+    if (unlockedNow) {
       unlockBadge('maestro_formulador');
     }
 
     const effectiveScore = alreadyApplied ? 0 : scoreGain;
     const timingLabel = routineMeta?.timing ?? 'AM';
     const repeatNote = alreadyApplied ? ' (Fórmula ya registrada en este horario · efecto aplicado)' : '';
+    const customizeNote =
+      !isHarmful && !isCustomizedFormula && !unlockedBadges.includes('maestro_formulador')
+        ? ' Personaliza la fórmula (añade o cambia activos, o formula en PM) para desbloquear Maestro Formulador.'
+        : '';
     const feedback = isHarmful
       ? `⚠️ Rutina ${timingLabel} con incompatibilidad molecular.${repeatNote}`
-      : `🧪 Rutina ${timingLabel} aplicada al rostro (${sortedIds.length} activos).${repeatNote}`;
+      : `🧪 Rutina ${timingLabel} aplicada al rostro (${sortedIds.length} activos).${repeatNote}${customizeNote}`;
 
     handleApplyDelta(
       delta,
@@ -814,7 +825,7 @@ export default function App() {
   };
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden select-none bg-[#160E08]">
+    <div className="relative w-full h-[100dvh] overflow-hidden select-none bg-[#160E08]">
       {isLoading && <LoadingScreen onLoaded={() => setIsLoading(false)} />}
 
       {/* 1. Direct 3D Alchemist Laboratory Viewport */}
@@ -959,7 +970,7 @@ export default function App() {
       <div
         className={
           showRoutineBuilder
-            ? 'fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-[#08101E]/52 backdrop-blur-[2px] animate-backdropIn'
+            ? 'fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-5 bg-[#08101E]/52 backdrop-blur-[2px] animate-backdropIn'
             : 'hidden'
         }
         aria-hidden={!showRoutineBuilder}
@@ -972,19 +983,19 @@ export default function App() {
           role="dialog"
           aria-modal={showRoutineBuilder}
           aria-label="Constructor de Rutinas AM y PM"
-          className="relative w-full max-w-4xl h-[86vh] max-h-[780px] flex flex-col overflow-hidden rounded-2xl border border-[#83D9D1]/35 bg-[#121D30] shadow-[0_30px_80px_rgba(4,9,20,0.82)] animate-fadeIn"
+          className="relative w-full max-w-4xl h-[92vh] h-[92dvh] sm:h-[86vh] sm:h-[86dvh] max-h-[820px] flex flex-col overflow-hidden rounded-2xl border border-[#83D9D1]/35 bg-[#121D30] shadow-[0_30px_80px_rgba(4,9,20,0.82)] animate-fadeIn"
           onClick={(e) => e.stopPropagation()}
         >
-          <header className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-gradient-to-r from-[#111B2E] via-[#17243A] to-[#1F374C] border-b border-[#83D9D1]/24 text-[#F2EADB]">
-            <div className="flex items-center gap-2.5 min-w-0">
+          <header className="shrink-0 flex items-center justify-between gap-2.5 px-3.5 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-[#111B2E] via-[#17243A] to-[#1F374C] border-b border-[#83D9D1]/24 text-[#F2EADB]">
+            <div className="flex items-center gap-2 min-w-0">
               <div className="w-8 h-8 rounded-full bg-[#1C2E49] border border-[#83D9D1]/35 flex items-center justify-center text-[#83D9D1] shrink-0">
                 <FlaskConical className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h2 className="font-serif font-bold text-sm sm:text-base text-[#F7F0DF] truncate">
+                <h2 className="font-serif font-bold text-xs sm:text-base text-[#F7F0DF] truncate">
                   Mesa de Formulación · Rutinas AM y PM
                 </h2>
-                <p className="text-[11px] text-[#C6D5E6]/80 truncate">
+                <p className="text-[10px] sm:text-[11px] text-[#C6D5E6]/80 truncate">
                   Combina activos por horario respetando estabilidad química y barrera cutánea
                 </p>
               </div>
@@ -995,7 +1006,7 @@ export default function App() {
                 soundFx.playClick();
                 setShowRoutineBuilder(false);
               }}
-              className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1C2E49] hover:bg-[#243B5C] border border-[#83D9D1]/30 text-xs font-semibold text-[#F2EADB] transition-colors min-h-[36px]"
+              className="shrink-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#1C2E49] hover:bg-[#243B5C] border border-[#83D9D1]/30 text-xs font-semibold text-[#F2EADB] transition-colors min-h-[36px]"
               aria-label="Cerrar constructor de rutinas"
             >
               <span className="hidden sm:inline">Volver al laboratorio 3D</span>

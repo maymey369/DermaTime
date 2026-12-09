@@ -465,7 +465,13 @@ export const DETAILED_INGREDIENTS: RoutineIngredient[] = [
 // Compatibility rules matrix
 export interface IncompatibilityRule {
   ingredients: [string, string];
-  conflictType: 'ph_mismatch' | 'over_exfoliation' | 'chemical_oxidation' | 'severe_irritation';
+  conflictType:
+    | 'ph_mismatch'
+    | 'over_exfoliation'
+    | 'chemical_oxidation'
+    | 'severe_irritation'
+    | 'cumulative_irritation'
+    | 'vehicle_dependent';
   severity: 'moderada' | 'severa';
   reason: string;
   alternativeSolution: string;
@@ -473,77 +479,105 @@ export interface IncompatibilityRule {
 
 export const INCOMPATIBILITY_RULES: IncompatibilityRule[] = [
   {
+    ingredients: ['vitamina_c', 'peroxido_benzoilo'],
+    conflictType: 'chemical_oxidation',
+    severity: 'severa',
+    reason: 'Incompatibilidad química directa: el ácido L-ascórbico puro (reductor) y el peróxido de benzoilo (oxidante) pueden reaccionar al mezclarse en el mismo paso, oxidando e inactivando la vitamina C además de sumar irritación.',
+    alternativeSolution: 'Sepáralos por horario: vitamina C por la mañana bajo protector solar y peróxido de benzoilo por la noche.',
+  },
+  {
+    ingredients: ['retinol', 'adapaleno'],
+    conflictType: 'severe_irritation',
+    severity: 'severa',
+    reason: 'Incompatibilidad por duplicación de retinoides: aplicar dos retinoides juntos en el mismo horario no aporta beneficio adicional y eleva de forma marcada el riesgo de dermatitis retinoide, eritema y deterioro de barrera.',
+    alternativeSolution: 'Elige un único retinoide por rutina o alterna según tolerancia y pauta dermatológica.',
+  },
+  {
+    ingredients: ['retinal', 'adapaleno'],
+    conflictType: 'severe_irritation',
+    severity: 'severa',
+    reason: 'Incompatibilidad por duplicación de retinoides: combinar retinaldehído y adapaleno en la misma aplicación sobreestimula el recambio epidérmico y aumenta el riesgo de irritación severa.',
+    alternativeSolution: 'Utiliza solo un retinoide en tu rutina nocturna para preservar la barrera cutánea.',
+  },
+  {
+    ingredients: ['retinol', 'retinal'],
+    conflictType: 'severe_irritation',
+    severity: 'severa',
+    reason: 'Incompatibilidad por duplicación de retinoides: ambos pertenecen a la misma familia precursora de ácido retinoico; superponerlos en el mismo paso multiplica la irritación sin mejorar la eficacia.',
+    alternativeSolution: 'Selecciona únicamente uno de los dos retinoides según tu tolerancia cutánea.',
+  },
+  {
     ingredients: ['retinol', 'acido_glicolico'],
     conflictType: 'over_exfoliation',
     severity: 'moderada',
-    reason: 'No es una incompatibilidad química absoluta (existen fórmulas combinadas estabilizadas), pero superponer dos productos renovadores sin conocer su vehículo ni la tolerancia cutánea eleva el riesgo de irritación acumulativa y sobreexfoliación.',
-    alternativeSolution: 'Alterna noches (una noche ácido glicólico y otra retinol), salvo que utilices una fórmula combinada pautada y bien tolerada.',
+    reason: 'Advertencia de irritación acumulativa (no es incompatibilidad química universal): existen fórmulas combinadas estabilizadas, pero superponer dos productos renovadores sin conocer su vehículo ni tolerancia puede causar descamación e irritación.',
+    alternativeSolution: 'Alterna noches (una noche ácido glicólico y otra retinol), salvo que emplees una fórmula combinada tolerada.',
   },
   {
     ingredients: ['retinal', 'acido_glicolico'],
     conflictType: 'over_exfoliation',
     severity: 'moderada',
-    reason: 'Riesgo de irritación acumulativa y sobreexfoliación: combinar dos productos renovadores en una sola aplicación nocturna suele provocar descamación e irritación en pieles no aclimatadas, dependiendo de la concentración y el vehículo.',
-    alternativeSolution: 'Separa su aplicación en noches distintas para respetar la integridad del estrato córneo.',
+    reason: 'Advertencia de irritación acumulativa y sobreexfoliación: combinar retinaldehído y ácido glicólico en una sola aplicación nocturna puede irritar pieles no aclimatadas según concentración y vehículo.',
+    alternativeSolution: 'Separa su aplicación en noches distintas para respetar el estrato córneo.',
   },
   {
     ingredients: ['retinol', 'acido_salicilico'],
-    conflictType: 'severe_irritation',
+    conflictType: 'cumulative_irritation',
     severity: 'moderada',
-    reason: 'No existe incompatibilidad química destructiva entre ambos, pero aplicar dos productos secantes o renovadores en el mismo paso puede desencadenar irritación acumulativa y tirantez en pieles sensibles.',
-    alternativeSolution: 'Aplica el ácido salicílico en días alternos o en otro momento de la rutina si tu piel muestra sensibilidad.',
-  },
-  {
-    ingredients: ['vitamina_c', 'peroxido_benzoilo'],
-    conflictType: 'chemical_oxidation',
-    severity: 'moderada',
-    reason: 'Potencial de oxidación al mezclarlos directamente en la misma aplicación: el ácido L-ascórbico puro (reductor) y el peróxido de benzoilo (oxidante) pueden reaccionar entre sí según el vehículo, reduciendo la actividad antioxidante; esta advertencia no aplica si se usan en rutinas separadas.',
-    alternativeSolution: 'Usa la vitamina C por la mañana bajo protector solar y el peróxido de benzoilo en la rutina de noche (aplicaciones separadas).',
+    reason: 'Advertencia de irritación acumulativa (sin destrucción química entre moléculas): aplicar dos activos secantes o renovadores en el mismo paso puede provocar tirantez y enrojecimiento en pieles sensibles.',
+    alternativeSolution: 'Usa el ácido salicílico en noches alternas o en otro horario si notas sensibilidad.',
   },
   {
     ingredients: ['vitamina_c', 'acido_glicolico'],
-    conflictType: 'severe_irritation',
+    conflictType: 'cumulative_irritation',
     severity: 'moderada',
-    reason: 'Ambos actúan en pH ácido (de modo que no son químicamente incompatibles y coexisten en algunos sérums comerciales), pero superponer dos productos ácidos concentrados en pieles sensibles puede causar escozor e irritación acumulativa.',
-    alternativeSolution: 'Si notas escozor al superponer dos frascos, usa la vitamina C por la mañana y el ácido glicólico en noches alternas.',
+    reason: 'Advertencia de tolerancia por pH ácido (químicamente compatibles en fórmulas estabilizadas): superponer dos productos ácidos concentrados en la misma aplicación puede causar escozor transitorio en pieles reactivas.',
+    alternativeSolution: 'Si notas escozor al superponer ambos frascos, reserva la vitamina C para la mañana y el ácido glicólico para noches alternas.',
   },
 ];
 
 export function evaluateRoutineCompatibility(selectedIds: string[], timing: 'AM' | 'PM'): {
   conflicts: IncompatibilityRule[];
+  moderateCautions: IncompatibilityRule[];
   warnings: string[];
   scoreAdjustment: number;
 } {
   const conflicts: IncompatibilityRule[] = [];
+  const moderateCautions: IncompatibilityRule[] = [];
   const warnings: string[] = [];
   let scoreAdjustment = 0;
 
-  // Check pairwise conflicts where direct same-step mixing/over-exfoliation is risky
+  // Distinguish severe incompatibilities from moderate cautions
   for (const rule of INCOMPATIBILITY_RULES) {
     const [a, b] = rule.ingredients;
     if (selectedIds.includes(a) && selectedIds.includes(b)) {
-      conflicts.push(rule);
-      scoreAdjustment -= rule.severity === 'severa' ? 45 : 20;
+      if (rule.severity === 'severa') {
+        conflicts.push(rule);
+        scoreAdjustment -= 45;
+      } else {
+        moderateCautions.push(rule);
+        scoreAdjustment -= 20;
+      }
     }
   }
 
-  // Formulation-dependent retinoid + benzoyl peroxide guidance (no unknown encapsulation assumed)
+  // Formulation-dependent retinoid + benzoyl peroxide guidance (no universal destruction claimed)
   const hasBpo = selectedIds.includes('peroxido_benzoilo');
   if (hasBpo && selectedIds.includes('retinol')) {
     warnings.push(
-      'Precaución de formulación e irritación (Retinol + Peróxido de Benzoilo): la estabilidad oxidativa del retinol frente al peróxido de benzoilo depende de la formulación y el vehículo. Como no conocemos la estabilidad ni posible encapsulación de cada producto comercial, evita declararlo como mezcla segura directa y sepáralos en momentos distintos (AM/PM o noches alternas).'
+      'Precaución dependiente del vehículo e irritación (Retinol + Peróxido de Benzoilo): no existe destrucción química universal en todos los vehículos, pero la estabilidad oxidativa del retinol depende de la formulación (encapsulación o estabilizantes). Al no conocer la fórmula comercial exacta, conviene espaciarlos (AM/PM o noches alternas).'
     );
     scoreAdjustment -= 10;
   }
   if (hasBpo && selectedIds.includes('retinal')) {
     warnings.push(
-      'Precaución de formulación e irritación (Retinal + Peróxido de Benzoilo): la posible degradación oxidativa del retinaldehído al contacto con peróxido de benzoilo depende del vehículo y tecnología de cada producto. Al desconocer la formulación exacta, conviene espaciarlos y vigilar la irritación acumulativa.'
+      'Precaución dependiente del vehículo e irritación (Retinal + Peróxido de Benzoilo): la estabilidad del retinaldehído frente al peróxido de benzoilo varía según vehículo y tecnología de formulación; no es una inactivación universal, pero al desconocer la formulación exacta es prudente separarlos y vigilar la irritación acumulativa.'
     );
     scoreAdjustment -= 10;
   }
   if (hasBpo && selectedIds.includes('adapaleno')) {
     warnings.push(
-      'Compatibilidad química confirmada (Adapaleno + Peróxido de Benzoilo): el adapaleno es químicamente estable junto al peróxido de benzoilo y existen medicamentos combinados aprobados. La precaución al emplearlos juntos se centra en controlar la irritación acumulativa inicial y proteger la barrera.'
+      'Compatibilidad química confirmada (Adapaleno + Peróxido de Benzoilo): combinación químicamente compatible y estable (existen fórmulas combinadas aprobadas). La precaución radica en vigilar una posible irritación acumulativa inicial y proteger la barrera.'
     );
   }
 
@@ -611,7 +645,7 @@ export function evaluateRoutineCompatibility(selectedIds: string[], timing: 'AM'
     scoreAdjustment -= 15;
   }
 
-  return { conflicts, warnings, scoreAdjustment };
+  return { conflicts, moderateCautions, warnings, scoreAdjustment };
 }
 
 // ----------------- HISTORICAL ERAS -----------------
@@ -714,15 +748,20 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
       },
       {
         id: 'egipto_alabastro',
-        name: 'Exfoliante de polvo de alabastro y natrón',
-        materialsUsed: ['Polvo molido de alabastro (yeso)', 'Sales alcalinas de natrón', 'Miel o aceite como base'],
-        historicalPreparation: 'Triturado de mineral de alabastro en mortero de piedra mezclado con sal de natrón hasta formar pasta granulosa.',
-        attributedUse: 'Uso atribuido en la época: pulir la textura áspera y atenuar irregularidades superficiales antes de ceremonias.',
-        historicalContext: 'Mezclas minerales con natrón (carbonato y bicarbonato sódico natural) y polvos pétreos figuran en recetarios antiguos como limpiadores o exfoliantes vigorosos.',
+        name: 'Preparado corporal de calcita-alabastro, natrón, sal y miel (Ebers 715)',
+        materialsUsed: [
+          'Polvo de calcita-alabastro',
+          'Polvo de natrón',
+          'Sal egipcia inferior',
+          'Miel',
+        ],
+        historicalPreparation: 'Receta registrada en el Papiro Ebers (núm. 715): combinación de polvo de calcita-alabastro, polvo de natrón, sal egipcia inferior y miel hasta formar una pasta corporal.',
+        attributedUse: 'Contenido documentado y lectura educativa: el papiro indica su aplicación sobre el cuerpo para embellecer la piel, sin formular literalmente una indicación exfoliante; la valoración sobre su posible abrasividad corresponde a la interpretación educativa moderna.',
+        historicalContext: 'En el Antiguo Egipto el término alabastro designaba habitualmente piedra de calcita (carbonato cálcico), distinta del yeso. El texto médico recoge este preparado con fines embellecedores corporales; la química cosmética actual analiza de forma educativa cómo sus partículas minerales y sales alcalinas podían resultar abrasivas si se frotaban.',
         isHarmful: true,
         deltaState: { irritation: 35, barrierHealth: -25, hyperpigmentation: 10 },
-        dangerDetail: 'Las partículas minerales irregulares y la elevada alcalinidad del natrón podían provocar micro-abrasiones e irritación cutánea.',
-        explanation: 'Evidencia actual: la fricción mecánica con polvo mineral duro y sales fuertemente alcalinas altera el manto ácido, daña el estrato córneo y puede inducir hiperpigmentación post-inflamatoria.',
+        dangerDetail: 'Interpretación educativa: aplicada con fricción, la combinación de polvo mineral de calcita-alabastro, sal y natrón alcalino podía causar micro-abrasiones e irritación cutánea.',
+        explanation: 'Evidencia actual: aunque la receta antigua buscaba embellecer el cuerpo, la fricción mecánica con partículas minerales duras y sales fuertemente alcalinas altera el manto ácido, daña el estrato córneo y puede inducir hiperpigmentación post-inflamatoria.',
         liquidColor: '#EF4444',
       },
       {
@@ -757,7 +796,7 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
         explanation: 'La miel es higroscópica (ayuda a retener hidratación) y su enzima glucosa oxidasa libera cantidades muy suaves de peróxido de hidrógeno.',
       },
       {
-        question: '¿Qué daño cutáneo podía producir frotar la piel con polvo de alabastro y natrón?',
+        question: '¿Qué daño cutáneo podía producir frotar la piel con polvo de calcita-alabastro y natrón?',
         options: [
           'Una exfoliación uniforme y selectiva sin alterar la barrera',
           'Micro-abrasiones en el estrato córneo y alteración del manto ácido protector',
@@ -783,18 +822,18 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
   {
     id: 'roma',
     name: 'Roma Antigua',
-    period: 'Siglo I d. C.',
+    period: 'Imperio romano, siglos I–III d. C.',
     visualIdentity: 'Mármol travertino, columnas clásicas, mosaicos geométricos y vapor termal.',
     badgeId: 'erudito_termas',
     badgeName: 'Erudito de las Termas',
     badgeIcon: '🏛️',
-    description: 'En el Imperio Romano, las termas eran templos de higiene y descanso. Sin embargo, la obsesión patricia por la tez pálida introdujo pastas abrasivas.',
+    description: 'En el Imperio romano (siglos I–III d. C.), grandes complejos termales —como las posteriores Termas de Caracalla, inauguradas en 216 d. C.— eran centros de higiene y descanso. Sin embargo, la obsesión patricia por la tez pálida también impulsó pastas cosméticas abrasivas o tóxicas.',
     environmentChallenge: 'Humo de braseros urbanos, contrastes térmicos extremos en las termas y búsqueda obsesiva de blancura.',
     labTheme: 'egipto_roma',
     mission: {
       id: 'mission_roma',
       title: 'Higiene termal frente al blanqueo tóxico',
-      objective: 'Analiza los 4 rituales romanos para distinguir la higiene lipídica cotidiana (con aceite y estrígil suave) de las prácticas abrasivas o tóxicas con plomo.',
+      objective: 'Analiza los 4 rituales de los siglos I–III d. C. en el Imperio romano para distinguir la higiene lipídica cotidiana (con aceite y estrígil suave) de las prácticas abrasivas o tóxicas con plomo.',
       educationalNote: 'Simulación histórica educativa (sin valor diagnóstico): la cerussa romana contenía carbonato básico de plomo tóxico.',
       rewardTitle: 'Laurel de las Termas de Caracalla',
       bonusPoints: 60,
@@ -918,7 +957,7 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
         materialsUsed: ['Carbonato básico de plomo (albayalde)', 'Vinagre destilado', 'Clara de huevo o aceite'],
         historicalPreparation: 'Pasta espesa molida en piedra y aplicada en capas sobre rostro y escote para lograr una palidez uniforme.',
         attributedUse: 'Creencia y moda cortesana: exhibir un rostro muy blanco como símbolo de estatus y disimular secuelas cutáneas.',
-        historicalContext: 'Cosmético muy extendido en cortes europeas (asociado en retratos y crónicas a damas nobles e Isabel I); al retocarlo en capas frecuentes y evitar el agua caliente, la piel dañada quedaba expuesta de continuo al plomo.',
+        historicalContext: 'El uso de albayalde o cerusa con plomo está documentado en cortes europeas del siglo XVI para blanquear el rostro, agravándose cuando se retocaba en capas frecuentes sobre la piel irritada. No obstante, la atribución popular del uso personal de maquillaje con cerusa por Isabel I es debatida por los historiadores y no está demostrada por evidencia directa concluyente: retratos estilizados y leyendas posteriores no constituyen prueba definitiva.',
         isHarmful: true,
         deltaState: { irritation: 60, barrierHealth: -50, hyperpigmentation: 35 },
         dangerDetail: 'Irritaba y erosionaba la epidermis, provocando lesiones que a menudo se cubrían con más pasta de plomo.',

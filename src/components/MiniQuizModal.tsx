@@ -104,7 +104,7 @@ export const MiniQuizModal: React.FC<MiniQuizModalProps> = ({
       }
       maxWidthClass="max-w-xl"
       surfaceVariant="wood"
-      bodyClassName="px-6 sm:px-8 py-6"
+      bodyClassName="px-4 sm:px-8 py-4 sm:py-6"
       closeLabel="Cerrar cuestionario"
     >
       {!isFinished ? (

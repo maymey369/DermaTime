@@ -212,7 +212,7 @@ export function computeCampaignProgress(input: ComputeCampaignInput): CampaignPr
     }
   } else if (!routineChallengeCompleted) {
     nextPendingObjective =
-      'Alquimia Moderna: formula una rutina AM/PM compatible en el constructor o aprueba su Mini Quiz.';
+      'Alquimia Moderna: personaliza y aplica una rutina AM/PM compatible en el constructor o aprueba su Mini Quiz.';
   }
 
   return {

@@ -59,6 +59,7 @@ export interface ShelfAnchorRecord {
   visualGroup: THREE.Group;
   baseY: number;
   basePos: THREE.Vector3;
+  topOffsetY?: number;
   liquidMesh?: THREE.Mesh;
   liquidBaseScaleY?: number;
   glowRing: THREE.Mesh;
@@ -67,6 +68,20 @@ export interface ShelfAnchorRecord {
   payload: ShelfInteractivePayload;
   isSelected: boolean;
   selectAnim: number;
+}
+
+export interface ShelfLabelTarget {
+  slotId: string;
+  kind: ShelfInteractivePayload['kind'];
+  visualGroup: THREE.Group;
+  topOffsetY: number;
+  title: string;
+  subtitle: string;
+  accentHex: string;
+  badgeHex: string;
+  family?: ChemicalFamilyId;
+  isHarmful?: boolean;
+  payload: ShelfInteractivePayload;
 }
 
 export type ShelfDisplayMode = 'historia' | 'alquimia' | 'mitos';
@@ -88,6 +103,7 @@ export interface AlchemistShelvesRig {
     anchor?: ShelfAnchorRecord;
   }[];
   getAnchorBySlotId: (slotId: string) => ShelfAnchorRecord | undefined;
+  getLabelTargets: () => ShelfLabelTarget[];
   selectSlot: (slotId: string | null) => void;
   setActiveFamily: (family: ChemicalFamilyId) => void;
   setEra: (era: HistoricalEra, mode?: ShelfDisplayMode) => void;
@@ -185,82 +201,82 @@ function createPlaqueCanvasTexture(
   eraStyle: ShelfEraVisualStyle = 'renacimiento'
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
+  canvas.width = 1024;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
-    const grad = ctx.createLinearGradient(0, 0, 0, 128);
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
     if (eraStyle === 'actualidad') {
-      grad.addColorStop(0, '#f8fafc');
-      grad.addColorStop(1, '#e2e8f0');
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(1, '#f1f5f9');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 512, 128);
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(5, 5, 502, 118);
+      ctx.fillRect(0, 0, 1024, 256);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, 1008, 240);
       ctx.fillStyle = accentHex;
-      ctx.fillRect(14, 14, 14, 100);
-      ctx.font = 'bold 42px sans-serif';
+      ctx.fillRect(24, 24, 28, 208);
+      ctx.font = 'bold 76px sans-serif';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#0f172a';
-      ctx.fillText(icon, 40, subtitle ? 50 : 64);
-      ctx.font = subtitle ? 'bold 31px sans-serif' : 'bold 34px sans-serif';
+      ctx.fillText(icon, 72, subtitle ? 96 : 128);
+      ctx.font = subtitle ? 'bold 64px sans-serif' : 'bold 72px sans-serif';
       ctx.fillStyle = '#0f172a';
-      ctx.fillText(title, 102, subtitle ? 46 : 65);
+      ctx.fillText(title, 192, subtitle ? 84 : 128, 790);
       if (subtitle) {
-        ctx.font = '22px sans-serif';
-        ctx.fillStyle = '#334155';
-        ctx.fillText(subtitle, 102, 90);
+        ctx.font = '500 42px sans-serif';
+        ctx.fillStyle = '#1e293b';
+        ctx.fillText(subtitle, 192, 184, 790);
       }
     } else if (eraStyle === 'siglo20') {
-      grad.addColorStop(0, '#f4eedb');
-      grad.addColorStop(1, '#e5dcc3');
+      grad.addColorStop(0, '#fbf8ee');
+      grad.addColorStop(1, '#eee6d0');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 512, 128);
-      ctx.strokeStyle = '#1e4e5f';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(5, 5, 502, 118);
-      ctx.fillStyle = '#1e4e5f';
-      ctx.fillRect(14, 14, 14, 100);
-      ctx.font = 'bold 42px Georgia, serif';
+      ctx.fillRect(0, 0, 1024, 256);
+      ctx.strokeStyle = '#0e4a5e';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, 1008, 240);
+      ctx.fillStyle = '#0e4a5e';
+      ctx.fillRect(24, 24, 28, 208);
+      ctx.font = 'bold 76px Georgia, serif';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#163a47';
-      ctx.fillText(icon, 40, subtitle ? 50 : 64);
-      ctx.font = subtitle ? 'bold 32px Georgia, serif' : 'bold 35px Georgia, serif';
-      ctx.fillStyle = '#102a33';
-      ctx.fillText(title, 102, subtitle ? 46 : 65);
+      ctx.fillStyle = '#0b3540';
+      ctx.fillText(icon, 72, subtitle ? 96 : 128);
+      ctx.font = subtitle ? 'bold 64px Georgia, serif' : 'bold 72px Georgia, serif';
+      ctx.fillStyle = '#072228';
+      ctx.fillText(title, 192, subtitle ? 84 : 128, 790);
       if (subtitle) {
-        ctx.font = 'bold 21px monospace';
-        ctx.fillStyle = '#365863';
-        ctx.fillText(subtitle, 102, 90);
+        ctx.font = '700 42px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#1e4e5f';
+        ctx.fillText(subtitle, 192, 184, 790);
       }
     } else {
-      grad.addColorStop(0, eraStyle === 'roma' ? '#3d1c17' : '#2a1a10');
+      grad.addColorStop(0, eraStyle === 'roma' ? '#4a221c' : '#332014');
       grad.addColorStop(1, eraStyle === 'roma' ? '#26100d' : '#1a1009');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 512, 128);
+      ctx.fillRect(0, 0, 1024, 256);
 
-      ctx.strokeStyle = eraStyle === 'egipto' ? '#d4af37' : '#c49347';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(5, 5, 502, 118);
+      ctx.strokeStyle = eraStyle === 'egipto' ? '#f59e0b' : '#d4af37';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, 1008, 240);
 
       ctx.fillStyle = accentHex;
-      ctx.fillRect(14, 14, 14, 100);
+      ctx.fillRect(24, 24, 28, 208);
 
-      ctx.font = 'bold 46px Georgia, serif';
+      ctx.font = 'bold 82px Georgia, serif';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#fef3c7';
-      ctx.fillText(icon, 42, subtitle ? 52 : 64);
+      ctx.fillStyle = '#fffbeb';
+      ctx.fillText(icon, 76, subtitle ? 98 : 128);
 
-      ctx.font = subtitle ? 'bold 34px Georgia, serif' : 'bold 38px Georgia, serif';
-      ctx.fillStyle = '#fde68a';
-      ctx.fillText(title, 104, subtitle ? 48 : 65);
+      ctx.font = subtitle ? 'bold 66px Georgia, serif' : 'bold 76px Georgia, serif';
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillText(title, 196, subtitle ? 86 : 128, 785);
 
       if (subtitle) {
-        ctx.font = '24px sans-serif';
-        ctx.fillStyle = '#d6c1a3';
-        ctx.fillText(subtitle, 104, 92);
+        ctx.font = '500 44px sans-serif';
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText(subtitle, 196, 186, 785);
       }
     }
   }
@@ -272,74 +288,109 @@ function createPlaqueCanvasTexture(
   return tex;
 }
 
+function splitLabelLines(rawText: string, maxCharsPerLine: number = 14): string[] {
+  const clean = rawText.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxCharsPerLine) return [clean];
+  const words = clean.split(' ');
+  const lines: string[] = [];
+  let current = '';
+  for (const w of words) {
+    const candidate = current ? `${current} ${w}` : w;
+    if (candidate.length <= maxCharsPerLine || !current) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      current = w;
+      if (lines.length === 1) {
+        // Keep max 2 lines clean on small physical bottle surface
+        const rest = words.slice(words.indexOf(w)).join(' ');
+        if (rest.length > maxCharsPerLine + 2) {
+          lines.push(`${rest.slice(0, maxCharsPerLine + 1).trim()}…`);
+        } else {
+          lines.push(rest);
+        }
+        return lines;
+      }
+    }
+  }
+  if (current) lines.push(current);
+  return lines.slice(0, 2);
+}
+
 function createBottleLabelTexture(
-  labelCode: string,
+  labelTitle: string,
   familyColorHex: string,
   liquidColorHex: string,
   maxAnisotropy: number,
-  eraStyle: ShelfEraVisualStyle = 'renacimiento'
+  eraStyle: ShelfEraVisualStyle = 'renacimiento',
+  subCode?: string
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 160;
-  canvas.height = 76;
+  canvas.width = 512;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
-    if (eraStyle === 'actualidad') {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, 160, 76);
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(2, 2, 156, 72);
-      ctx.fillStyle = familyColorHex;
-      ctx.fillRect(6, 6, 10, 64);
-      ctx.fillStyle = liquidColorHex;
-      ctx.beginPath();
-      ctx.arc(140, 18, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.font = 'bold 24px sans-serif';
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#0f172a';
-      ctx.fillText(labelCode, 86, 40);
-    } else if (eraStyle === 'siglo20') {
-      ctx.fillStyle = '#f3ebd4';
-      ctx.fillRect(0, 0, 160, 76);
-      ctx.strokeStyle = '#1e4e5f';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(3, 3, 154, 70);
-      ctx.fillStyle = familyColorHex;
-      ctx.fillRect(7, 7, 10, 62);
-      ctx.fillStyle = liquidColorHex;
-      ctx.beginPath();
-      ctx.arc(140, 18, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.font = 'bold 24px monospace';
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#102a33';
-      ctx.fillText(labelCode, 86, 40);
+    const lines = splitLabelLines(labelTitle, 14);
+    const hasSub = Boolean(subCode);
+
+    const bgTop =
+      eraStyle === 'actualidad' ? '#ffffff' : eraStyle === 'siglo20' ? '#f6efe0' : '#f8efdc';
+    const bgBottom =
+      eraStyle === 'actualidad' ? '#f1f5f9' : eraStyle === 'siglo20' ? '#e9dfc4' : '#ede0c4';
+    const borderCol =
+      eraStyle === 'actualidad' ? '#64748b' : eraStyle === 'siglo20' ? '#1e4e5f' : '#7c532c';
+    const textCol =
+      eraStyle === 'actualidad' ? '#0f172a' : eraStyle === 'siglo20' ? '#102a33' : '#261409';
+    const subCol =
+      eraStyle === 'actualidad' ? '#334155' : eraStyle === 'siglo20' ? '#2c5360' : '#5e3c1e';
+    const fontStack =
+      eraStyle === 'actualidad'
+        ? '700 44px "Plus Jakarta Sans", sans-serif'
+        : eraStyle === 'siglo20'
+          ? '700 42px "JetBrains Mono", monospace'
+          : '700 44px Georgia, serif';
+
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, bgTop);
+    grad.addColorStop(1, bgBottom);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(6, 6, 500, 244);
+
+    // Family accent bar on left
+    ctx.fillStyle = familyColorHex;
+    ctx.fillRect(16, 16, 26, 224);
+
+    // Liquid indicator drop dot top-right
+    ctx.fillStyle = liquidColorHex;
+    ctx.beginPath();
+    ctx.arc(466, 44, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.32)';
+    ctx.stroke();
+
+    ctx.fillStyle = textCol;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    ctx.font = lines.length === 1 && labelTitle.length > 10 ? fontStack.replace('44px', '38px').replace('42px', '36px') : fontStack;
+
+    const centerX = 266;
+    if (lines.length === 1) {
+      ctx.fillText(lines[0], centerX, hasSub ? 108 : 128, 392);
     } else {
-      ctx.fillStyle = '#f5ead3';
-      ctx.fillRect(0, 0, 160, 76);
+      ctx.fillText(lines[0], centerX, hasSub ? 82 : 98, 392);
+      ctx.fillText(lines[1], centerX, hasSub ? 136 : 158, 392);
+    }
 
-      ctx.strokeStyle = '#7c532c';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(3, 3, 154, 70);
-
-      ctx.fillStyle = familyColorHex;
-      ctx.fillRect(7, 7, 12, 62);
-
-      ctx.fillStyle = liquidColorHex;
-      ctx.beginPath();
-      ctx.arc(140, 18, 6, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.font = 'bold 26px Georgia, serif';
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#2d1a0d';
-      ctx.fillText(labelCode, 86, 40);
+    if (subCode) {
+      ctx.font = '700 26px "JetBrains Mono", monospace';
+      ctx.fillStyle = subCol;
+      ctx.fillText(subCode, centerX, 206, 380);
     }
   }
 
@@ -1390,23 +1441,23 @@ export function buildAlchemistShelvesRig(options: BuildShelvesOptions): Alchemis
       initStyle
     );
     const plaqueGroup = new THREE.Group();
-    plaqueGroup.position.set(wallX + shelfDepthX + 0.01, shelfYLevels.central - 0.022, bayCenterZ);
+    plaqueGroup.position.set(wallX + shelfDepthX + 0.008, shelfYLevels.central - 0.024, bayCenterZ);
     plaqueGroup.rotation.z = 0.18;
 
     const plaqueBacking = new THREE.Mesh(
-      new THREE.BoxGeometry(0.01, 0.048, bayWidthZ - 0.055),
+      new THREE.BoxGeometry(0.008, 0.052, bayWidthZ - 0.055),
       darkWoodMat
     );
     const plaqueFace = new THREE.Mesh(
-      new THREE.PlaneGeometry(bayWidthZ - 0.062, 0.044),
+      new THREE.PlaneGeometry(bayWidthZ - 0.062, 0.046),
       new THREE.MeshStandardMaterial({
         map: plaqueTex,
-        roughness: 0.42,
+        roughness: 0.38,
         metalness: 0.08,
       })
     );
     plaqueFace.rotation.y = Math.PI / 2;
-    plaqueFace.position.x = 0.006;
+    plaqueFace.position.x = 0.005;
     plaqueGroup.add(plaqueBacking, plaqueFace);
     centralShelfGroup.add(plaqueGroup);
     modernPlaqueSlots.push({ famId, backing: plaqueBacking, face: plaqueFace, tex: plaqueTex });
@@ -1461,12 +1512,14 @@ export function buildAlchemistShelvesRig(options: BuildShelvesOptions): Alchemis
       }
 
       const slotId = `ing_${ing.id}`;
+      const cleanBottleTitle = ing.name.split('(')[0].trim();
       const labelTex = createBottleLabelTexture(
-        cfg.labelCode ?? ing.name.slice(0, 6).toUpperCase(),
+        cleanBottleTitle,
         famMeta.colorHex,
         ing.liquidColor,
         maxAnisotropy,
-        initStyle
+        initStyle,
+        `${SHORT_FAMILY_LABEL[ing.family]} · ${ing.timing === 'AM_PM' ? 'AM/PM' : ing.timing}`
       );
       disposableTextures.push(labelTex);
 
@@ -1495,6 +1548,7 @@ export function buildAlchemistShelvesRig(options: BuildShelvesOptions): Alchemis
         payload,
         builtVessel
       );
+      record.topOffsetY = cfg.height + 0.032;
       modernAnchors.push(record);
       modernEntries.push({ mesh: record.rootGroup, payload, anchor: record });
 
@@ -1846,17 +1900,17 @@ export function buildAlchemistShelvesRig(options: BuildShelvesOptions): Alchemis
         );
         disposableTextures.push(plaqueTex);
         const pGroup = new THREE.Group();
-        pGroup.position.set(wallX + shelfDepthX + 0.01, shelfYLevels.central - 0.022, slotZ);
+        pGroup.position.set(wallX + shelfDepthX + 0.008, shelfYLevels.central - 0.024, slotZ);
         pGroup.rotation.z = 0.18;
         const plaqueBackingMat =
           era.id === 'actualidad' ? modernSteelMat : era.id === 'siglo20' ? retroSteelMat : darkWoodMat;
-        const pBack = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.048, 0.36), plaqueBackingMat);
+        const pBack = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.052, 0.36), plaqueBackingMat);
         const pFace = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.34, 0.044),
-          new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.44, metalness: 0.06 })
+          new THREE.PlaneGeometry(0.34, 0.046),
+          new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.38, metalness: 0.06 })
         );
         pFace.rotation.y = Math.PI / 2;
-        pFace.position.x = 0.006;
+        pFace.position.x = 0.005;
         pGroup.add(pBack, pFace);
         historicalCentralGroup.add(pGroup);
 
@@ -1903,12 +1957,14 @@ export function buildAlchemistShelvesRig(options: BuildShelvesOptions): Alchemis
           vCfg = cfgs[idx];
         }
 
+        const cleanHistTitle = tr.name.split('(')[0].trim();
         const labelTex = createBottleLabelTexture(
-          tr.name.slice(0, 7).toUpperCase(),
+          cleanHistTitle,
           tr.isHarmful ? '#EF4444' : '#10B981',
           tr.liquidColor,
           maxAnisotropy,
-          eraVisualStyle
+          eraVisualStyle,
+          tr.isHarmful ? 'Riesgo histórico' : era.name
         );
         disposableTextures.push(labelTex);
 
@@ -1928,6 +1984,7 @@ export function buildAlchemistShelvesRig(options: BuildShelvesOptions): Alchemis
           },
           built
         );
+        rec.topOffsetY = vCfg.height + 0.032;
 
         if (vCfg.glbKey) {
           const gKey = vCfg.glbKey;
@@ -2670,6 +2727,56 @@ export function buildAlchemistShelvesRig(options: BuildShelvesOptions): Alchemis
     }
   };
 
+  const getLabelTargets = (): ShelfLabelTarget[] => {
+    const out: ShelfLabelTarget[] = [];
+    if (currentMode === 'historia') {
+      for (let i = 0; i < anchors.length; i++) {
+        const a = anchors[i];
+        if (
+          a.payload.kind === 'historical_extract' &&
+          a.slotId.startsWith('hist_central_') &&
+          a.payload.treatment
+        ) {
+          const tr = a.payload.treatment;
+          out.push({
+            slotId: a.slotId,
+            kind: a.payload.kind,
+            visualGroup: a.visualGroup,
+            topOffsetY: a.topOffsetY ?? 0.21,
+            title: tr.name,
+            subtitle: tr.isHarmful ? 'Riesgo histórico' : a.payload.eraName || 'Práctica histórica',
+            accentHex: tr.isHarmful ? '#D98583' : '#6BBF9B',
+            badgeHex: tr.liquidColor,
+            isHarmful: tr.isHarmful,
+            payload: a.payload,
+          });
+        }
+      }
+      return out;
+    }
+
+    for (let i = 0; i < modernAnchors.length; i++) {
+      const a = modernAnchors[i];
+      if (a.payload.kind === 'ingredient' && a.payload.ingredient) {
+        const ing = a.payload.ingredient;
+        const famMeta = CHEMICAL_FAMILIES[ing.family];
+        out.push({
+          slotId: a.slotId,
+          kind: a.payload.kind,
+          visualGroup: a.visualGroup,
+          topOffsetY: a.topOffsetY ?? 0.22,
+          title: ing.name,
+          subtitle: `${famMeta.name} · ${ing.timing === 'AM_PM' ? 'AM/PM' : ing.timing}`,
+          accentHex: famMeta.colorHex,
+          badgeHex: ing.liquidColor,
+          family: ing.family,
+          payload: a.payload,
+        });
+      }
+    }
+    return out;
+  };
+
   const getActiveModelReports = (): ShelfModelReport[] => {
     const out: ShelfModelReport[] = Array.from(eraModelReports.values());
     if (currentMode !== 'historia') {
@@ -2694,6 +2801,7 @@ export function buildAlchemistShelvesRig(options: BuildShelvesOptions): Alchemis
     rootGroup,
     interactiveEntries,
     getAnchorBySlotId,
+    getLabelTargets,
     selectSlot,
     setActiveFamily,
     setEra: (era: HistoricalEra, mode?: ShelfDisplayMode) => buildUpperAndLowerForEra(era, mode),

@@ -142,7 +142,7 @@ export const SkinEvolutionModal: React.FC<SkinEvolutionModalProps> = ({
       headerIcon={<Activity className="w-5 h-5" />}
       maxWidthClass="max-w-3xl"
       surfaceVariant="wood"
-      bodyClassName="px-6 sm:px-8 py-6 space-y-6"
+      bodyClassName="px-4 sm:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6"
       closeLabel="Cerrar evolución cutánea"
       footer={
         <button

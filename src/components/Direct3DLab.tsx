@@ -14,6 +14,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {
   SkinState,
   RoutineIngredient,
+  DETAILED_INGREDIENTS,
   HistoricalEra,
   HistoricalTreatment,
   MODERN_MYTHS,
@@ -35,6 +36,7 @@ import {
   AlchemistShelvesRig,
   buildAlchemistShelvesRig,
   ShelfInteractivePayload,
+  ShelfLabelTarget,
   ShelfModelOutcome,
 } from './AlchemistShelves3D';
 import {
@@ -55,6 +57,7 @@ import { Atom, ShieldCheck, AlertTriangle } from 'lucide-react';
 const _destCamPos = new THREE.Vector3();
 const _prevClearColor = new THREE.Color();
 const _labelProjPos = new THREE.Vector3();
+const _labelWorldPos = new THREE.Vector3();
 const _spiritProjPos = new THREE.Vector3();
 const _bottleLookPos = new THREE.Vector3();
 const _bloomLayerMask = (() => {
@@ -62,6 +65,49 @@ const _bloomLayerMask = (() => {
   layers.set(BLOOM_LAYER);
   return layers;
 })();
+
+function computeResponsiveCameraFraming(
+  perspective: CameraPerspective,
+  width: number,
+  height: number
+): { fov: number; pos: [number, number, number]; look: [number, number, number] } {
+  const aspect = Math.max(0.38, width / Math.max(1, height));
+  let fov = 45;
+  if (aspect < 1.2) {
+    const refAspect = 1.12;
+    const baseHalfTan = Math.tan(THREE.MathUtils.degToRad(45) * 0.5);
+    const adaptiveHalfRad = Math.atan(baseHalfTan * (refAspect / aspect));
+    fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(adaptiveHalfRad) * 2, 45, 65);
+  }
+  const portraitFactor = THREE.MathUtils.clamp((0.92 - aspect) / 0.48, 0, 1);
+
+  if (perspective === 'ingredientes') {
+    return {
+      fov: fov - 4,
+      pos: [-0.62 + 0.32 * portraitFactor, 1.38, 0.52],
+      look: [-3.18, 1.3, -0.2],
+    };
+  }
+  if (perspective === 'experimentacion') {
+    return {
+      fov,
+      pos: [-0.5, 1.42 + 0.08 * portraitFactor, 1.55 + 0.35 * portraitFactor],
+      look: [-0.55, 1.08, 0.02],
+    };
+  }
+  if (perspective === 'analisis') {
+    return {
+      fov,
+      pos: [0.48, 1.38 + 0.04 * portraitFactor, 1.18 + 0.28 * portraitFactor],
+      look: [0.48, 1.32, -0.02],
+    };
+  }
+  return {
+    fov,
+    pos: [0, 1.85 + 0.14 * portraitFactor, 3.65 + 0.55 * portraitFactor],
+    look: [0, 1.05 - 0.04 * portraitFactor, -0.15],
+  };
+}
 
 export type GameMode = 'historia' | 'alquimia' | 'mitos';
 export type CameraPerspective = 'panoramica' | 'ingredientes' | 'experimentacion' | 'analisis';
@@ -149,6 +195,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const floatingLabelRef = useRef<HTMLDivElement | null>(null);
+  const hoveredSlotIdRef = useRef<string | null>(null);
 
   // Latest props stored in refs so Three.js scene is NEVER rebuilt on state changes
   const callbacksRef = useRef({
@@ -255,6 +302,8 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
   const selectedShelfItemRef = useRef<ShelfInteractivePayload | null>(null);
   selectedShelfItemRef.current = selectedShelfItem;
   const [briefHistoricalCard, setBriefHistoricalCard] = useState<ShelfInteractivePayload | null>(null);
+  const briefHistoricalCardRef = useRef<ShelfInteractivePayload | null>(null);
+  briefHistoricalCardRef.current = briefHistoricalCard;
   const prevSyncedIngredientIdRef = useRef<string | null>(selectedIngredientId);
   const prevSyncedTreatmentIdRef = useRef<string | null>(selectedTreatmentId);
   const lastDirectShelfTapIdRef = useRef<string | null>(null);
@@ -385,24 +434,26 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
     liquidTargetColorRef.current.set(liquidColor);
   }, [liquidColor]);
 
-  // Adjust camera based on active perspective (4 real camera views)
+  // Adjust camera based on active perspective & current viewport aspect ratio
+  const applyPerspectiveFraming = useCallback((perspective: CameraPerspective) => {
+    const container = mountRef.current;
+    const w = container?.clientWidth || window.innerWidth;
+    const h = container?.clientHeight || window.innerHeight;
+    const framing = computeResponsiveCameraFraming(perspective, w, h);
+    targetCamPosRef.current.set(...framing.pos);
+    targetLookAtRef.current.set(...framing.look);
+    if (cameraRef.current) {
+      cameraRef.current.fov = framing.fov;
+      cameraRef.current.aspect = w / Math.max(1, h);
+      cameraRef.current.updateProjectionMatrix();
+    }
+  }, []);
+
   useEffect(() => {
     orbitOffsetRef.current = { x: 0, y: 0, z: 0 };
-    if (activePerspective === 'panoramica') {
-      targetCamPosRef.current.set(0, 1.85, 3.65);
-      targetLookAtRef.current.set(0, 1.05, -0.15);
-    } else if (activePerspective === 'ingredientes') {
-      targetCamPosRef.current.set(-0.36, 1.42, 0.34);
-      targetLookAtRef.current.set(-3.02, 1.3, -0.2);
-    } else if (activePerspective === 'experimentacion') {
-      targetCamPosRef.current.set(-0.5, 1.42, 1.55);
-      targetLookAtRef.current.set(-0.55, 1.08, 0.02);
-    } else if (activePerspective === 'analisis') {
-      targetCamPosRef.current.set(0.48, 1.38, 1.18);
-      targetLookAtRef.current.set(0.48, 1.32, -0.02);
-    }
+    applyPerspectiveFraming(activePerspective);
     skinSpiritRigRef.current?.setAnalysisMode(activePerspective === 'analisis');
-  }, [activePerspective]);
+  }, [activePerspective, applyPerspectiveFraming]);
 
   // Apply Authentic Historical Era Environment: Architecture, Furniture, Workbench, Mixing Vessel, Tabletop Props & Lighting
   const applyEraEnvironment = useCallback(
@@ -2506,7 +2557,13 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
     const scene = new THREE.Scene();
     sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 60);
+    const initFraming = computeResponsiveCameraFraming(activePerspectiveRef.current, width, height);
+    targetCamPosRef.current.set(...initFraming.pos);
+    targetLookAtRef.current.set(...initFraming.look);
+    currentCamPosRef.current.set(...initFraming.pos);
+    currentLookAtRef.current.set(...initFraming.look);
+
+    const camera = new THREE.PerspectiveCamera(initFraming.fov, width / Math.max(1, height), 0.1, 60);
     camera.position.copy(currentCamPosRef.current);
     cameraRef.current = camera;
 
@@ -3284,9 +3341,46 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
         rendererRef.current.render(sceneRef.current, cameraRef.current);
       }
 
-      // Project selected shelf bottle position and clamp within HUD safe-zone (clears top status + perspective bar, bottom hotbar & right dock)
+      // Project selected shelf bottle position and clamp within HUD safe-zone
       const selPayload = selectedShelfItemRef.current;
       const labelEl = floatingLabelRef.current;
+      const cw = container.clientWidth || window.innerWidth;
+      const ch = container.clientHeight || window.innerHeight;
+      const isNarrow = cw < 640;
+      const safeLeft = 10;
+      const safeRightBase = Math.max(180, cw - (isNarrow ? 64 : 76));
+      const safeTop = isNarrow ? 116 : 104;
+      const bottomReserved =
+        activePerspectiveRef.current === 'ingredientes'
+          ? isNarrow
+            ? 132
+            : 114
+          : isNarrow
+            ? 186
+            : 166;
+      const safeBottom = Math.max(safeTop + 80, ch - bottomReserved);
+
+      let spiritExclusionBox: { x: number; y: number; w: number; h: number } | null = null;
+      if (cam && skinSpiritRigRef.current) {
+        skinSpiritRigRef.current.rootGroup.getWorldPosition(_spiritProjPos);
+        _spiritProjPos.project(cam);
+        if (_spiritProjPos.z < 1 && _spiritProjPos.z > -1) {
+          const spiritSx = (_spiritProjPos.x * 0.5 + 0.5) * cw;
+          const spiritSy = (-_spiritProjPos.y * 0.5 + 0.5) * ch;
+          if (spiritSx > 60 && spiritSx < cw - 20 && spiritSy > 40 && spiritSy < ch - 40) {
+            const halfW = isNarrow ? 68 : 90;
+            const halfH = isNarrow ? 88 : 112;
+            spiritExclusionBox = {
+              x: spiritSx - halfW,
+              y: spiritSy - halfH,
+              w: halfW * 2,
+              h: halfH * 2,
+            };
+          }
+        }
+      }
+
+      let selectedCardBox: { x: number; y: number; w: number; h: number } | null = null;
       if (selPayload && labelEl && cam && shelvesRigRef.current) {
         const anchor = shelvesRigRef.current.getAnchorBySlotId(selPayload.slotId);
         if (anchor) {
@@ -3294,47 +3388,31 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
           _labelProjPos.y += 0.16;
           _labelProjPos.project(cam);
           if (_labelProjPos.z < 1) {
-            const cw = container.clientWidth || window.innerWidth;
-            const ch = container.clientHeight || window.innerHeight;
-            const cardW = labelEl.offsetWidth || 264;
+            const cardW = labelEl.offsetWidth || Math.min(264, cw - 84);
             const cardH = labelEl.offsetHeight || 178;
             const projX = (_labelProjPos.x * 0.5 + 0.5) * cw;
             const projY = (-_labelProjPos.y * 0.5 + 0.5) * ch;
 
-            const safeLeft = 14;
-            const safeRight = Math.max(safeLeft + cardW, cw - 74);
-            const safeTop = 108;
-            const bottomReserved = activePerspectiveRef.current === 'ingredientes' ? 104 : 150;
-            const safeBottom = Math.max(safeTop + cardH, ch - bottomReserved);
-
-            let leftPx = THREE.MathUtils.clamp(projX - cardW * 0.5, safeLeft, safeRight - cardW);
+            const safeRightCard = Math.max(safeLeft + cardW, cw - (isNarrow ? 66 : 74));
+            let leftPx = THREE.MathUtils.clamp(projX - cardW * 0.5, safeLeft, safeRightCard - cardW);
             let topPx = projY - cardH - 18;
             if (topPx < safeTop) {
               topPx = projY + 28;
             }
-            topPx = THREE.MathUtils.clamp(topPx, safeTop, safeBottom - cardH);
+            topPx = THREE.MathUtils.clamp(topPx, safeTop, Math.max(safeTop, safeBottom - cardH));
 
-            // Prevent card from overlapping the Skin Spirit when visible in frame
-            if (skinSpiritRigRef.current) {
-              skinSpiritRigRef.current.rootGroup.getWorldPosition(_spiritProjPos);
-              _spiritProjPos.project(cam);
-              if (_spiritProjPos.z < 1) {
-                const spiritSx = (_spiritProjPos.x * 0.5 + 0.5) * cw;
-                const spiritSy = (-_spiritProjPos.y * 0.5 + 0.5) * ch;
-                if (
-                  spiritSx > 120 &&
-                  spiritSx < cw - 40 &&
-                  topPx + cardH > spiritSy - 115 &&
-                  topPx < spiritSy + 115 &&
-                  leftPx + cardW > spiritSx - 95
-                ) {
-                  leftPx = Math.max(safeLeft, spiritSx - 95 - cardW);
-                }
-              }
+            if (
+              spiritExclusionBox &&
+              topPx + cardH > spiritExclusionBox.y &&
+              topPx < spiritExclusionBox.y + spiritExclusionBox.h &&
+              leftPx + cardW > spiritExclusionBox.x
+            ) {
+              leftPx = Math.max(safeLeft, spiritExclusionBox.x - cardW - 8);
             }
 
             labelEl.style.transform = `translate3d(${Math.round(leftPx)}px, ${Math.round(topPx)}px, 0)`;
             labelEl.style.opacity = '1';
+            selectedCardBox = { x: leftPx - 6, y: topPx - 6, w: cardW + 12, h: cardH + 12 };
           } else {
             labelEl.style.opacity = '0';
           }
@@ -3354,33 +3432,55 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
       if (!container || !rendererRef.current || !cameraRef.current) return;
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
+      if (w <= 0 || h <= 0) return;
       const mobileNow =
-        window.innerWidth < 768 ||
+        w < 768 ||
         (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
-      const pixelRatio = rendererRef.current.getPixelRatio();
+      const pixelRatio =
+        graphicsQuality === 'baja' || isSoftwareGl
+          ? 1
+          : mobileNow
+            ? Math.min(window.devicePixelRatio, 1.5)
+            : Math.min(window.devicePixelRatio, 2);
+
+      const framing = computeResponsiveCameraFraming(activePerspectiveRef.current, w, h);
+      targetCamPosRef.current.set(...framing.pos);
+      targetLookAtRef.current.set(...framing.look);
+      cameraRef.current.fov = framing.fov;
       cameraRef.current.aspect = w / h;
       cameraRef.current.updateProjectionMatrix();
+
+      rendererRef.current.setPixelRatio(pixelRatio);
       rendererRef.current.setSize(w, h);
       if (bloomComposer) {
-        bloomComposer.setSize(w, h);
         bloomComposer.setPixelRatio(pixelRatio);
+        bloomComposer.setSize(w, h);
       }
       if (finalComposer) {
-        finalComposer.setSize(w, h);
         finalComposer.setPixelRatio(pixelRatio);
+        finalComposer.setSize(w, h);
       }
       if (bloomPass) {
         const scale = mobileNow || graphicsQuality === 'media' ? 0.5 : 0.75;
         bloomPass.resolution.set(Math.max(1, Math.floor(w * scale)), Math.max(1, Math.floor(h * scale)));
       }
     };
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => handleResize()) : null;
+    if (resizeObserver) {
+      resizeObserver.observe(container);
+    }
     window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
 
     return () => {
       isDisposed = true;
       cancelAnimationFrame(animationFrameId);
       clearTimeout(timeoutId);
+      resizeObserver?.disconnect();
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
       skinSpiritRigRef.current?.dispose();
       skinSpiritRigRef.current = null;
       shelvesRigRef.current?.dispose();
@@ -3634,6 +3734,13 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
         lastHoverRaycastRef.current = now;
         const hit = findHitAtClientPos(e.clientX, e.clientY);
         mountRef.current.style.cursor = hit ? 'pointer' : 'grab';
+        if (hit?.shelfEntry && hit.shelfEntry.payload.kind !== 'family_plaque') {
+          hoveredSlotIdRef.current = hit.shelfEntry.payload.slotId;
+        } else if (hit?.labEntry?.type === 'myth' && hit.labEntry.data?.id) {
+          hoveredSlotIdRef.current = `myth_${hit.labEntry.data.id as string}`;
+        } else {
+          hoveredSlotIdRef.current = null;
+        }
       }
     }
   };
@@ -4148,8 +4255,8 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
         );
       })()}
 
-      {/* Scenario-accurate GLB diagnostic badge (bottom-right) */}
-      <div className="hidden sm:flex flex-col items-end gap-1 absolute bottom-2 right-2 z-20 pointer-events-auto">
+      {/* Scenario-accurate GLB diagnostic badge (desktop lg+ only so tablet/mobile bottom HUD stays clear) */}
+      <div className="hidden lg:flex flex-col items-end gap-1 absolute bottom-2 right-2 z-20 pointer-events-auto">
         {showDiagDetails && (
           <div className="w-72 rounded-xl dt-hud-glass border border-[#83D9D1]/40 p-3 text-[11px] text-[#E8EEF5] shadow-2xl space-y-1">
             <div className="flex items-center justify-between font-serif font-bold text-[#83D9D1] border-b border-[#83D9D1]/25 pb-1">

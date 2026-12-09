@@ -103,7 +103,7 @@ export const MaestroAlquimioDialog: React.FC<MaestroAlquimioDialogProps> = ({
         <AlquimioAvatar mood={mood} size="md" />
 
         <div className="flex-1 text-xs">
-          <div className="flex items-center justify-between mb-1">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1">
             <span className="font-serif font-black text-amber-950 text-sm flex items-center gap-1.5">
               <span>Maestro Alquimio</span>
               <span className="text-[10px] font-sans font-bold bg-amber-100 text-amber-800 px-2 py-0.2 rounded-full border border-amber-300">

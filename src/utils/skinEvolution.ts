@@ -279,11 +279,11 @@ const HISTORICAL_TREATMENT_PROFILES: Record<string, ExposureProfile> = {
     isHarmfulPractice: false,
   },
 
-  // Siglo XX (radiación, bronceado sin SPF, oclusivos purificados, primeros retinoides)
+  // Siglo XX (radiación ionizante, bronceado sin SPF, oclusivos purificados, primeros retinoides)
   s20_crema_radio: {
     category: 'experiment',
     eraId: 'siglo20',
-    uvDelta: 8, // Daño celular acumulativo análogo por radiación ionizante
+    // Radiación ionizante (sales de radio y torio): se modela con toxicidad persistente y estrés oxidativo, nunca como radiación UV
     oxidativeDelta: 24,
     toxicDelta: 30,
     irritationDelta: 20,

@@ -51,6 +51,18 @@ const VALID_CONCERNS = new Set<string>([
 ]);
 const VALID_INGREDIENT_IDS = new Set<string>(DETAILED_INGREDIENTS.map((i) => i.id));
 const MAX_ROUTINE_INGREDIENTS = 6;
+const STARTER_AM_INGREDIENT_IDS = ['acido_hialuronico', 'filtro_uv_amplio'];
+
+export function isCustomizedRoutineFormula(routineMeta?: {
+  timing: 'AM' | 'PM';
+  ingredientIds: string[];
+}): boolean {
+  if (!routineMeta || routineMeta.ingredientIds.length === 0) return false;
+  if (routineMeta.timing === 'PM') return true;
+  const uniqueIds = Array.from(new Set(routineMeta.ingredientIds));
+  if (uniqueIds.length !== STARTER_AM_INGREDIENT_IDS.length) return true;
+  return !STARTER_AM_INGREDIENT_IDS.every((id) => uniqueIds.includes(id));
+}
 
 export function createDefaultRoutineDraft(): RoutineBuilderDraft {
   return {
@@ -58,7 +70,7 @@ export function createDefaultRoutineDraft(): RoutineBuilderDraft {
     concern: 'Acné y poros',
     timing: 'AM',
     routinesByTiming: {
-      AM: ['acido_hialuronico', 'filtro_uv_amplio'],
+      AM: [...STARTER_AM_INGREDIENT_IDS],
       PM: [],
     },
   };
@@ -181,6 +193,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
   // Evaluate compatibility strictly for the active timing routine
   const compatibilityResult = evaluateRoutineCompatibility(selectedIngredientIds, timing);
   const hasConflicts = compatibilityResult.conflicts.length > 0;
+  const hasModerateCautions = compatibilityResult.moderateCautions.length > 0;
 
   // Non-sunscreen warnings (the missing AM sunscreen alert has its own dedicated banner below)
   const additionalWarnings = compatibilityResult.warnings.filter(
@@ -200,8 +213,12 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
 
   // Sync flask state with 3D scene
   useEffect(() => {
-    onUpdateFlaskState(currentLiquidColor, hasConflicts, selectedIngredients.length >= 2 && !hasConflicts);
-  }, [currentLiquidColor, hasConflicts, selectedIngredients.length, onUpdateFlaskState]);
+    onUpdateFlaskState(
+      currentLiquidColor,
+      hasConflicts,
+      selectedIngredients.length >= 2 && !hasConflicts && !hasModerateCautions
+    );
+  }, [currentLiquidColor, hasConflicts, hasModerateCautions, selectedIngredients.length, onUpdateFlaskState]);
 
   // Switch between AM and PM keeping each routine's selection independent
   const handleSwitchTiming = (nextTiming: 'AM' | 'PM') => {
@@ -215,6 +232,11 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
       setMentorMood('warning');
       setMentorSpeech(
         `⚠️ ¡Atención al matraz (${nextTiming})! ${check.conflicts[0].reason}\n\n💡 Alternativa de sabio: ${check.conflicts[0].alternativeSolution}`
+      );
+    } else if (check.moderateCautions.length > 0) {
+      setMentorMood('friendly');
+      setMentorSpeech(
+        `📋 Orientación (${nextTiming}): ${check.moderateCautions[0].reason}\n\n💡 Alternativa sugerida: ${check.moderateCautions[0].alternativeSolution}`
       );
     } else {
       setMentorMood('friendly');
@@ -242,12 +264,17 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
       [timing]: nextList,
     }));
 
-    // Check conflicts & warnings strictly within the active timing routine
+    // Check conflicts & moderate cautions strictly within the active timing routine
     const check = evaluateRoutineCompatibility(nextList, timing);
     if (check.conflicts.length > 0) {
       setMentorMood('warning');
       setMentorSpeech(
         `⚠️ ¡Atención al matraz (${timing})! ${check.conflicts[0].reason}\n\n💡 Alternativa de sabio: ${check.conflicts[0].alternativeSolution}`
+      );
+    } else if (check.moderateCautions.length > 0) {
+      setMentorMood('friendly');
+      setMentorSpeech(
+        `📋 Precaución moderada (${timing}): ${check.moderateCautions[0].reason}\n\n💡 Alternativa sugerida: ${check.moderateCautions[0].alternativeSolution}`
       );
     } else if (check.warnings.length > 0) {
       setMentorMood('friendly');
@@ -276,6 +303,11 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
       setMentorMood('warning');
       setMentorSpeech(
         `⚠️ ¡Atención al matraz (${timing})! ${check.conflicts[0].reason}\n\n💡 Alternativa de sabio: ${check.conflicts[0].alternativeSolution}`
+      );
+    } else if (check.moderateCautions.length > 0) {
+      setMentorMood('friendly');
+      setMentorSpeech(
+        `📋 Precaución moderada (${timing}): ${check.moderateCautions[0].reason}\n\n💡 Alternativa sugerida: ${check.moderateCautions[0].alternativeSolution}`
       );
     } else {
       setMentorMood('friendly');
@@ -330,9 +362,19 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
             ? `\n\n📋 Avisos adicionales (${timing}): ${compatibilityResult.warnings.join(' ')}`
             : '';
         setMentorSpeech(
-          `📜 SABIDURÍA DEL GRIMORIO — Rutina ${timing} (Catálogo Validado):\n⚠️ Conflicto detectado: ${c.reason}\n\n💡 Consejo seguro: ${c.alternativeSolution}${extraWarnings}`
+          `📜 SABIDURÍA DEL GRIMORIO — Rutina ${timing} (Catálogo Validado):\n⚠️ Incompatibilidad severa: ${c.reason}\n\n💡 Consejo seguro: ${c.alternativeSolution}${extraWarnings}`
         );
         setMentorMood('warning');
+      } else if (hasModerateCautions) {
+        const c = compatibilityResult.moderateCautions[0];
+        const extraWarnings =
+          compatibilityResult.warnings.length > 0
+            ? `\n\n📋 Avisos adicionales (${timing}): ${compatibilityResult.warnings.join(' ')}`
+            : '';
+        setMentorSpeech(
+          `📜 ORIENTACIÓN ALQUÍMICA — Rutina ${timing}:\n📋 Precaución moderada: ${c.reason}\n\n💡 Alternativa sugerida: ${c.alternativeSolution}${extraWarnings}`
+        );
+        setMentorMood('friendly');
       } else if (compatibilityResult.warnings.length > 0) {
         const guidanceTip =
           timing === 'AM'
@@ -380,7 +422,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
     if (hasConflicts) {
       deltaIrritation += 50;
       deltaBarrier -= 40;
-      // Use engine's scoreAdjustment directly on recognized clinical/mixing conflicts (always < 0, no base reward)
+      // Severe incompatibility penalty
       const scoreGain = Math.min(-10, compatibilityResult.scoreAdjustment);
       soundFx.playWarning();
       onApplyRoutine(
@@ -396,12 +438,23 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
         { timing, ingredientIds: selectedIngredientIds }
       );
     } else {
+      // Moderate cautions apply a proportional, reduced, and reversible effect instead of the severe +50/-40 penalty
+      if (hasModerateCautions) {
+        const moderateCount = compatibilityResult.moderateCautions.length;
+        deltaIrritation += Math.min(20, 10 * moderateCount);
+        deltaBarrier -= Math.min(14, 8 * moderateCount);
+      }
+
       // Apply UV pigment simulation effect in AM without SPF; score deduction comes strictly once from scoreAdjustment
       if (timing === 'AM' && !selectedIngredients.some((i) => i.family === 'filtros')) {
         deltaHyperpigmentation += 20;
       }
       const scoreGain = Math.max(0, baseReward + compatibilityResult.scoreAdjustment);
-      soundFx.playSuccess();
+      if (hasModerateCautions) {
+        soundFx.playClick();
+      } else {
+        soundFx.playSuccess();
+      }
       onApplyRoutine(
         {
           hydration: deltaHydration,
@@ -424,7 +477,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
     <div className={`flex flex-col h-full bg-[#FAF7F2] select-none ${className}`}>
       {/* 1. Header Banner with Profile Selector */}
       <div className="bg-[#1C130B] text-amber-100 p-3 shrink-0 border-b border-amber-600/60">
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-1.5 text-xs font-serif font-black text-amber-300">
             <Layers className="w-3.5 h-3.5 text-amber-400" />
             <span>MESA DE FORMULACIÓN ALQUÍMICA</span>
@@ -470,7 +523,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
         </div>
 
         {/* Skin Type & Concern Pills */}
-        <div className="grid grid-cols-2 gap-2 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
           <div>
             <label className="text-[10px] uppercase font-bold text-amber-300/80 block mb-0.5">
               Tipo de piel del personaje:
@@ -478,7 +531,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
             <select
               value={skinType}
               onChange={(e) => setSkinType(e.target.value as RoutineSkinType)}
-              className="w-full bg-[#2A1D13] text-amber-100 rounded-lg px-2 py-1 border border-amber-500/40 text-xs font-medium focus:outline-none"
+              className="w-full bg-[#2A1D13] text-amber-100 rounded-lg px-2 py-1.5 border border-amber-500/40 text-xs font-medium focus:outline-none"
             >
               <option value="Mixta">Mixta (Zona T grasa / Mejillas secas)</option>
               <option value="Grasa">Grasa (Exceso de sebo / Poros visibles)</option>
@@ -494,7 +547,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
             <select
               value={concern}
               onChange={(e) => setConcern(e.target.value)}
-              className="w-full bg-[#2A1D13] text-amber-100 rounded-lg px-2 py-1 border border-amber-500/40 text-xs font-medium focus:outline-none"
+              className="w-full bg-[#2A1D13] text-amber-100 rounded-lg px-2 py-1.5 border border-amber-500/40 text-xs font-medium focus:outline-none"
             >
               <option value="Acné y poros">Acné activo y comedones</option>
               <option value="Manchas e hiperpigmentación">Manchas e hiperpigmentación</option>
@@ -519,7 +572,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
       <div className="flex-1 overflow-y-auto px-2.5 pb-2.5 space-y-2.5">
         {/* The Active Matraz Slotting Area */}
         <div className="p-3 bg-white rounded-2xl border-2 border-amber-300/80 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-serif font-black text-amber-950 uppercase tracking-wide mb-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-serif font-black text-amber-950 uppercase tracking-wide mb-1.5">
             <span className="flex items-center gap-1.5">
               <FlaskConical className="w-4 h-4 text-[#0EA5E9]" />
               <span>Contenido del Matraz ({selectedIngredients.length}/6 activos)</span>
@@ -528,6 +581,11 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
               <span className="text-rose-600 flex items-center gap-1 text-[11px] font-bold">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 Incompatible
+              </span>
+            ) : hasModerateCautions ? (
+              <span className="text-amber-700 flex items-center gap-1 text-[11px] font-bold">
+                <AlertTriangle className="w-3.5 h-3.5" />
+                Precaución
               </span>
             ) : selectedIngredients.length >= 2 ? (
               <span className="text-emerald-700 flex items-center gap-1 text-[11px] font-bold">
@@ -566,17 +624,37 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
             )}
           </div>
 
-          {/* Incompatibility / Warning Alerts */}
+          {/* Incompatibility / Moderate Caution / Warning Alerts */}
           {hasConflicts && (
-            <div className="mt-2 p-2 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-950 space-y-1">
+            <div className="mt-2 p-2 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-950 space-y-1.5">
               <div className="font-bold text-rose-800 flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4 text-rose-600" />
-                Choque molecular detectado ({timing}):
+                Incompatibilidad severa detectada ({timing}):
               </div>
               {compatibilityResult.conflicts.map((conflict, idx) => (
-                <p key={`${conflict.ingredients.join('-')}-${idx}`} className="leading-snug">
-                  {conflict.reason}
-                </p>
+                <div key={`${conflict.ingredients.join('-')}-${idx}`} className="space-y-0.5">
+                  <p className="leading-snug">{conflict.reason}</p>
+                  <p className="text-[11px] text-rose-800 font-medium leading-snug">
+                    Alternativa segura: {conflict.alternativeSolution}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {hasModerateCautions && (
+            <div className="mt-2 p-2 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-950 space-y-1.5">
+              <div className="font-bold text-amber-900 flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-amber-600" />
+                Advertencia moderada · Orientación educativa ({timing}):
+              </div>
+              {compatibilityResult.moderateCautions.map((caution, idx) => (
+                <div key={`${caution.ingredients.join('-')}-${idx}`} className="space-y-0.5">
+                  <p className="leading-snug">{caution.reason}</p>
+                  <p className="text-[11px] text-amber-800 font-medium leading-snug">
+                    Alternativa sugerida: {caution.alternativeSolution}
+                  </p>
+                </div>
               ))}
             </div>
           )}
@@ -611,10 +689,10 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
       </div>
 
       {/* 4. Bottom Test Routine Action Bar */}
-      <div className="p-3 bg-white border-t border-amber-300/80 shrink-0 flex items-center justify-between gap-2 shadow-md">
+      <div className="p-2.5 sm:p-3 bg-white border-t border-amber-300/80 shrink-0 flex flex-wrap items-center justify-between gap-2 shadow-md">
         <button
           onClick={onStartRoutineQuiz}
-          className="py-2 px-3 text-xs font-serif font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-xl border border-amber-300 flex items-center gap-1.5 transition-all"
+          className="min-h-[40px] py-2 px-3 text-xs font-serif font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-xl border border-amber-300 flex items-center justify-center gap-1.5 transition-all flex-1 sm:flex-initial"
         >
           <Award className="w-4 h-4 text-amber-700" />
           <span>Mini Quiz</span>
@@ -623,7 +701,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
         <button
           onClick={handleApplyToSkin}
           disabled={selectedIngredients.length === 0}
-          className={`py-2 px-4 rounded-xl text-xs font-serif font-black text-white shadow-sm flex items-center gap-1.5 transition-all ${
+          className={`min-h-[40px] py-2 px-3 sm:px-4 rounded-xl text-xs font-serif font-black text-white shadow-sm flex items-center justify-center gap-1.5 transition-all flex-1 sm:flex-initial ${
             hasConflicts
               ? 'bg-rose-600 hover:bg-rose-700'
               : 'bg-[#10B981] hover:bg-emerald-600'

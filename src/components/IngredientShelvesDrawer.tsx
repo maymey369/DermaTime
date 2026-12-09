@@ -128,7 +128,7 @@ export const IngredientShelvesDrawer: React.FC<IngredientShelvesDrawerProps> = (
       </div>
 
       {/* 3. Ingredient Cards on Shelf Grid */}
-      <div className="p-3 overflow-y-auto max-h-[290px] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className="p-2.5 sm:p-3 overflow-y-auto max-h-[38dvh] sm:max-h-[290px] grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
         {filteredIngredients.map((ing) => {
           const isAdded = flaskIds.includes(ing.id);
           const fam = CHEMICAL_FAMILIES[ing.family];

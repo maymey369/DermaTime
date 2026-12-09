@@ -58,14 +58,14 @@ export const IngredientFlipCard: React.FC<IngredientFlipCardProps> = ({
     ingredient.timing === 'AM' ? 'Uso AM' : ingredient.timing === 'PM' ? 'Uso PM' : 'AM y PM';
 
   return (
-    <div className={`perspective-1000 w-full min-h-[348px] select-none ${className}`}>
+    <div className={`perspective-1000 w-full min-h-[320px] sm:min-h-[348px] select-none ${className}`}>
       <div
         className={`relative w-full h-full duration-300 transform-style-3d transition-transform ${
           isFlipped ? 'rotate-y-180' : ''
         }`}
       >
         {/* ================= ANVERSO: LÁMINA CLÍNICA EDITORIAL (SIN CAJAS ANIDADAS) ================= */}
-        <article className="w-full h-full backface-hidden rounded-2xl dt-dossier-surface border border-[#5D7E96]/35 shadow-lg p-5 flex flex-col justify-between text-[#162635]">
+        <article className="w-full h-full backface-hidden rounded-2xl dt-dossier-surface border border-[#5D7E96]/35 shadow-lg p-3.5 sm:p-5 flex flex-col justify-between text-[#162635] overflow-y-auto max-h-[80dvh] sm:max-h-none">
           <div className="space-y-3.5">
             {/* Specimen Vial + Unboxed Metadata */}
             <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#5D7E96]/20">
@@ -179,7 +179,7 @@ export const IngredientFlipCard: React.FC<IngredientFlipCardProps> = ({
         </article>
 
         {/* ================= REVERSO: SEGURIDAD Y QUÍMICA NOCTURNA ================= */}
-        <article className="w-full h-full backface-hidden rotate-y-180 absolute inset-0 rounded-2xl dt-night-surface border border-[#83D9D1]/32 shadow-lg p-5 flex flex-col justify-between text-[#F2EADB]">
+        <article className="w-full h-full backface-hidden rotate-y-180 absolute inset-0 rounded-2xl dt-night-surface border border-[#83D9D1]/32 shadow-lg p-3.5 sm:p-5 flex flex-col justify-between text-[#F2EADB] overflow-y-auto max-h-[80dvh] sm:max-h-none">
           <div className="space-y-3">
             <div className="flex items-center justify-between pb-2.5 border-b border-[#83D9D1]/20">
               <div className="flex items-center gap-2">

@@ -71,16 +71,16 @@ export const ALL_BADGES: BadgeItem[] = [
     name: 'Maestro Formulador',
     icon: '🧪',
     category: 'Rutinas',
-    description: 'Diseñaste una rutina dermatológica 100% compatible y equilibrada.',
-    howToUnlock: 'Formula y aplica una rutina completa sin incompatibilidades.',
+    description: 'Personalizaste y aplicaste una rutina compatible o superaste el desafío de formulación.',
+    howToUnlock: 'Personaliza tu fórmula AM/PM (sin usar solo la receta base precargada) y aplícala sin conflictos ni avisos críticos, o aprueba el Mini Quiz de rutinas.',
   },
   {
     id: 'mente_quimica',
     name: 'Mente Química',
     icon: '💡',
     category: 'Excelencia',
-    description: 'Demostraste maestría teórica en todos los quizzes del juego.',
-    howToUnlock: 'Alcanza al menos 500 puntos globales en decisiones acertadas.',
+    description: 'Alcanzaste 500 puntos globales tomando decisiones científicas acertadas.',
+    howToUnlock: 'Alcanza al menos 500 puntos globales mediante decisiones acertadas en el laboratorio.',
   },
 ];
 
@@ -105,10 +105,10 @@ export const BadgesModal: React.FC<BadgesModalProps> = ({ unlockedBadgeIds, onCl
       }
       maxWidthClass="max-w-3xl"
       surfaceVariant="wood"
-      bodyClassName="px-6 sm:px-8 py-6"
+      bodyClassName="px-4 sm:px-8 py-4 sm:py-6"
       closeLabel="Cerrar cámara de insignias"
       footer={
-        <div className="w-full flex items-center justify-between gap-2">
+        <div className="w-full flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs text-[#B6C5D8]">
             Supera desafíos y prácticas para despertar la luz de cada sello.
           </span>

@@ -165,8 +165,8 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
   return (
     <>
       {/* 1. TOP COMPACT BAR (<15% screen coverage) */}
-      <header className="fixed top-0 left-0 right-0 z-30 pointer-events-none p-2 sm:p-2.5">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <header className="fixed top-0 left-0 right-0 z-30 pointer-events-none p-1.5 sm:p-2.5">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
           {/* Left: Clickable Era Seal -> Opens Astrolabio Temporal */}
           <button
             type="button"
@@ -174,12 +174,14 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
               soundFx.playClick();
               onOpenTimeline?.();
             }}
-            className="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-xl dt-hud-glass border border-[#D4AC62]/55 hover:border-[#83D9D1]/80 text-[#F2EADB] shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all whitespace-nowrap shrink-0"
+            className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl dt-hud-glass border border-[#D4AC62]/55 hover:border-[#83D9D1]/80 text-[#F2EADB] shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all whitespace-nowrap shrink-0 min-h-[38px]"
             title="Abrir Astrolabio Temporal (5 Épocas)"
           >
-            <EraMedallion eraId={currentEra.id} size={22} visited active />
-            <span className="font-serif font-bold text-xs text-[#F2EADB]">{currentEra.name}</span>
-            <Compass className="w-3.5 h-3.5 text-[#83D9D1] ml-0.5" />
+            <EraMedallion eraId={currentEra.id} size={20} visited active className="shrink-0" />
+            <span className="font-serif font-bold text-xs text-[#F2EADB] max-w-[80px] xs:max-w-none truncate">
+              {currentEra.name}
+            </span>
+            <Compass className="w-3.5 h-3.5 text-[#83D9D1] shrink-0" />
           </button>
 
           {/* Center: Interactive Skin Health & Evolution Gauge */}
@@ -189,18 +191,18 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
               soundFx.playClick();
               onOpenEvolution?.();
             }}
-            className="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-xl dt-hud-glass border border-[#83D9D1]/40 hover:border-[#83D9D1]/85 text-[#F2EADB] shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all whitespace-nowrap shrink-0"
+            className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl dt-hud-glass border border-[#83D9D1]/40 hover:border-[#83D9D1]/85 text-[#F2EADB] shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all whitespace-nowrap shrink-0 min-h-[38px]"
             title="Ver evolución cutánea y exposición acumulada"
             aria-label="Ver evolución cutánea"
           >
             <HeartPulse
-              className={`w-3.5 h-3.5 ${
+              className={`w-3.5 h-3.5 shrink-0 ${
                 health >= 70 ? 'text-[#6BBF9B]' : health >= 40 ? 'text-[#EBD08F]' : 'text-[#D98583]'
               }`}
             />
-            <div className="text-xs font-semibold flex items-center gap-1.5">
+            <div className="text-xs font-semibold flex items-center gap-1">
               <span>
-                <span className="text-[#C8D4E3]">Piel </span>
+                <span className="hidden xs:inline text-[#C8D4E3]">Piel </span>
                 <span
                   className={`font-mono tabular-nums ${
                     health >= 70 ? 'text-[#6BBF9B]' : health >= 40 ? 'text-[#EBD08F]' : 'text-[#D98583]'
@@ -211,7 +213,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
               </span>
               {evolutionState && evolutionState.uvShieldStrength >= 40 && (
                 <ShieldCheck
-                  className="w-3.5 h-3.5 text-[#83D9D1]"
+                  className="w-3.5 h-3.5 text-[#83D9D1] shrink-0"
                   aria-hidden="true"
                 />
               )}
@@ -219,7 +221,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
           </button>
 
           {/* Right: Campaign Progress, Score & Menu */}
-          <div className="pointer-events-auto flex items-center gap-2 shrink-0">
+          <div className="pointer-events-auto flex items-center gap-1 sm:gap-2 shrink-0">
             {campaignProgress && (
               <button
                 type="button"
@@ -231,7 +233,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                     onOpenTimeline?.();
                   }
                 }}
-                className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl dt-hud-glass border text-xs font-semibold shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all whitespace-nowrap ${
+                className={`hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl dt-hud-glass border text-xs font-semibold shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all whitespace-nowrap min-h-[38px] ${
                   campaignProgress.isCampaignCompleted
                     ? 'border-[#6BBF9B]/75 text-[#6BBF9B] hover:border-[#83D9D1]'
                     : 'border-[#D4AC62]/45 text-[#F2EADB] hover:border-[#83D9D1]/75'
@@ -246,9 +248,9 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
               </button>
             )}
 
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl dt-hud-glass border border-[#B9ACDF]/45 text-[#F2EADB] text-xs font-semibold shadow-[0_8px_22px_rgba(6,12,24,0.48)] whitespace-nowrap">
-              <Sparkles className="w-3.5 h-3.5 text-[#83D9D1]" />
-              <span className="font-mono tabular-nums">{score} pts</span>
+            <div className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl dt-hud-glass border border-[#B9ACDF]/45 text-[#F2EADB] text-xs font-semibold shadow-[0_8px_22px_rgba(6,12,24,0.48)] whitespace-nowrap min-h-[38px]">
+              <Sparkles className="w-3.5 h-3.5 text-[#83D9D1] shrink-0" />
+              <span className="font-mono tabular-nums">{score} <span className="hidden xs:inline">pts</span></span>
             </div>
 
             <button
@@ -257,7 +259,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                 soundFx.playClick();
                 onOpenSettings();
               }}
-              className="p-2 rounded-xl dt-hud-glass border border-[#D4AC62]/55 hover:border-[#83D9D1]/80 text-[#EBD08F] hover:text-[#F2EADB] shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all"
+              className="p-2 rounded-xl dt-hud-glass border border-[#D4AC62]/55 hover:border-[#83D9D1]/80 text-[#EBD08F] hover:text-[#F2EADB] shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0"
               title="Menú y Ajustes"
               aria-label="Abrir menú del laboratorio"
             >
@@ -270,7 +272,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
       {/* 1.5. PERSPECTIVE NAV BAR */}
       <nav
         aria-label="Cámaras del laboratorio"
-        className="fixed top-13 left-1/2 -translate-x-1/2 z-30 pointer-events-auto flex items-center gap-1 p-1 rounded-xl dt-hud-glass border border-[#83D9D1]/35 shadow-[0_12px_28px_rgba(6,12,24,0.55)] max-w-[96vw] overflow-x-auto scrollbar-none"
+        className="fixed top-12 sm:top-13 left-1/2 -translate-x-1/2 z-30 pointer-events-auto flex items-center gap-1 p-1 rounded-xl dt-hud-glass border border-[#83D9D1]/35 shadow-[0_12px_28px_rgba(6,12,24,0.55)] max-w-[96vw] overflow-x-auto scrollbar-none"
       >
         <button
           type="button"
@@ -278,7 +280,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
             soundFx.playClick();
             onPerspectiveChange('panoramica');
           }}
-          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-serif font-bold transition-all flex items-center gap-1 whitespace-nowrap shrink-0 ${
+          className={`px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] font-serif font-bold transition-all flex items-center gap-1 whitespace-nowrap shrink-0 min-h-[34px] ${
             activePerspective === 'panoramica'
               ? 'dt-btn-primary'
               : 'text-[#D6E0EC] hover:text-[#F2EADB] hover:bg-[#29475A]/60'
@@ -286,7 +288,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
           title="Vista Panorámica del Laboratorio"
         >
           <Box className="w-3.5 h-3.5" />
-          <span>Panorámica</span>
+          <span className="hidden xs:inline">Panorámica</span>
         </button>
 
         <button
@@ -295,7 +297,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
             soundFx.playClick();
             onPerspectiveChange('ingredientes');
           }}
-          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-serif font-bold transition-all flex items-center gap-1 whitespace-nowrap shrink-0 ${
+          className={`px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] font-serif font-bold transition-all flex items-center gap-1 whitespace-nowrap shrink-0 min-h-[34px] ${
             activePerspective === 'ingredientes'
               ? 'dt-btn-primary'
               : 'text-[#D6E0EC] hover:text-[#F2EADB] hover:bg-[#29475A]/60'
@@ -312,7 +314,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
             soundFx.playClick();
             onPerspectiveChange('experimentacion');
           }}
-          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-serif font-bold transition-all flex items-center gap-1 whitespace-nowrap shrink-0 ${
+          className={`px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] font-serif font-bold transition-all flex items-center gap-1 whitespace-nowrap shrink-0 min-h-[34px] ${
             activePerspective === 'experimentacion'
               ? 'dt-btn-primary'
               : 'text-[#D6E0EC] hover:text-[#F2EADB] hover:bg-[#29475A]/60'
@@ -329,7 +331,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
             soundFx.playClick();
             onPerspectiveChange('analisis');
           }}
-          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-serif font-bold transition-all flex items-center gap-1 whitespace-nowrap shrink-0 ${
+          className={`px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] font-serif font-bold transition-all flex items-center gap-1 whitespace-nowrap shrink-0 min-h-[34px] ${
             activePerspective === 'analisis'
               ? 'dt-btn-primary'
               : 'text-[#D6E0EC] hover:text-[#F2EADB] hover:bg-[#29475A]/60'
@@ -343,7 +345,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
 
       {/* 2. MENTOR SPEECH NOTE (Translucent Astral & Skin Spirit Wisdom Note) */}
       {isShelfView && !showShelfMentorBubble ? (
-        <div className="fixed bottom-20 left-3 z-30 pointer-events-auto">
+        <div className="fixed bottom-20 left-2 sm:left-3 z-30 pointer-events-auto">
           <button
             type="button"
             onClick={() => {
@@ -351,7 +353,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
               setShowShelfMentorBubble(true);
               onTapMentor();
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl dt-hud-glass border border-[#B9ACDF]/55 hover:border-[#83D9D1] text-[#F2EADB] text-xs font-serif font-bold shadow-[0_8px_22px_rgba(6,12,24,0.55)] transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl dt-hud-glass border border-[#B9ACDF]/55 hover:border-[#83D9D1] text-[#F2EADB] text-xs font-serif font-bold shadow-[0_8px_22px_rgba(6,12,24,0.55)] transition-all min-h-[36px]"
             title="Consejo del Maestro Alquimio"
           >
             <Sparkles className="w-3.5 h-3.5 text-[#83D9D1]" />
@@ -361,7 +363,9 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
       ) : (
         <div
           className={`fixed ${
-            isShelfView ? 'bottom-20 left-3 max-w-[260px]' : 'bottom-28 left-3 sm:left-4 max-w-xs'
+            isShelfView
+              ? 'bottom-20 left-2 sm:left-3 max-w-[260px]'
+              : 'bottom-22 sm:bottom-28 left-2 sm:left-4 max-w-[calc(100vw-5.2rem)] sm:max-w-xs'
           } z-30 pointer-events-auto animate-fadeIn`}
         >
           <div
@@ -369,13 +373,13 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
               soundFx.playClick();
               onTapMentor();
             }}
-            className="relative dt-hud-glass border border-[#B9ACDF]/48 ring-1 ring-inset ring-[#83D9D1]/20 rounded-xl p-3 shadow-[0_14px_32px_rgba(5,10,22,0.58)] cursor-pointer hover:border-[#83D9D1]/75 transition-all"
+            className="relative dt-hud-glass border border-[#B9ACDF]/48 ring-1 ring-inset ring-[#83D9D1]/20 rounded-xl p-2.5 sm:p-3 shadow-[0_14px_32px_rgba(5,10,22,0.58)] cursor-pointer hover:border-[#83D9D1]/75 transition-all"
           >
             <div className="flex items-center justify-between gap-2 mb-1 text-[11px] font-serif font-bold text-[#EBD08F]">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 min-w-0">
                 <Sparkles className="w-3.5 h-3.5 text-[#83D9D1] shrink-0" />
-                <span>Maestro Alquimio</span>
-                <span className="text-[10px] font-sans font-normal text-[#B9ACDF]/90">· Toca para consejo</span>
+                <span className="truncate">Maestro Alquimio</span>
+                <span className="hidden xs:inline text-[10px] font-sans font-normal text-[#B9ACDF]/90 truncate">· Toca para consejo</span>
               </div>
               {isShelfView && (
                 <button
@@ -406,14 +410,14 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
       )}
 
       {/* 3. CORNER MODE SWITCHER ICONS */}
-      <div className="fixed right-3 bottom-28 z-30 pointer-events-auto flex flex-col gap-2">
+      <div className="fixed right-2 sm:right-3 bottom-22 sm:bottom-28 z-30 pointer-events-auto flex flex-col gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={() => {
             soundFx.playClick();
             onModeChange('historia');
           }}
-          className={`p-3 rounded-xl border transition-all shadow-xl flex items-center justify-center ${
+          className={`p-2.5 sm:p-3 rounded-xl border transition-all shadow-xl flex items-center justify-center min-w-[42px] min-h-[42px] ${
             activeMode === 'historia'
               ? 'dt-btn-primary scale-105'
               : 'dt-hud-glass text-[#D6E0EC] border-[#B9ACDF]/40 hover:border-[#83D9D1]/75 hover:text-[#F2EADB]'
@@ -430,7 +434,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
             soundFx.playClick();
             onModeChange('alquimia');
           }}
-          className={`p-3 rounded-xl border transition-all shadow-xl flex items-center justify-center ${
+          className={`p-2.5 sm:p-3 rounded-xl border transition-all shadow-xl flex items-center justify-center min-w-[42px] min-h-[42px] ${
             activeMode === 'alquimia'
               ? 'dt-btn-primary scale-105'
               : 'dt-hud-glass text-[#D6E0EC] border-[#B9ACDF]/40 hover:border-[#83D9D1]/75 hover:text-[#F2EADB]'
@@ -447,7 +451,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
             soundFx.playClick();
             onModeChange('mitos');
           }}
-          className={`p-3 rounded-xl border transition-all shadow-xl flex items-center justify-center ${
+          className={`p-2.5 sm:p-3 rounded-xl border transition-all shadow-xl flex items-center justify-center min-w-[42px] min-h-[42px] ${
             activeMode === 'mitos'
               ? 'dt-btn-primary scale-105'
               : 'dt-hud-glass text-[#D6E0EC] border-[#B9ACDF]/40 hover:border-[#83D9D1]/75 hover:text-[#F2EADB]'
@@ -542,7 +546,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
               )}
 
               {(!isShelfView || showShelfSlots) && (
-                <div className="bg-[#0F1B2E]/92 backdrop-blur-md border border-[#D4AC62]/50 rounded-b-xl p-2 shadow-2xl grid grid-cols-4 gap-2">
+                <div className="bg-[#0F1B2E]/92 backdrop-blur-md border border-[#D4AC62]/50 rounded-b-xl p-2 shadow-2xl grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
                   {currentEra.treatments.map((tr) => {
                     const isSelectedTr = tr.id === selectedTreatmentId;
                     const isTestedTr = testedTreatmentIds.includes(tr.id);
@@ -554,7 +558,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                           soundFx.playGlassChime();
                           onSelectTreatmentSlot?.(tr);
                         }}
-                        className={`relative rounded-lg border p-1.5 flex flex-col items-center justify-center gap-1 transition-all text-center min-h-[60px] ${
+                        className={`relative rounded-lg border p-1.5 flex flex-col items-center justify-center gap-1 transition-all text-center min-h-[52px] sm:min-h-[60px] ${
                           isSelectedTr
                             ? 'bg-gradient-to-b from-[#29475A] to-[#1A3147] border-[#D4AC62] ring-1 ring-[#83D9D1]/60 shadow-md'
                             : isTestedTr
@@ -565,12 +569,12 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                       >
                         <div className="flex items-center gap-1">
                           <span
-                            className="w-3 h-3 rounded-full border border-white/50 shadow-xs"
+                            className="w-3 h-3 rounded-full border border-white/50 shadow-xs shrink-0"
                             style={{ backgroundColor: tr.liquidColor }}
                           />
-                          {isTestedTr && <CheckCircle2 className="w-3 h-3 text-[#6BBF9B]" />}
+                          {isTestedTr && <CheckCircle2 className="w-3 h-3 text-[#6BBF9B] shrink-0" />}
                         </div>
-                        <span className="text-[10px] font-serif font-bold text-[#F2EADB] leading-tight line-clamp-3 break-words w-full">
+                        <span className="text-[10px] sm:text-[11px] font-serif font-bold text-[#F2EADB] leading-tight line-clamp-2 break-words w-full">
                           {tr.name.split('(')[0].trim()}
                         </span>
                       </button>
@@ -581,8 +585,8 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
             </>
           ) : isMythsMode ? (
             <>
-              <div className="flex items-center justify-between gap-2 dt-hud-glass border border-[#D4AC62]/50 px-3 py-1.5 rounded-xl shadow-[0_12px_28px_rgba(5,10,22,0.58)]">
-                <div className="flex items-center gap-2.5 min-w-0 text-xs font-serif font-bold text-[#F2EADB]">
+              <div className="flex items-center justify-between gap-2 dt-hud-glass border border-[#D4AC62]/50 px-2.5 sm:px-3 py-1.5 rounded-xl shadow-[0_12px_28px_rgba(5,10,22,0.58)]">
+                <div className="flex items-center gap-2 min-w-0 text-xs font-serif font-bold text-[#F2EADB]">
                   <ShieldCheck className="w-4 h-4 text-[#83D9D1] shrink-0" />
                   <span className="font-mono tabular-nums text-[11px] text-[#83D9D1] whitespace-nowrap">
                     Mitos {testedMythIds.length}/{MODERN_MYTHS.length}
@@ -602,7 +606,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                       soundFx.playClick();
                       onOpenMythsQuiz();
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-serif font-bold flex items-center gap-1 shrink-0 transition-all ${
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-serif font-bold flex items-center gap-1 shrink-0 transition-all min-h-[32px] ${
                       canStartMythsQuiz
                         ? 'dt-btn-primary'
                         : 'dt-btn-secondary-dark opacity-60 cursor-not-allowed'
@@ -631,7 +635,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
           ) : (
             <>
               <div
-                className={`flex items-center justify-between dt-hud-glass border border-[#D4AC62]/50 px-3 py-1.5 shadow-[0_12px_28px_rgba(5,10,22,0.58)] ${
+                className={`flex items-center justify-between dt-hud-glass border border-[#D4AC62]/50 px-2.5 sm:px-3 py-1.5 shadow-[0_12px_28px_rgba(5,10,22,0.58)] ${
                   !isShelfView || showShelfSlots ? 'rounded-t-xl border-b-0' : 'rounded-xl'
                 }`}
               >
@@ -646,7 +650,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                     <ChevronLeft className="w-4 h-4" />
                   </button>
 
-                  <div className="flex items-center gap-2 text-xs font-serif font-bold text-[#F2EADB] min-w-0">
+                  <div className="flex items-center gap-1.5 sm:gap-2 text-xs font-serif font-bold text-[#F2EADB] min-w-0">
                     <span
                       className="inline-block w-2 h-2 rounded-full shrink-0"
                       style={{ backgroundColor: famMeta.colorHex }}
@@ -678,11 +682,12 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                       soundFx.playClick();
                       onOpenRoutineBuilder();
                     }}
-                    className="ml-2 dt-btn-primary px-2.5 py-1 rounded-lg text-[11px] font-serif font-bold flex items-center gap-1 shrink-0"
+                    className="ml-1.5 sm:ml-2 dt-btn-primary px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-serif font-bold flex items-center gap-1 shrink-0 min-h-[32px]"
                     title="Abrir Constructor de Rutinas AM y PM"
                   >
                     <FlaskConical className="w-3 h-3" />
-                    <span>Rutinas AM/PM</span>
+                    <span className="hidden xs:inline">Rutinas AM/PM</span>
+                    <span className="xs:hidden">Rutinas</span>
                   </button>
                 )}
 
@@ -711,7 +716,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
               )}
 
               {(!isShelfView || showShelfSlots) && (
-                <div className="bg-[#0F1B2E]/92 backdrop-blur-md border border-[#D4AC62]/50 rounded-b-xl p-2 shadow-2xl grid grid-cols-6 gap-2">
+                <div className="bg-[#0F1B2E]/92 backdrop-blur-md border border-[#D4AC62]/50 rounded-b-xl p-2 shadow-2xl grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2">
                   {Array.from({ length: 6 }).map((_, idx) => {
                     const ing = familyIngredients[idx];
                     const isSelectedSlot = !!ing && ing.id === selectedIngredientId;
@@ -727,7 +732,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                             onSelectIngredientSlot(ing);
                           }
                         }}
-                        className={`relative aspect-square rounded-lg border flex flex-col items-center justify-center p-1 transition-all ${
+                        className={`relative rounded-lg border flex flex-col items-center justify-center p-1.5 transition-all min-h-[48px] sm:min-h-[58px] ${
                           isSelectedSlot
                             ? 'bg-gradient-to-b from-[#29475A] to-[#1A3147] border-[#D4AC62] ring-1 ring-[#83D9D1]/65 shadow-md'
                             : ing
@@ -739,10 +744,10 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                         {ing ? (
                           <>
                             <div
-                              className="w-4 h-4 rounded-full shadow-xs mb-1 border border-white/50"
+                              className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full shadow-xs mb-1 border border-white/50 shrink-0"
                               style={{ backgroundColor: ing.liquidColor }}
                             />
-                            <span className="text-[9px] font-serif font-bold text-[#F2EADB] text-center leading-none truncate w-full">
+                            <span className="text-[10px] sm:text-[11px] font-serif font-bold text-[#F2EADB] text-center leading-tight line-clamp-1 truncate w-full">
                               {ing.name.split(' ')[0]}
                             </span>
                           </>
