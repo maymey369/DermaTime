@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   DETAILED_INGREDIENTS,
   RoutineIngredient,
@@ -29,6 +29,8 @@ import {
   Layers,
   ShieldCheck,
   BookOpen,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
 
 export type RoutineSkinType = 'Grasa' | 'Seca' | 'Mixta' | 'Sensible';
@@ -123,6 +125,188 @@ export function sanitizeRoutineDraft(raw: unknown): RoutineBuilderDraft {
     },
   };
 }
+
+const SKIN_TYPE_OPTIONS: Array<{ value: RoutineSkinType; label: string }> = [
+  { value: 'Mixta', label: 'Mixta (Zona T grasa / Mejillas secas)' },
+  { value: 'Grasa', label: 'Grasa (Exceso de sebo / Poros visibles)' },
+  { value: 'Seca', label: 'Seca (Tirantez / Falta de lípidos)' },
+  { value: 'Sensible', label: 'Sensible (Tendencia a rojez / Reactiva)' },
+];
+
+const CONCERN_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'Acné y poros', label: 'Acné activo y comedones' },
+  { value: 'Manchas e hiperpigmentación', label: 'Manchas e hiperpigmentación' },
+  { value: 'Resequedad y tirantez', label: 'Resequedad y tirantez' },
+  { value: 'Barrera dañada', label: 'Barrera dañada / Rojez' },
+];
+
+interface AlchemicalSelectProps {
+  id: string;
+  label: string;
+  value: string;
+  options: Array<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+  testId?: string;
+}
+
+const AlchemicalSelect: React.FC<AlchemicalSelectProps> = ({
+  id,
+  label,
+  value,
+  options,
+  onChange,
+  testId,
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [highlightedIdx, setHighlightedIdx] = useState(() =>
+    Math.max(0, options.findIndex((o) => o.value === value))
+  );
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const selectedOption = options.find((o) => o.value === value) ?? options[0];
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    const handleDocKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleDocKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleDocKeyDown);
+    };
+  }, [isOpen]);
+
+  const commitOption = (nextVal: string) => {
+    soundFx.playClick();
+    onChange(nextVal);
+    setIsOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  const handleTriggerKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!isOpen) {
+        setHighlightedIdx(Math.max(0, options.findIndex((o) => o.value === value)));
+        setIsOpen(true);
+      } else {
+        setHighlightedIdx((prev) => (prev + 1) % options.length);
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!isOpen) {
+        setHighlightedIdx(Math.max(0, options.findIndex((o) => o.value === value)));
+        setIsOpen(true);
+      } else {
+        setHighlightedIdx((prev) => (prev - 1 + options.length) % options.length);
+      }
+    } else if (e.key === 'Home' && isOpen) {
+      e.preventDefault();
+      setHighlightedIdx(0);
+    } else if (e.key === 'End' && isOpen) {
+      e.preventDefault();
+      setHighlightedIdx(options.length - 1);
+    } else if ((e.key === 'Enter' || e.key === ' ') && isOpen) {
+      e.preventDefault();
+      const target = options[highlightedIdx];
+      if (target) commitOption(target.value);
+    } else if (e.key === 'Escape' && isOpen) {
+      e.preventDefault();
+      setIsOpen(false);
+    } else if (e.key === 'Tab' && isOpen) {
+      setIsOpen(false);
+    }
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <label
+        id={`${id}-label`}
+        htmlFor={id}
+        className="text-[11px] font-serif font-bold text-[#EBD08F] block mb-1 tracking-wide"
+      >
+        {label}
+      </label>
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        data-testid={testId}
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-labelledby={`${id}-label ${id}`}
+        aria-controls={`${id}-listbox`}
+        aria-activedescendant={isOpen ? `${id}-opt-${highlightedIdx}` : undefined}
+        onClick={() => {
+          soundFx.playClick();
+          setHighlightedIdx(Math.max(0, options.findIndex((o) => o.value === value)));
+          setIsOpen((prev) => !prev);
+        }}
+        onKeyDown={handleTriggerKeyDown}
+        className={`w-full min-h-[40px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-medium text-left transition-all border focus-visible:outline-2 focus-visible:outline-[#83D9D1] ${
+          isOpen
+            ? 'bg-[#1D314F] border-[#83D9D1]/80 text-[#FAF3E3] shadow-[0_0_0_1px_rgba(131,217,209,0.25)]'
+            : 'bg-[#15243C]/95 border-[#D4AC62]/45 hover:border-[#83D9D1]/65 text-[#F2EADB]'
+        }`}
+      >
+        <span className="truncate">{selectedOption?.label}</span>
+        <ChevronDown
+          className={`w-4 h-4 text-[#83D9D1] shrink-0 transition-transform duration-150 ${
+            isOpen ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {isOpen && (
+        <ul
+          id={`${id}-listbox`}
+          role="listbox"
+          aria-labelledby={`${id}-label`}
+          data-testid={testId ? `${testId}-listbox` : undefined}
+          className="absolute left-0 right-0 mt-1.5 z-50 py-1 rounded-xl bg-[#101C30] border border-[#D4AC62]/60 shadow-[0_18px_42px_rgba(3,8,18,0.9)] max-h-56 overflow-y-auto"
+        >
+          {options.map((opt, idx) => {
+            const isSelected = opt.value === value;
+            const isHighlighted = idx === highlightedIdx;
+            return (
+              <li
+                key={opt.value}
+                id={`${id}-opt-${idx}`}
+                role="option"
+                aria-selected={isSelected}
+                data-testid={testId ? `${testId}-opt-${idx}` : undefined}
+                onMouseEnter={() => setHighlightedIdx(idx)}
+                onClick={() => commitOption(opt.value)}
+                className={`px-3 py-2.5 text-xs cursor-pointer flex items-center justify-between gap-2 transition-colors min-h-[38px] ${
+                  isSelected
+                    ? 'bg-[#213B5C] text-[#EBD08F] font-semibold'
+                    : isHighlighted
+                      ? 'bg-[#1A2D49] text-[#FAF3E3]'
+                      : 'text-[#DCE5F2] hover:bg-[#1A2D49]'
+                }`}
+              >
+                <span className="leading-snug">{opt.label}</span>
+                {isSelected && <Check className="w-3.5 h-3.5 text-[#83D9D1] shrink-0" />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+};
 
 interface RoutineBuilderModeProps {
   draft?: RoutineBuilderDraft;
@@ -473,143 +657,132 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
   const showAppliedBanner = Boolean(lastMixSummary && appliedFormulaKey === currentFormulaKey);
 
   return (
-    <div className={`flex flex-col h-full bg-[#FAF7F2] select-none ${className}`}>
-      {/* 1. Header Banner with Profile Selector */}
-      <div className="bg-[#1C130B] text-amber-100 p-2.5 sm:p-3 shrink-0 border-b border-amber-600/60">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div className="flex items-center gap-1.5 text-xs font-serif font-black text-amber-300">
-            <Layers className="w-3.5 h-3.5 text-amber-400" />
-            <span>MESA DE FORMULACIÓN ALQUÍMICA</span>
+    <div className={`flex flex-col h-full bg-[#0F1929] text-[#F2EADB] select-none ${className}`}>
+      {/* 1. Apothecary Station Bar: Timing Switch, Grimoire & Custom Skin/Concern Controls */}
+      <div className="relative z-30 dt-apothecary-wood p-2.5 sm:px-4 sm:py-3 shrink-0 border-b border-[#D4AC62]/35">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div className="flex items-center gap-2 text-xs font-serif font-bold text-[#EBD08F] tracking-wide">
+            <Layers className="w-3.5 h-3.5 text-[#83D9D1] shrink-0" />
+            <span>Estación de Formulación Alquímica</span>
           </div>
 
           <div className="flex items-center gap-2">
             {/* AM / PM Selector */}
-            <div className="flex items-center bg-white/10 rounded-lg p-0.5 border border-amber-400/30">
+            <div className="flex items-center bg-[#0B1424]/85 rounded-xl p-0.5 border border-[#83D9D1]/30">
               <button
                 type="button"
                 data-testid="builder-timing-am"
+                aria-pressed={timing === 'AM'}
                 onClick={() => handleSwitchTiming('AM')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition-all ${
+                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all min-h-[32px] ${
                   timing === 'AM'
-                    ? 'bg-amber-400 text-slate-950 shadow-2xs font-serif'
-                    : 'text-amber-200 hover:text-white'
+                    ? 'dt-btn-primary font-serif'
+                    : 'text-[#C8D4E3] hover:text-white'
                 }`}
               >
-                <Sun className="w-3 h-3 text-amber-600" />
-                AM (Día)
+                <Sun className={`w-3.5 h-3.5 ${timing === 'AM' ? 'text-[#141C2C]' : 'text-[#EBD08F]'}`} />
+                <span>AM (Día)</span>
               </button>
               <button
                 type="button"
                 data-testid="builder-timing-pm"
+                aria-pressed={timing === 'PM'}
                 onClick={() => handleSwitchTiming('PM')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition-all ${
+                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all min-h-[32px] ${
                   timing === 'PM'
-                    ? 'bg-purple-600 text-white shadow-2xs font-serif'
-                    : 'text-amber-200 hover:text-white'
+                    ? 'bg-gradient-to-b from-[#6D48B8] to-[#523196] text-white border border-[#B9ACDF]/60 shadow-sm font-serif'
+                    : 'text-[#C8D4E3] hover:text-white'
                 }`}
               >
-                <Moon className="w-3 h-3 text-purple-200" />
-                PM (Noche)
+                <Moon className="w-3.5 h-3.5 text-[#D8CCF7]" />
+                <span>PM (Noche)</span>
               </button>
             </div>
 
             {/* Grimoire Button */}
             <button
+              type="button"
               onClick={onOpenGrimoire}
-              className="py-1 px-2.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-xs font-serif font-bold flex items-center gap-1"
+              className="dt-btn-secondary-dark py-1 px-2.5 sm:px-3 rounded-xl text-xs font-serif font-bold flex items-center gap-1.5 min-h-[34px]"
               title="Abrir Grimorio de Tarjetas"
             >
-              <BookOpen className="w-3.5 h-3.5 text-amber-400" />
-              <span className="hidden xs:inline">Grimorio</span>
+              <BookOpen className="w-3.5 h-3.5 text-[#EBD08F]" />
+              <span className="hidden sm:inline">Grimorio</span>
             </button>
           </div>
         </div>
 
-        {/* Skin Type & Concern Pills */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-          <div>
-            <label className="text-[10px] uppercase font-bold text-amber-300/80 block mb-0.5">
-              Tipo de piel del personaje:
-            </label>
-            <select
-              value={skinType}
-              onChange={(e) =>
-                updateDraft((prev) => ({
-                  ...prev,
-                  skinType: e.target.value as RoutineSkinType,
-                }))
-              }
-              className="w-full bg-[#2A1D13] text-amber-100 rounded-lg px-2 py-1.5 border border-amber-500/40 text-xs font-medium focus:outline-none"
-            >
-              <option value="Mixta">Mixta (Zona T grasa / Mejillas secas)</option>
-              <option value="Grasa">Grasa (Exceso de sebo / Poros visibles)</option>
-              <option value="Seca">Seca (Tirantez / Falta de lípidos)</option>
-              <option value="Sensible">Sensible (Tendencia a rojez / Reactiva)</option>
-            </select>
-          </div>
+        {/* Custom Integrated Skin Type & Priority Need Menus */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <AlchemicalSelect
+            id="builder-skin-type"
+            testId="builder-skin-select"
+            label="Tipo de piel del personaje"
+            value={skinType}
+            options={SKIN_TYPE_OPTIONS}
+            onChange={(val) =>
+              updateDraft((prev) => ({
+                ...prev,
+                skinType: val as RoutineSkinType,
+              }))
+            }
+          />
 
-          <div>
-            <label className="text-[10px] uppercase font-bold text-amber-300/80 block mb-0.5">
-              Necesidad prioritaria:
-            </label>
-            <select
-              value={concern}
-              onChange={(e) =>
-                updateDraft((prev) => ({
-                  ...prev,
-                  concern: e.target.value,
-                }))
-              }
-              className="w-full bg-[#2A1D13] text-amber-100 rounded-lg px-2 py-1.5 border border-amber-500/40 text-xs font-medium focus:outline-none"
-            >
-              <option value="Acné y poros">Acné activo y comedones</option>
-              <option value="Manchas e hiperpigmentación">Manchas e hiperpigmentación</option>
-              <option value="Resequedad y tirantez">Resequedad y tirantez</option>
-              <option value="Barrera dañada">Barrera dañada / Rojez</option>
-            </select>
-          </div>
+          <AlchemicalSelect
+            id="builder-concern"
+            testId="builder-concern-select"
+            label="Necesidad prioritaria"
+            value={concern}
+            options={CONCERN_OPTIONS}
+            onChange={(val) =>
+              updateDraft((prev) => ({
+                ...prev,
+                concern: val,
+              }))
+            }
+          />
         </div>
       </div>
 
-      {/* 2 & 3. Scrollable Main Workspace: Matraz Slotting + Ingredient Shelves + Collapsible Maestro Alquimio */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
-        {/* The Active Matraz Slotting Area */}
+      {/* 2 & 3. Scrollable Main Workspace: Matraz Slotting + Apothecary Shelves + Collapsible Maestro Alquimio */}
+      <div className="relative z-10 flex-1 min-h-0 overflow-y-auto p-2.5 sm:p-4 space-y-3 bg-gradient-to-b from-[#0E1728] via-[#111E33] to-[#0D1626]">
+        {/* The Active Matraz Slotting Tray (Warm Aged Parchment & Brass Frame) */}
         <div
           data-testid="builder-matraz"
-          className="p-3 bg-white rounded-2xl border-2 border-amber-300/80 shadow-xs"
+          className="p-3 sm:p-3.5 dt-apothecary-tray rounded-2xl border border-[#D4AC62]/65 shadow-[0_12px_28px_rgba(4,9,20,0.45)]"
         >
-          <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-serif font-black text-amber-950 uppercase tracking-wide mb-1.5">
-            <span className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-serif font-bold text-[#1A2538] tracking-wide mb-2">
+            <span className="flex items-center gap-2">
               <span
-                className="w-3 h-3 rounded-full border border-amber-900/30 shrink-0"
+                className="w-3.5 h-3.5 rounded-full border border-[#1B2434]/35 shrink-0 shadow-xs"
                 style={{ backgroundColor: hasConflicts ? '#EF4444' : currentLiquidColor }}
                 title="Color activo de la pócima en el caldero"
               />
-              <FlaskConical className="w-4 h-4 text-[#0EA5E9]" />
+              <FlaskConical className="w-4 h-4 text-[#1E5670]" />
               <span>Contenido del Matraz ({selectedIngredients.length}/6 activos)</span>
             </span>
             {hasConflicts ? (
-              <span data-testid="builder-status" className="text-rose-600 flex items-center gap-1 text-[11px] font-bold">
+              <span data-testid="builder-status" className="text-[#9E2121] flex items-center gap-1 text-xs font-bold">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 Incompatible
               </span>
             ) : hasModerateCautions ? (
-              <span data-testid="builder-status" className="text-amber-700 flex items-center gap-1 text-[11px] font-bold">
+              <span data-testid="builder-status" className="text-[#8A4B08] flex items-center gap-1 text-xs font-bold">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 Precaución
               </span>
             ) : selectedIngredients.length >= 2 ? (
-              <span data-testid="builder-status" className="text-emerald-700 flex items-center gap-1 text-[11px] font-bold">
+              <span data-testid="builder-status" className="text-[#1D6B4B] flex items-center gap-1 text-xs font-bold">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Estable
               </span>
             ) : null}
           </div>
 
-          <div className="flex flex-wrap gap-1.5 min-h-[46px] p-2 bg-amber-50/50 rounded-xl border border-amber-200 items-center">
+          <div className="flex flex-wrap gap-1.5 min-h-[48px] p-2 bg-[#DFCFB3]/65 rounded-xl border border-[#B8924A]/50 items-center shadow-[inset_0_1px_4px_rgba(27,36,52,0.08)]">
             {selectedIngredients.length === 0 ? (
-              <span className="text-xs text-amber-800/70 italic font-serif">
-                El matraz está vacío. Selecciona ingredientes de los estantes de abajo para agregarlos...
+              <span className="text-xs text-[#4E3E26] italic font-serif">
+                El matraz está vacío. Selecciona activos de las bandejas inferiores para incorporarlos...
               </span>
             ) : (
               selectedIngredients.map((ing, idx) => {
@@ -618,16 +791,18 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
                   <div
                     key={ing.id}
                     data-testid={`builder-chip-${ing.id}`}
-                    className="flex items-center gap-1.5 bg-[#0B2B4A] text-white px-2.5 py-1 rounded-xl text-xs font-medium shadow-2xs"
+                    className="flex items-center gap-1.5 bg-[#15253E] text-[#F5EDE0] border border-[#83D9D1]/40 px-2.5 py-1 rounded-xl text-xs font-medium shadow-xs"
                   >
-                    <span className="text-[10px] bg-white/20 rounded px-1">{idx + 1}</span>
-                    <span>{fam.icon}</span>
-                    <span className="font-semibold truncate max-w-[120px]">{ing.name}</span>
+                    <span className="text-[10px] font-mono bg-[#D4AC62]/25 text-[#EBD08F] rounded px-1 tabular-nums">
+                      {idx + 1}
+                    </span>
+                    <span aria-hidden="true">{fam.icon}</span>
+                    <span className="font-semibold truncate max-w-[128px]">{ing.name}</span>
                     <button
                       type="button"
                       data-testid={`builder-chip-remove-${ing.id}`}
                       onClick={() => handleRemoveIngredient(ing.id)}
-                      className="text-slate-300 hover:text-rose-300 p-0.5"
+                      className="text-[#B8C7DA] hover:text-[#FCA5A5] p-0.5 rounded transition-colors"
                       title="Quitar del matraz"
                       aria-label={`Quitar ${ing.name}`}
                     >
@@ -643,19 +818,19 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
           {isCurrentMixed && mixedState && (
             <div
               data-testid="builder-mixed-banner"
-              className={`mt-2 p-2 rounded-xl border text-xs flex items-center gap-2 ${
+              className={`mt-2.5 p-2.5 rounded-xl border text-xs flex items-center gap-2 ${
                 mixedState.isHarmful
-                  ? 'bg-rose-50 border-rose-300 text-rose-900'
+                  ? 'bg-[#F9E3E2] border-[#C96B69] text-[#6B1818]'
                   : mixedState.isCaution
-                    ? 'bg-amber-50 border-amber-300 text-amber-900'
-                    : 'bg-sky-50 border-sky-300 text-sky-950'
+                    ? 'bg-[#F8ECD4] border-[#C78F38] text-[#5E3A08]'
+                    : 'bg-[#DCEEF5] border-[#4A8FA6] text-[#113342]'
               }`}
             >
               <span
                 className="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"
                 style={{ backgroundColor: mixedState.liquidColor }}
               />
-              <span className="font-medium leading-snug">{mixedState.summary}</span>
+              <span className="font-semibold leading-snug">{mixedState.summary}</span>
             </div>
           )}
 
@@ -663,12 +838,12 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
           {showAppliedBanner && lastMixSummary && (
             <div
               data-testid="builder-applied-banner"
-              className={`mt-2 p-2.5 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${
+              className={`mt-2.5 p-2.5 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${
                 lastMixSummary.isHarmful
-                  ? 'bg-rose-50 border-rose-300 text-rose-950'
+                  ? 'bg-[#F9E3E2] border-[#C96B69] text-[#6B1818]'
                   : lastMixSummary.isCaution
-                    ? 'bg-amber-50 border-amber-300 text-amber-950'
-                    : 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                    ? 'bg-[#F8ECD4] border-[#C78F38] text-[#5E3A08]'
+                    : 'bg-[#DCF0E6] border-[#3D7F63] text-[#123D2B]'
               }`}
             >
               <span className="font-semibold leading-snug flex-1 min-w-[180px]">
@@ -682,7 +857,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
                     soundFx.playClick();
                     onCloseToLab();
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-[#0B2B4A] hover:bg-[#143B63] text-white text-[11px] font-serif font-bold shrink-0"
+                  className="dt-btn-spirit px-3 py-1.5 rounded-lg text-xs font-serif font-bold shrink-0"
                 >
                   Observar en Piel 3D →
                 </button>
@@ -694,16 +869,16 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
           {hasConflicts && (
             <div
               data-testid="builder-severe-alert"
-              className="mt-2 p-2 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-950 space-y-1.5"
+              className="mt-2.5 p-2.5 bg-[#F8E2E2] border border-[#C66161] rounded-xl text-xs text-[#611717] space-y-1.5"
             >
-              <div className="font-bold text-rose-800 flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-rose-600" />
+              <div className="font-bold text-[#881B1B] flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-[#B91C1C]" />
                 Incompatibilidad severa detectada ({timing}):
               </div>
               {compatibilityResult.conflicts.map((conflict, idx) => (
                 <div key={`${conflict.ingredients.join('-')}-${idx}`} className="space-y-0.5">
                   <p className="leading-snug">{conflict.reason}</p>
-                  <p className="text-[11px] text-rose-800 font-medium leading-snug">
+                  <p className="text-[11px] text-[#7B1E1E] font-semibold leading-snug">
                     Alternativa segura: {conflict.alternativeSolution}
                   </p>
                 </div>
@@ -714,16 +889,16 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
           {hasModerateCautions && (
             <div
               data-testid="builder-moderate-alert"
-              className="mt-2 p-2 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-950 space-y-1.5"
+              className="mt-2.5 p-2.5 bg-[#F7EAD1] border border-[#C48E37] rounded-xl text-xs text-[#543408] space-y-1.5"
             >
-              <div className="font-bold text-amber-900 flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-amber-600" />
+              <div className="font-bold text-[#7A4506] flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-[#B45309]" />
                 Advertencia moderada · Orientación educativa ({timing}):
               </div>
               {compatibilityResult.moderateCautions.map((caution, idx) => (
                 <div key={`${caution.ingredients.join('-')}-${idx}`} className="space-y-0.5">
                   <p className="leading-snug">{caution.reason}</p>
-                  <p className="text-[11px] text-amber-800 font-medium leading-snug">
+                  <p className="text-[11px] text-[#6B3E09] font-semibold leading-snug">
                     Alternativa sugerida: {caution.alternativeSolution}
                   </p>
                 </div>
@@ -732,7 +907,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
           )}
 
           {additionalWarnings.length > 0 && (
-            <div className="mt-2 p-2 bg-amber-50 border border-amber-300 rounded-lg text-xs text-amber-900 space-y-1">
+            <div className="mt-2.5 p-2.5 bg-[#F4E6CB] border border-[#C19A4B]/60 rounded-xl text-xs text-[#4B3510] space-y-1">
               {additionalWarnings.map((warning, idx) => (
                 <p key={idx} className="leading-snug">
                   {warning}
@@ -742,8 +917,8 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
           )}
 
           {timing === 'AM' && !selectedIngredients.some((i) => i.family === 'filtros') && (
-            <div className="mt-2 p-2 bg-amber-50 border border-amber-300 rounded-lg text-xs text-amber-900 flex items-center gap-1.5">
-              <Sun className="w-4 h-4 text-amber-500 shrink-0" />
+            <div className="mt-2.5 p-2.5 bg-[#F4E6CB] border border-[#C19A4B]/65 rounded-xl text-xs text-[#4B3510] flex items-center gap-2">
+              <Sun className="w-4 h-4 text-[#9A6011] shrink-0" />
               <span>
                 <strong>Aviso de día:</strong> Te falta el protector solar SPF 50+. Es indispensable en la mañana.
               </span>
@@ -760,7 +935,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
         />
 
         {/* Non-blocking, collapsible Maestro Alquimio consultation drawer inside scroll area */}
-        <div className="rounded-2xl border border-amber-300/90 bg-amber-50/70 overflow-hidden">
+        <div className="rounded-2xl border border-[#D4AC62]/45 bg-[#15243A] overflow-hidden shadow-md">
           <button
             type="button"
             data-testid="builder-mentor-toggle"
@@ -768,21 +943,21 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
               soundFx.playClick();
               setIsMentorExpanded((prev) => !prev);
             }}
-            className="w-full px-3 py-2 flex items-center justify-between gap-2 text-xs font-serif font-bold text-amber-950 hover:bg-amber-100/70 transition-colors"
+            className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-serif font-bold text-[#F2EADB] hover:bg-[#1C2F4B] transition-colors"
           >
-            <span className="flex items-center gap-1.5 truncate">
-              <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <span className="flex items-center gap-2 truncate">
+              <Sparkles className="w-3.5 h-3.5 text-[#83D9D1] shrink-0" />
               <span className="truncate">
                 Maestro Alquimio · {mentorSpeech ? mentorSpeech.split('\n')[0] : 'Consultar consejo y compatibilidad'}
               </span>
             </span>
-            <span className="text-[11px] font-sans font-bold text-amber-800 shrink-0">
+            <span className="text-[11px] font-sans font-bold text-[#EBD08F] shrink-0">
               {isMentorExpanded ? 'Ocultar ▲' : 'Consultar ▼'}
             </span>
           </button>
 
           {isMentorExpanded && (
-            <div className="p-2 pt-0">
+            <div className="p-2.5 pt-0">
               <MaestroAlquimioDialog
                 currentSpeech={mentorSpeech}
                 mood={mentorMood}
@@ -794,15 +969,15 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
         </div>
       </div>
 
-      {/* 4. Bottom Test Routine Action Bar */}
-      <div className="p-2.5 sm:p-3 bg-white border-t border-amber-300/80 shrink-0 flex flex-wrap items-center justify-between gap-2 shadow-md">
+      {/* 4. Bottom Test Routine Action Bar Integrated with Dark Game Frame */}
+      <div className="p-2.5 sm:px-4 sm:py-3 bg-gradient-to-r from-[#0F1829] via-[#152338] to-[#1A2D45] border-t border-[#83D9D1]/25 shrink-0 flex flex-wrap items-center justify-between gap-2 shadow-[0_-8px_24px_rgba(4,9,20,0.45)]">
         <button
           type="button"
           data-testid="builder-quiz-btn"
           onClick={onStartRoutineQuiz}
-          className="min-h-[40px] py-2 px-3 text-xs font-serif font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-xl border border-amber-300 flex items-center justify-center gap-1.5 transition-all"
+          className="dt-btn-secondary-dark min-h-[40px] py-2 px-3 rounded-xl text-xs font-serif font-bold flex items-center justify-center gap-1.5"
         >
-          <Award className="w-4 h-4 text-amber-700" />
+          <Award className="w-4 h-4 text-[#EBD08F]" />
           <span>Mini Quiz</span>
         </button>
 
@@ -812,9 +987,9 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
             data-testid="builder-mix-btn"
             onClick={handleExecuteMix}
             disabled={selectedIngredients.length === 0}
-            className="min-h-[40px] py-2 px-3 rounded-xl text-xs font-serif font-bold bg-[#0B2B4A] hover:bg-[#143B63] disabled:opacity-45 text-white border border-sky-400/40 shadow-xs flex items-center justify-center gap-1.5 transition-all"
+            className="dt-btn-spirit min-h-[40px] py-2 px-3 rounded-xl text-xs font-serif font-bold disabled:opacity-45 flex items-center justify-center gap-1.5"
           >
-            <FlaskConical className="w-4 h-4 text-sky-300" />
+            <FlaskConical className="w-4 h-4 text-[#83D9D1]" />
             <span>Mezclar en Caldero</span>
           </button>
 
@@ -823,10 +998,10 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
             data-testid="builder-apply-btn"
             onClick={handleApplyToSkin}
             disabled={selectedIngredients.length === 0}
-            className={`min-h-[40px] py-2 px-3 sm:px-4 rounded-xl text-xs font-serif font-black text-white shadow-sm flex items-center justify-center gap-1.5 transition-all disabled:opacity-45 ${
+            className={`min-h-[40px] py-2 px-3.5 sm:px-4 rounded-xl text-xs font-serif font-bold shadow-md flex items-center justify-center gap-1.5 transition-all disabled:opacity-45 ${
               hasConflicts
-                ? 'bg-rose-600 hover:bg-rose-700'
-                : 'bg-[#10B981] hover:bg-emerald-600'
+                ? 'bg-gradient-to-b from-[#C74343] to-[#982B2B] hover:brightness-110 text-white border border-[#FCA5A5]/50'
+                : 'bg-gradient-to-b from-[#23966F] to-[#176E51] hover:brightness-110 text-[#F7FBF9] border border-[#83D9D1]/45'
             }`}
           >
             <Sparkles className="w-4 h-4" />

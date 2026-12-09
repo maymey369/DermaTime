@@ -55,30 +55,40 @@ export const IngredientShelvesDrawer: React.FC<IngredientShelvesDrawerProps> = (
   });
 
   return (
-    <div className={`flex flex-col bg-[#FDFBF7] rounded-2xl border-2 border-amber-300/80 shadow-md overflow-hidden ${className}`}>
-      {/* 1. Apothecary Wooden Drawers Bar (Family Tabs) */}
-      <div className="bg-[#1C130B] p-2.5 border-b border-amber-600/50">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="font-serif font-black text-xs text-amber-200 uppercase tracking-wider flex items-center gap-1.5">
-            <span className="text-amber-400">⚗️</span>
-            Estantes de Familias Químicas
+    <section
+      aria-label="Estantes de Familias Químicas"
+      className={`flex flex-col dt-apothecary-wood rounded-2xl border border-[#D4AC62]/45 shadow-[0_14px_34px_rgba(4,9,20,0.48)] overflow-hidden ${className}`}
+    >
+      {/* 1. Apothecary Shelf Header & Family Controls */}
+      <div className="bg-gradient-to-b from-[#1A2840] to-[#121D30] px-3 py-2.5 border-b border-[#D4AC62]/35">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span className="font-serif font-bold text-xs sm:text-[13px] text-[#EBD08F] tracking-wide flex items-center gap-1.5">
+            <FlaskConical className="w-3.5 h-3.5 text-[#83D9D1] shrink-0" />
+            <span>Estantes de Familias Químicas</span>
           </span>
-          <span className="text-[10px] text-amber-300/80 font-sans">
-            Toca un activo para agregarlo al matraz
+          <span className="text-[11px] text-[#B9CCE0] font-sans">
+            Toca un activo para incorporarlo al matraz
           </span>
         </div>
 
-        {/* Scrollable Family Buttons */}
-        <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+        {/* Scrollable Alchemical Shelf Tabs */}
+        <div
+          role="tablist"
+          aria-label="Familias químicas"
+          className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none"
+        >
           <button
+            type="button"
+            role="tab"
+            aria-selected={selectedFamily === 'todas'}
             onClick={() => {
               setSelectedFamily('todas');
               soundFx.playClick();
             }}
-            className={`px-2.5 py-1 rounded-xl text-xs font-serif font-bold shrink-0 transition-all border ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-serif font-bold shrink-0 transition-all whitespace-nowrap min-h-[34px] ${
               selectedFamily === 'todas'
-                ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-xs'
-                : 'bg-white/10 text-amber-200 border-white/10 hover:bg-white/15'
+                ? 'dt-btn-primary'
+                : 'bg-[#1A2B44]/85 text-[#D8E2EE] border border-[#83D9D1]/20 hover:border-[#D4AC62]/60 hover:text-[#FAF3E3]'
             }`}
           >
             Todas
@@ -88,19 +98,22 @@ export const IngredientShelvesDrawer: React.FC<IngredientShelvesDrawerProps> = (
             const isSelected = selectedFamily === fam.id;
             return (
               <button
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
                 key={fam.id}
                 data-testid={`drawer-family-${fam.id}`}
                 onClick={() => {
                   setSelectedFamily(fam.id);
                   soundFx.playClick();
                 }}
-                className={`px-2.5 py-1 rounded-xl text-xs font-serif font-bold shrink-0 transition-all flex items-center gap-1.5 border ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-serif font-bold shrink-0 transition-all flex items-center gap-1.5 whitespace-nowrap min-h-[34px] ${
                   isSelected
-                    ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-xs'
-                    : 'bg-white/10 text-amber-200 border-white/10 hover:bg-white/15'
+                    ? 'dt-btn-primary'
+                    : 'bg-[#1A2B44]/85 text-[#D8E2EE] border border-[#83D9D1]/20 hover:border-[#D4AC62]/60 hover:text-[#FAF3E3]'
                 }`}
               >
-                <span>{fam.icon}</span>
+                <span aria-hidden="true">{fam.icon}</span>
                 <span>{fam.name}</span>
               </button>
             );
@@ -108,103 +121,123 @@ export const IngredientShelvesDrawer: React.FC<IngredientShelvesDrawerProps> = (
         </div>
       </div>
 
-      {/* 2. Search & Active Family Sub-Banner */}
-      <div className="px-3 py-2 bg-amber-50/70 border-b border-amber-200/70 flex items-center justify-between gap-2">
-        <div className="relative flex-1">
-          <Search className="w-3.5 h-3.5 text-amber-700 absolute left-2.5 top-1/2 -translate-y-1/2" />
+      {/* 2. Search & Active Family Description Bar */}
+      <div className="px-3 py-2 bg-[#0E1828]/90 border-b border-[#83D9D1]/18 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="relative flex-1 sm:max-w-xs">
+          <Search className="w-3.5 h-3.5 text-[#83D9D1] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
-            placeholder="Buscar ingrediente por nombre o beneficio..."
+            aria-label="Buscar ingrediente por nombre o beneficio"
+            placeholder="Buscar activo o beneficio..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white text-xs pl-8 pr-3 py-1 rounded-lg border border-amber-300 focus:outline-none focus:ring-1 focus:ring-amber-500 font-sans"
+            className="w-full bg-[#15243B] text-[#F2EADB] placeholder:text-[#8FA4BF] text-xs pl-8 pr-3 py-1.5 rounded-lg border border-[#D4AC62]/35 focus:outline-none focus:border-[#83D9D1] font-sans min-h-[34px]"
           />
         </div>
 
         {selectedFamily !== 'todas' && (
-          <span className="text-[11px] font-semibold text-amber-900 hidden sm:inline">
+          <p className="text-[11px] font-medium text-[#D8E3F0] leading-snug sm:text-right flex-1">
             {CHEMICAL_FAMILIES[selectedFamily].description}
-          </span>
+          </p>
         )}
       </div>
 
-      {/* 3. Ingredient Cards on Shelf Grid */}
-      <div className="p-2.5 sm:p-3 overflow-y-auto max-h-[38dvh] sm:max-h-[290px] grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
-        {filteredIngredients.map((ing) => {
-          const isAdded = flaskIds.includes(ing.id);
-          const fam = CHEMICAL_FAMILIES[ing.family];
+      {/* 3. Apothecary Compartments Grid (Warm Parchment & Brass Hairlines) */}
+      <div className="p-2.5 sm:p-3 bg-[#0E1728]/70 overflow-y-auto max-h-[38dvh] sm:max-h-[300px] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {filteredIngredients.length === 0 ? (
+          <div className="col-span-full py-6 text-center text-xs text-[#C6D5E6] font-serif">
+            No hay activos en este estante que coincidan con «{searchQuery}».
+          </div>
+        ) : (
+          filteredIngredients.map((ing) => {
+            const isAdded = flaskIds.includes(ing.id);
+            const fam = CHEMICAL_FAMILIES[ing.family];
 
-          return (
-            <div
-              key={ing.id}
-              className={`p-2.5 rounded-xl border text-xs transition-all flex flex-col justify-between ${
-                isAdded
-                  ? 'bg-emerald-50/80 border-emerald-300 shadow-2xs'
-                  : 'bg-white border-amber-200/90 hover:border-amber-400'
-              }`}
-            >
-              <div>
-                {/* Header row */}
-                <div className="flex items-start justify-between gap-1 mb-1">
-                  <span className="font-serif font-black text-slate-900 leading-snug">
-                    {ing.name}
-                  </span>
-                  <span
-                    className={`text-[9px] font-bold px-1.5 py-0.2 rounded uppercase shrink-0 ${fam.badgeBg}`}
-                  >
-                    {fam.icon} {ing.level}
-                  </span>
+            return (
+              <div
+                key={ing.id}
+                className={`p-3 rounded-xl border text-xs transition-all flex flex-col justify-between ${
+                  isAdded
+                    ? 'bg-gradient-to-b from-[#DFEFE7] to-[#CDE5D9] border-[#3D7F63] ring-1 ring-[#6BBF9B]/70 shadow-[0_4px_14px_rgba(61,127,99,0.22)]'
+                    : 'dt-apothecary-tray border-[#C39B51]/55 hover:border-[#D4AC62] shadow-[0_4px_12px_rgba(4,9,20,0.28)]'
+                }`}
+              >
+                <div>
+                  {/* Header row: Title + Legible Intensity Label */}
+                  <div className="flex items-start justify-between gap-2 mb-1.5">
+                    <div className="flex items-start gap-2 min-w-0">
+                      <span
+                        aria-hidden="true"
+                        className="w-2.5 h-2.5 rounded-full border border-[#1B2434]/35 mt-1 shrink-0"
+                        style={{ backgroundColor: ing.liquidColor }}
+                      />
+                      <span className="font-serif font-bold text-[13px] text-[#182233] leading-snug break-words">
+                        {ing.name}
+                      </span>
+                    </div>
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 whitespace-nowrap tracking-wide capitalize ${
+                        ing.level === 'avanzada'
+                          ? 'bg-[#7F1D1D]/12 text-[#7F1D1D] border-[#991B1B]/30'
+                          : ing.level === 'moderada'
+                            ? 'bg-[#78350F]/12 text-[#78350F] border-[#92400E]/30'
+                            : 'bg-[#14532D]/12 text-[#14532D] border-[#166534]/30'
+                      }`}
+                    >
+                      {fam.icon} {ing.level}
+                    </span>
+                  </div>
+
+                  {/* Scientific benefit description */}
+                  <p className="text-[11px] sm:text-xs text-[#2B374B] line-clamp-2 mb-2 leading-relaxed">
+                    {ing.whatItDoes}
+                  </p>
                 </div>
 
-                {/* Short benefit */}
-                <p className="text-[11px] text-slate-600 line-clamp-2 mb-1.5 leading-snug">
-                  {ing.whatItDoes}
-                </p>
-              </div>
+                {/* Bottom Shelf Actions with subtle gold hairline */}
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#B8924A]/30 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => onInspectCard(ing)}
+                    className="dt-btn-secondary-parchment text-[11px] font-serif font-bold flex items-center gap-1 px-2.5 py-1 rounded-lg min-h-[32px]"
+                  >
+                    <BookOpen className="w-3 h-3 text-[#7C5B21]" />
+                    <span>Ver Tarjeta ↷</span>
+                  </button>
 
-              {/* Bottom Shelf Actions */}
-              <div className="flex items-center justify-between pt-1.5 border-t border-amber-100 mt-1">
-                <button
-                  onClick={() => onInspectCard(ing)}
-                  className="text-[10px] font-bold text-amber-800 hover:text-amber-950 flex items-center gap-1 bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded border border-amber-200 transition-all"
-                >
-                  <BookOpen className="w-3 h-3 text-amber-600" />
-                  <span>Ver Tarjeta ↷</span>
-                </button>
-
-                <button
-                  data-testid={isAdded ? `drawer-ing-remove-${ing.id}` : `drawer-ing-add-${ing.id}`}
-                  onClick={() => {
-                    soundFx.playClick();
-                    if (isAdded) {
-                      onRemoveIngredient(ing.id);
-                    } else {
-                      onAddIngredient(ing);
-                    }
-                  }}
-                  className={`py-1 px-2.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 shadow-2xs ${
-                    isAdded
-                      ? 'bg-rose-100 text-rose-700 hover:bg-rose-200 border border-rose-300'
-                      : 'bg-[#0B2B4A] hover:bg-[#0B2B4A]/90 text-white'
-                  }`}
-                >
-                  {isAdded ? (
-                    <>
-                      <Trash2 className="w-3 h-3" />
-                      <span>Quitar</span>
-                    </>
-                  ) : (
-                    <>
-                      <FlaskConical className="w-3 h-3 text-[#0EA5E9]" />
-                      <span>Al Matraz +</span>
-                    </>
-                  )}
-                </button>
+                  <button
+                    type="button"
+                    data-testid={isAdded ? `drawer-ing-remove-${ing.id}` : `drawer-ing-add-${ing.id}`}
+                    onClick={() => {
+                      soundFx.playClick();
+                      if (isAdded) {
+                        onRemoveIngredient(ing.id);
+                      } else {
+                        onAddIngredient(ing);
+                      }
+                    }}
+                    className={`py-1 px-3 rounded-lg text-xs font-serif font-bold flex items-center gap-1.5 min-h-[32px] ${
+                      isAdded ? 'dt-btn-danger-soft' : 'dt-btn-spirit'
+                    }`}
+                  >
+                    {isAdded ? (
+                      <>
+                        <Trash2 className="w-3 h-3" />
+                        <span>Quitar</span>
+                      </>
+                    ) : (
+                      <>
+                        <FlaskConical className="w-3 h-3 text-[#83D9D1]" />
+                        <span>Al Matraz +</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </div>
-    </div>
+    </section>
   );
 };

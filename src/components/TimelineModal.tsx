@@ -434,14 +434,16 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                   const isHere = era.id === currentEra.id;
                   const isVisited = visitedEraIds.includes(era.id);
                   const eraDone = completedMissionEraIds.includes(era.id);
+                  const placeLabelAbove = idx === 1 || idx === 3;
 
                   return (
                     <button
                       key={era.id}
                       type="button"
+                      data-testid={`timeline-desktop-era-${era.id}`}
                       onClick={() => handleSelectEra(era)}
                       style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-                      className="group absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center text-center focus-visible:outline-2 focus-visible:outline-[#83D9D1] z-10"
+                      className="group absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center text-center focus-visible:outline-2 focus-visible:outline-[#83D9D1] z-10"
                     >
                       <div className="relative flex items-center justify-center">
                         {(isHere || isFocused) && (
@@ -487,7 +489,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                           active={isFocused || isHere}
                           visited={isVisited}
                           className={`relative transition-transform duration-200 group-hover:scale-108 ${
-                            !isVisited && !isFocused ? 'opacity-65 saturate-75' : ''
+                            !isVisited && !isFocused ? 'opacity-80 saturate-90' : ''
                           }`}
                         />
 
@@ -502,35 +504,44 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                         {!isVisited && (
                           <span
                             title="Por descubrir"
-                            className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#101929] border border-[#4E6484] flex items-center justify-center text-[#8FA2BE]"
+                            className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#101929] border border-[#5B7497] flex items-center justify-center text-[#B2C3DB]"
                           >
                             <Lock className="w-2.5 h-2.5" />
                           </span>
                         )}
                       </div>
 
-                      {/* Unboxed Floating Title & Generous Separation */}
-                      <div className="mt-3 pointer-events-none max-w-[136px] px-1">
-                        <div className="font-mono text-[10px] text-[#D4AC62]/90 tracking-wider leading-none">
+                      {/* High-Legibility Label Anchored Above/Below Medallion Clear of Astral Arcs */}
+                      <div
+                        data-testid={`timeline-desktop-label-${era.id}`}
+                        className={`pointer-events-none absolute left-1/2 -translate-x-1/2 w-[166px] px-2 py-1 rounded-lg bg-[#0A1323]/88 backdrop-blur-[2px] border border-[#83D9D1]/16 shadow-[0_4px_14px_rgba(4,9,20,0.86)] ${
+                          placeLabelAbove ? 'bottom-full mb-2.5' : 'top-full mt-2.5'
+                        }`}
+                      >
+                        <div
+                          className={`font-mono text-[11px] lg:text-[11.5px] font-medium tracking-wide leading-snug ${
+                            isFocused || isVisited ? 'text-[#EBD08F]' : 'text-[#D4AC62]'
+                          }`}
+                        >
                           {ROMAN_NUMERALS[idx]} · {era.period}
                         </div>
                         <div
-                          className={`font-serif font-bold text-xs leading-snug mt-1 drop-shadow-[0_2px_6px_rgba(4,9,20,0.95)] ${
+                          className={`font-serif font-bold text-[13px] lg:text-[14px] leading-snug mt-0.5 ${
                             isFocused
-                              ? 'text-[#FAF3E3]'
+                              ? 'text-[#FFF9EC]'
                               : isVisited
-                                ? 'text-[#DCE5F2]'
-                                : 'text-[#899BB5]'
+                                ? 'text-[#EEF3FA]'
+                                : 'text-[#C6D3E6]'
                           }`}
                         >
                           {era.name}
                         </div>
                         {isHere ? (
-                          <div className="text-[10px] font-semibold text-[#83D9D1] mt-0.5 leading-none">
+                          <div className="text-[11px] font-semibold text-[#83D9D1] mt-0.5 leading-tight">
                             Ubicación actual
                           </div>
                         ) : eraDone ? (
-                          <div className="text-[10px] font-medium text-[#6BBF9B] mt-0.5 leading-none">
+                          <div className="text-[11px] font-semibold text-[#6BBF9B] mt-0.5 leading-tight">
                             Completada
                           </div>
                         ) : null}

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   GameMode,
   CameraPerspective,
@@ -188,6 +188,9 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
   const [showMentorBubble, setShowMentorBubble] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true
   );
+  const [isMentorTextExpanded, setIsMentorTextExpanded] = useState(false);
+  const [hasOverflowingMentorText, setHasOverflowingMentorText] = useState(false);
+  const mentorTextRef = useRef<HTMLParagraphElement | null>(null);
   const [showCauldronDetails, setShowCauldronDetails] = useState(true);
   const isShelfView = activePerspective === 'ingredientes';
   const isCauldronView = activeMode === 'alquimia' && activePerspective === 'experimentacion';
@@ -197,11 +200,38 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
   const health = calculateSkinHealthScore(skinState);
   const familyIndex = FAMILY_IDS.indexOf(selectedFamily);
 
+  const resolvedMentorText =
+    mentorBubbleText ||
+    (isHistoryMode
+      ? `Época actual: ${currentEra.name}. Toca el astrolabio o los recipientes del estante para comparar práctica histórica y evidencia actual.`
+      : isShelfView
+        ? 'Toca cualquier frasco del estante para seleccionarlo o mantén pulsado para abrir su ficha.'
+        : 'Explora los estantes, experimenta en el caldero o examina al Espíritu de la Piel.');
+
+  useEffect(() => {
+    setIsMentorTextExpanded(false);
+  }, [mentorBubbleText]);
+
   useEffect(() => {
     if (mentorExplainNonce > 0) {
       setShowMentorBubble(true);
     }
   }, [mentorExplainNonce]);
+
+  useEffect(() => {
+    if (!showMentorBubble) return;
+    const measureOverflow = () => {
+      const el = mentorTextRef.current;
+      if (!el || isMentorTextExpanded) return;
+      setHasOverflowingMentorText(el.scrollHeight > el.clientHeight + 2);
+    };
+    const raf = requestAnimationFrame(measureOverflow);
+    window.addEventListener('resize', measureOverflow);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', measureOverflow);
+    };
+  }, [resolvedMentorText, showMentorBubble, isMentorTextExpanded, isShelfView]);
 
   const handleNextFamily = () => {
     soundFx.playClick();
@@ -249,7 +279,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
     <>
       {/* 1. TOP COMPACT BAR (<15% screen coverage) */}
       <header className="fixed top-0 left-0 right-0 z-30 pointer-events-none p-1.5 sm:p-2.5">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-1 sm:gap-2">
           {/* Left: Clickable Era Seal -> Opens Astrolabio Temporal */}
           <button
             type="button"
@@ -257,11 +287,14 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
               soundFx.playClick();
               onOpenTimeline?.();
             }}
-            className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl dt-hud-glass border border-[#D4AC62]/55 hover:border-[#83D9D1]/80 text-[#F2EADB] shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all whitespace-nowrap shrink-0 min-h-[38px]"
+            className="pointer-events-auto flex items-center gap-1 min-[375px]:gap-1.5 sm:gap-2 px-2 min-[375px]:px-2.5 sm:px-3 py-1.5 rounded-xl dt-hud-glass border border-[#D4AC62]/55 hover:border-[#83D9D1]/80 text-[#F2EADB] shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all whitespace-nowrap shrink-0 min-h-[36px] min-[375px]:min-h-[38px]"
             title="Abrir Astrolabio Temporal (5 Épocas)"
           >
             <EraMedallion eraId={currentEra.id} size={20} visited active className="shrink-0" />
-            <span className="font-serif font-bold text-xs text-[#F2EADB] max-w-[80px] xs:max-w-none truncate">
+            <span
+              data-testid="hud-era-name"
+              className="font-serif font-bold text-xs text-[#F2EADB] max-w-[78px] min-[375px]:max-w-[175px] sm:max-w-none truncate"
+            >
               {currentEra.name}
             </span>
             <Compass className="w-3.5 h-3.5 text-[#83D9D1] shrink-0" />
@@ -274,7 +307,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
               soundFx.playClick();
               onOpenEvolution?.();
             }}
-            className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl dt-hud-glass border border-[#83D9D1]/40 hover:border-[#83D9D1]/85 text-[#F2EADB] shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all whitespace-nowrap shrink-0 min-h-[38px]"
+            className="pointer-events-auto flex items-center gap-1 min-[375px]:gap-1.5 sm:gap-2 px-2 min-[375px]:px-2.5 sm:px-3 py-1.5 rounded-xl dt-hud-glass border border-[#83D9D1]/40 hover:border-[#83D9D1]/85 text-[#F2EADB] shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all whitespace-nowrap shrink-0 min-h-[36px] min-[375px]:min-h-[38px]"
             title="Ver evolución cutánea y exposición acumulada"
             aria-label="Ver evolución cutánea"
           >
@@ -285,7 +318,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
             />
             <div className="text-xs font-semibold flex items-center gap-1">
               <span>
-                <span className="hidden xs:inline text-[#C8D4E3]">Piel </span>
+                <span className="hidden sm:inline text-[#C8D4E3]">Piel </span>
                 <span
                   className={`font-mono tabular-nums ${
                     health >= 70 ? 'text-[#6BBF9B]' : health >= 40 ? 'text-[#EBD08F]' : 'text-[#D98583]'
@@ -331,9 +364,9 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
               </button>
             )}
 
-            <div className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl dt-hud-glass border border-[#B9ACDF]/45 text-[#F2EADB] text-xs font-semibold shadow-[0_8px_22px_rgba(6,12,24,0.48)] whitespace-nowrap min-h-[38px]">
+            <div className="flex items-center gap-1 px-2 min-[375px]:px-2.5 sm:px-3 py-1.5 rounded-xl dt-hud-glass border border-[#B9ACDF]/45 text-[#F2EADB] text-xs font-semibold shadow-[0_8px_22px_rgba(6,12,24,0.48)] whitespace-nowrap min-h-[36px] min-[375px]:min-h-[38px]">
               <Sparkles className="w-3.5 h-3.5 text-[#83D9D1] shrink-0" />
-              <span className="font-mono tabular-nums">{score} <span className="hidden xs:inline">pts</span></span>
+              <span className="font-mono tabular-nums">{score} <span className="hidden sm:inline">pts</span></span>
             </div>
 
             <button
@@ -342,7 +375,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                 soundFx.playClick();
                 onOpenSettings();
               }}
-              className="p-2 rounded-xl dt-hud-glass border border-[#D4AC62]/55 hover:border-[#83D9D1]/80 text-[#EBD08F] hover:text-[#F2EADB] shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0"
+              className="p-1.5 min-[375px]:p-2 rounded-xl dt-hud-glass border border-[#D4AC62]/55 hover:border-[#83D9D1]/80 text-[#EBD08F] hover:text-[#F2EADB] shadow-[0_8px_22px_rgba(6,12,24,0.48)] transition-all min-h-[36px] min-w-[34px] min-[375px]:min-h-[38px] min-[375px]:min-w-[38px] flex items-center justify-center shrink-0"
               title="Menú y Ajustes"
               aria-label="Abrir menú del laboratorio"
             >
@@ -371,7 +404,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
           title="Vista Panorámica del Laboratorio"
         >
           <Box className="w-3.5 h-3.5" />
-          <span className="hidden xs:inline">Panorámica</span>
+          <span className="hidden sm:inline">Panorámica</span>
         </button>
 
         <button
@@ -453,8 +486,8 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
           data-testid="mentor-bubble"
           className={`fixed z-30 pointer-events-auto animate-fadeIn ${
             isShelfView
-              ? 'bottom-20 left-2 sm:left-3 max-w-[260px]'
-              : 'top-24 left-2 sm:left-3 max-w-[min(285px,calc(100vw-4.4rem))]'
+              ? 'bottom-20 left-2 sm:left-3 max-w-[min(270px,calc(100vw-1rem))]'
+              : 'top-24 left-2 sm:left-3 max-w-[min(295px,calc(100vw-4.4rem))]'
           }`}
         >
           <div
@@ -462,7 +495,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
               soundFx.playClick();
               onTapMentor();
             }}
-            className="relative dt-hud-glass border border-[#B9ACDF]/48 ring-1 ring-inset ring-[#83D9D1]/20 rounded-xl p-2.5 sm:p-3 shadow-[0_14px_32px_rgba(5,10,22,0.58)] cursor-pointer hover:border-[#83D9D1]/75 transition-all max-h-[30vh] overflow-y-auto"
+            className="relative dt-hud-glass border border-[#B9ACDF]/48 ring-1 ring-inset ring-[#83D9D1]/20 rounded-xl p-2.5 sm:p-3 shadow-[0_14px_32px_rgba(5,10,22,0.58)] cursor-pointer hover:border-[#83D9D1]/75 transition-all"
           >
             <div className="flex items-center justify-between gap-2 mb-1 text-[11px] font-serif font-bold text-[#EBD08F]">
               <div className="flex items-center gap-1.5 min-w-0">
@@ -485,14 +518,41 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                 ✕
               </button>
             </div>
-            <p className="text-xs text-[#E8EEF5] leading-snug break-words">
-              {mentorBubbleText ||
-                (isHistoryMode
-                  ? `Época actual: ${currentEra.name}. Toca el astrolabio o los recipientes del estante para comparar práctica histórica y evidencia actual.`
-                  : isShelfView
-                    ? 'Toca cualquier frasco del estante para seleccionarlo o mantén pulsado para abrir su ficha.'
-                    : 'Explora los estantes, experimenta en el caldero o examina al Espíritu de la Piel.')}
-            </p>
+
+            <div
+              data-testid="mentor-bubble-body"
+              className={
+                isMentorTextExpanded
+                  ? 'max-h-[26dvh] overflow-y-auto overscroll-contain pr-1'
+                  : ''
+              }
+            >
+              <p
+                ref={mentorTextRef}
+                className={`text-xs text-[#E8EEF5] leading-snug break-words whitespace-pre-line ${
+                  !isMentorTextExpanded ? 'line-clamp-2' : ''
+                }`}
+              >
+                {resolvedMentorText}
+              </p>
+            </div>
+
+            {(hasOverflowingMentorText || isMentorTextExpanded) && (
+              <button
+                type="button"
+                data-testid="mentor-expand-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  soundFx.playClick();
+                  setIsMentorTextExpanded((prev) => !prev);
+                }}
+                className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-serif font-bold text-[#83D9D1] hover:text-[#EBD08F] transition-colors"
+              >
+                <span>
+                  {isMentorTextExpanded ? 'Contraer consejo ▲' : 'Leer consejo completo ▼'}
+                </span>
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -1085,8 +1145,8 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
                       title="Abrir Constructor de Rutinas AM y PM"
                     >
                       <FlaskConical className="w-3 h-3" />
-                      <span className="hidden xs:inline">Rutinas AM/PM</span>
-                      <span className="xs:hidden">Rutinas</span>
+                      <span className="hidden sm:inline">Rutinas AM/PM</span>
+                      <span className="sm:hidden">Rutinas</span>
                     </button>
                   )}
 

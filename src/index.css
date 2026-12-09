@@ -157,6 +157,24 @@
   color: #1f2430;
 }
 
+/* Historical Apothecary Wood & Obsidian Workbench Surface */
+.dt-apothecary-wood {
+  background:
+    radial-gradient(circle at 16% 0%, rgba(131, 217, 209, 0.08), transparent 45%),
+    radial-gradient(circle at 88% 12%, rgba(212, 172, 98, 0.12), transparent 50%),
+    linear-gradient(180deg, #162236 0%, #111b2b 58%, #182334 100%);
+  color: #f2eadb;
+}
+
+/* Warm Aged Parchment Compartment for Apothecary Cards & Matraz Bed (no stark white) */
+.dt-apothecary-tray {
+  background:
+    radial-gradient(circle at 14% 10%, rgba(255, 249, 236, 0.72), transparent 56%),
+    radial-gradient(circle at 90% 88%, rgba(212, 172, 98, 0.16), transparent 50%),
+    linear-gradient(180deg, #f1e6d2 0%, #e6d7bd 100%);
+  color: #1b2434;
+}
+
 /* 20th Century Retro Scientific Archive (Warm Cream + Sage + Whisper Petrol) */
 .dt-retro-archive-surface {
   background:
