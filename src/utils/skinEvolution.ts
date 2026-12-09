@@ -434,7 +434,7 @@ export function getMythProfile(myth: ModernMyth, currentEraId: string): Exposure
       isHarmfulPractice: true,
     };
   }
-  if (myth.id === 'mito_bicarbonato' || myth.id === 'mito_azucar_friccion') {
+  if (myth.id === 'mito_bicarbonato' || myth.id === 'mito_azucar_friccion' || myth.id === 'mito_pegamento_poros') {
     return {
       category: 'experiment',
       eraId: currentEraId,
@@ -445,17 +445,28 @@ export function getMythProfile(myth: ModernMyth, currentEraId: string): Exposure
       isHarmfulPractice: true,
     };
   }
-  if (myth.id === 'mito_pasta_dental') {
+  if (myth.id === 'mito_pasta_dental' || myth.id === 'mito_ajo_granos' || myth.id === 'mito_vinagre_tonico') {
     return {
       category: 'experiment',
       eraId: currentEraId,
       oxidativeDelta: 8,
       irritationDelta: 15,
-      barrierDelta: 12,
+      barrierDelta: 13,
       isHarmfulPractice: true,
     };
   }
-  // tomate / arroz casero
+  if (myth.id === 'mito_arroz_casero') {
+    return {
+      category: 'experiment',
+      eraId: currentEraId,
+      careDelta: 1,
+      irritationDelta: 0,
+      barrierDelta: 0,
+      oxidativeDelta: 0,
+      isHarmfulPractice: false,
+    };
+  }
+  // tomate crudo
   return {
     category: 'experiment',
     eraId: currentEraId,

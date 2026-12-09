@@ -66,7 +66,7 @@ export const IngredientShelvesDrawer: React.FC<IngredientShelvesDrawerProps> = (
             <FlaskConical className="w-3.5 h-3.5 text-[#83D9D1] shrink-0" />
             <span>Estantes de Familias Químicas</span>
           </span>
-          <span className="text-[11px] text-[#B9CCE0] font-sans">
+          <span className="text-xs text-[#B9CCE0] font-sans">
             Toca un activo para incorporarlo al matraz
           </span>
         </div>
@@ -136,7 +136,7 @@ export const IngredientShelvesDrawer: React.FC<IngredientShelvesDrawerProps> = (
         </div>
 
         {selectedFamily !== 'todas' && (
-          <p className="text-[11px] font-medium text-[#D8E3F0] leading-snug sm:text-right flex-1">
+          <p className="text-xs font-medium text-[#D8E3F0] leading-snug sm:text-right flex-1">
             {CHEMICAL_FAMILIES[selectedFamily].description}
           </p>
         )}
@@ -176,7 +176,7 @@ export const IngredientShelvesDrawer: React.FC<IngredientShelvesDrawerProps> = (
                       </span>
                     </div>
                     <span
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 whitespace-nowrap tracking-wide capitalize ${
+                      className={`text-xs font-bold px-1.5 py-0.5 rounded border shrink-0 whitespace-nowrap tracking-wide capitalize ${
                         ing.level === 'avanzada'
                           ? 'bg-[#7F1D1D]/12 text-[#7F1D1D] border-[#991B1B]/30'
                           : ing.level === 'moderada'
@@ -189,7 +189,7 @@ export const IngredientShelvesDrawer: React.FC<IngredientShelvesDrawerProps> = (
                   </div>
 
                   {/* Scientific benefit description */}
-                  <p className="text-[11px] sm:text-xs text-[#2B374B] line-clamp-2 mb-2 leading-relaxed">
+                  <p className="text-xs text-[#2B374B] line-clamp-2 mb-2 leading-relaxed">
                     {ing.whatItDoes}
                   </p>
                 </div>
@@ -199,9 +199,9 @@ export const IngredientShelvesDrawer: React.FC<IngredientShelvesDrawerProps> = (
                   <button
                     type="button"
                     onClick={() => onInspectCard(ing)}
-                    className="dt-btn-secondary-parchment text-[11px] font-serif font-bold flex items-center gap-1 px-2.5 py-1 rounded-lg min-h-[32px]"
+                    className="dt-btn-secondary-parchment text-xs font-serif font-bold flex items-center gap-1 px-2.5 py-1 rounded-lg min-h-[32px]"
                   >
-                    <BookOpen className="w-3 h-3 text-[#7C5B21]" />
+                    <BookOpen className="w-3 h-3 text-[#5C4216]" aria-hidden="true" />
                     <span>Ver Tarjeta ↷</span>
                   </button>
 

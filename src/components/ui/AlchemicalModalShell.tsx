@@ -3,9 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { soundFx } from '../../utils/audio';
+import { useAccessibleModal } from '../../utils/useAccessibleModal';
 
 interface AlchemicalModalShellProps {
   isOpen?: boolean;
@@ -36,6 +37,15 @@ export const AlchemicalModalShell: React.FC<AlchemicalModalShellProps> = ({
   bodyClassName = 'p-5 sm:p-6',
   closeLabel = 'Cerrar ventana',
 }) => {
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useAccessibleModal({
+    isOpen,
+    onClose,
+    containerRef: panelRef,
+  });
+
   if (!isOpen) return null;
 
   const surfaceClass =
@@ -65,10 +75,12 @@ export const AlchemicalModalShell: React.FC<AlchemicalModalShellProps> = ({
       }}
       role="dialog"
       aria-modal="true"
-      aria-label={title}
+      aria-labelledby={titleId}
     >
       <div
-        className={`relative w-full ${maxWidthClass} max-h-[94vh] max-h-[94dvh] flex flex-col overflow-hidden rounded-2xl border shadow-[0_30px_80px_rgba(4,9,20,0.78)] ring-1 ring-inset ring-[#B9ACDF]/15 animate-fadeIn ${surfaceClass}`}
+        ref={panelRef}
+        tabIndex={-1}
+        className={`relative w-full ${maxWidthClass} max-h-[94vh] max-h-[94dvh] flex flex-col overflow-hidden rounded-2xl border shadow-[0_30px_80px_rgba(4,9,20,0.78)] ring-1 ring-inset ring-[#B9ACDF]/15 animate-fadeIn focus:outline-none ${surfaceClass}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Atmospheric Diegetic Header (open, minimal, zero heavy gold frame clutter) */}
@@ -84,16 +96,22 @@ export const AlchemicalModalShell: React.FC<AlchemicalModalShellProps> = ({
 
           <div className="relative flex items-center gap-2.5 min-w-0 flex-1">
             {headerIcon && (
-              <div className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#1C2E49]/85 border border-[#83D9D1]/35 flex items-center justify-center text-[#83D9D1]">
+              <div
+                aria-hidden="true"
+                className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#1C2E49]/85 border border-[#83D9D1]/35 flex items-center justify-center text-[#83D9D1]"
+              >
                 {headerIcon}
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <h2 className="font-serif font-bold text-sm sm:text-base md:text-lg text-[#F7F0DF] tracking-wide leading-tight truncate">
+              <h2
+                id={titleId}
+                className="font-serif font-bold text-sm sm:text-base md:text-lg text-[#F7F0DF] tracking-wide leading-tight truncate"
+              >
                 {title}
               </h2>
               {subtitle && (
-                <p className="text-[11px] sm:text-xs text-[#C6D5E6]/85 leading-snug truncate mt-0.5">
+                <p className="text-xs text-[#D3E0EE] leading-snug truncate mt-0.5">
                   {subtitle}
                 </p>
               )}

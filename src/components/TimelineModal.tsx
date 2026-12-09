@@ -9,6 +9,7 @@ import { SkinEvolutionState } from '../utils/skinEvolution';
 import { CampaignProgressSummary } from '../utils/campaignProgress';
 import { soundFx } from '../utils/audio';
 import { getEraVisualTheme } from '../utils/eraTheme';
+import { usePrefersReducedMotion } from '../utils/usePrefersReducedMotion';
 import { AlchemicalModalShell } from './ui/AlchemicalModalShell';
 import { EraMedallion } from './ui/EraMedallion';
 import {
@@ -122,6 +123,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
   );
   const [mobileCodexPage, setMobileCodexPage] = useState<'indice' | 'folio'>('folio');
   const detailArticleRef = useRef<HTMLElement | null>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     if (isOpen) {
@@ -307,7 +309,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
           </button>
         </div>
 
-        <span className="hidden md:inline text-[11px] font-mono text-[#D4AC62]/90">
+        <span className="hidden md:inline text-xs font-mono text-[#D4AC62]">
           Foco: {focusedEra.name}
         </span>
       </nav>
@@ -441,6 +443,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                       key={era.id}
                       type="button"
                       data-testid={`timeline-desktop-era-${era.id}`}
+                      aria-label={`${era.name} (${era.period})${isHere ? ' · Ubicación actual' : eraDone ? ' · Completada' : ''}`}
                       onClick={() => handleSelectEra(era)}
                       style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
                       className="group absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center text-center focus-visible:outline-2 focus-visible:outline-[#83D9D1] z-10"
@@ -449,14 +452,16 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                         {(isHere || isFocused) && (
                           <span
                             aria-hidden="true"
-                            className={`absolute -inset-2.5 rounded-full blur-[6px] animate-softAura ${
+                            className={`absolute -inset-2.5 rounded-full blur-[6px] ${
+                              prefersReducedMotion ? '' : 'animate-softAura'
+                            } ${
                               isHere
                                 ? 'bg-radial from-[#83D9D1]/28 via-[#B9ACDF]/16 to-transparent'
                                 : 'bg-radial from-[#B9ACDF]/22 via-[#D4AC62]/14 to-transparent'
                             }`}
                           />
                         )}
-                        {isHere && (
+                        {isHere && !prefersReducedMotion && (
                           <>
                             <svg
                               width="12"
@@ -480,7 +485,9 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                         {isFocused && (
                           <span
                             aria-hidden="true"
-                            className="absolute -inset-2 rounded-full border border-dashed border-[#D4AC62]/75 animate-spin [animation-duration:22s]"
+                            className={`absolute -inset-2 rounded-full border border-dashed border-[#D4AC62]/75 ${
+                              prefersReducedMotion ? '' : 'animate-spin [animation-duration:22s]'
+                            }`}
                           />
                         )}
                         <EraMedallion
@@ -514,12 +521,12 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                       {/* High-Legibility Label Anchored Above/Below Medallion Clear of Astral Arcs */}
                       <div
                         data-testid={`timeline-desktop-label-${era.id}`}
-                        className={`pointer-events-none absolute left-1/2 -translate-x-1/2 w-[166px] px-2 py-1 rounded-lg bg-[#0A1323]/88 backdrop-blur-[2px] border border-[#83D9D1]/16 shadow-[0_4px_14px_rgba(4,9,20,0.86)] ${
+                        className={`pointer-events-none absolute left-1/2 -translate-x-1/2 w-[168px] px-2 py-1 rounded-lg bg-[#0A1323]/92 backdrop-blur-[2px] border border-[#83D9D1]/18 shadow-[0_4px_14px_rgba(4,9,20,0.86)] ${
                           placeLabelAbove ? 'bottom-full mb-2.5' : 'top-full mt-2.5'
                         }`}
                       >
                         <div
-                          className={`font-mono text-[11px] lg:text-[11.5px] font-medium tracking-wide leading-snug ${
+                          className={`font-mono text-xs font-medium tracking-wide leading-snug ${
                             isFocused || isVisited ? 'text-[#EBD08F]' : 'text-[#D4AC62]'
                           }`}
                         >
@@ -537,11 +544,11 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                           {era.name}
                         </div>
                         {isHere ? (
-                          <div className="text-[11px] font-semibold text-[#83D9D1] mt-0.5 leading-tight">
+                          <div className="text-xs font-semibold text-[#83D9D1] mt-0.5 leading-tight">
                             Ubicación actual
                           </div>
                         ) : eraDone ? (
-                          <div className="text-[11px] font-semibold text-[#6BBF9B] mt-0.5 leading-tight">
+                          <div className="text-xs font-semibold text-[#6BBF9B] mt-0.5 leading-tight">
                             Completada
                           </div>
                         ) : null}
@@ -588,10 +595,10 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 text-[10px] font-mono text-[#D4AC62]">
+                        <div className="flex items-center gap-2 text-xs font-mono text-[#D4AC62]">
                           <span>{ROMAN_NUMERALS[idx]}</span>
                           <span aria-hidden="true">·</span>
-                          <span className="text-[#AFC0D6]">{era.period}</span>
+                          <span className="text-[#BCCCE0]">{era.period}</span>
                           {isHere && (
                             <>
                               <span aria-hidden="true">·</span>
@@ -601,7 +608,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                         </div>
                         <div
                           className={`font-serif font-bold text-sm leading-snug ${
-                            isFocused ? 'text-[#FAF3E3]' : isVisited ? 'text-[#DCE5F2]' : 'text-[#8C9EB8]'
+                            isFocused ? 'text-[#FAF3E3]' : isVisited ? 'text-[#DCE5F2]' : 'text-[#B6C5D8]'
                           }`}
                         >
                           {era.name}
@@ -620,7 +627,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
             >
               {/* Era Kicker + Display Name */}
               <div className="space-y-2">
-                <div className="flex items-center gap-2 text-[11px] font-mono text-[#B9ACDF]">
+                <div className="flex items-center gap-2 text-xs font-mono text-[#B9ACDF]">
                   <span className="text-[#D4AC62] font-semibold">{eraTheme.eraTag}</span>
                   <span aria-hidden="true">·</span>
                   <span className="tabular-nums">{focusedEra.period}</span>
@@ -657,8 +664,8 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                 </div>
 
                 <div>
-                  <div className="font-serif font-bold text-[#D98583] mb-0.5 flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5" />
+                  <div className="font-serif font-bold text-[#E39C9A] mb-0.5 flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Desafío de la época</span>
                   </div>
                   <p className="text-[#EED3D2] leading-relaxed">
@@ -706,9 +713,9 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
                   <div className="flex items-center gap-1.5 text-[#D8E3F0]">
-                    <HelpCircle className="w-3.5 h-3.5 text-[#83D9D1] shrink-0" />
+                    <HelpCircle className="w-3.5 h-3.5 text-[#83D9D1] shrink-0" aria-hidden="true" />
                     <span>
                       Cuestionario:{' '}
                       <strong className={quizPassed ? 'text-[#6BBF9B]' : 'text-[#EBD08F]'}>
@@ -720,10 +727,10 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1.5 text-[#D8E3F0]">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#B9ACDF] shrink-0" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#B9ACDF] shrink-0" aria-hidden="true" />
                     <span className="truncate">
                       Insignia {focusedEra.badgeName}:{' '}
-                      <strong className={badgeUnlocked ? 'text-[#6BBF9B]' : 'text-[#9FB2CA]'}>
+                      <strong className={badgeUnlocked ? 'text-[#6BBF9B]' : 'text-[#B6C5D8]'}>
                         {badgeUnlocked ? 'Obtenida' : 'Pendiente'}
                       </strong>
                     </span>
@@ -732,19 +739,19 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#E8DFCE]">
                   <div className="flex items-center gap-2 min-w-0">
-                    <Award className="w-4 h-4 text-[#D4AC62] shrink-0" />
+                    <Award className="w-4 h-4 text-[#D4AC62] shrink-0" aria-hidden="true" />
                     <span className="truncate">
                       Recompensa: <strong className="font-serif text-[#FAF3E3]">{focusedEra.mission.rewardTitle}</strong>{' '}
                       <span className="font-mono tabular-nums text-[#83D9D1]">(+{focusedEra.mission.bonusPoints} pts)</span>
                     </span>
                   </div>
                   <span
-                    className={`font-semibold text-[11px] shrink-0 ${
+                    className={`font-semibold text-xs shrink-0 ${
                       eraFullyCompleted
                         ? 'text-[#6BBF9B]'
                         : missionDone
                           ? 'text-[#83D9D1]'
-                          : 'text-[#9FB2CA]'
+                          : 'text-[#B6C5D8]'
                     }`}
                   >
                     {eraFullyCompleted
@@ -860,7 +867,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
               <div className="md:sticky md:top-4 md:max-h-[calc(88dvh-10rem)] md:overflow-y-auto md:pr-1 space-y-5">
                 {/* Chapter Switcher (Switch between the 5 eras without closing the Codex) */}
                 <div className="pb-3.5 border-b border-current/12">
-                  <div className="text-[10px] font-mono uppercase tracking-widest opacity-65 mb-2">
+                  <div className="text-xs font-mono uppercase tracking-widest opacity-90 mb-2">
                     Capítulos de la Travesía
                   </div>
                   <div className="flex items-center justify-between gap-1">
@@ -873,15 +880,18 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                           type="button"
                           onClick={() => handleSelectEra(era)}
                           title={era.name}
+                          aria-label={`Capítulo ${ROMAN_NUMERALS[idx]}: ${era.name}`}
+                          aria-pressed={isFocused}
                           className={`relative px-2.5 py-1.5 rounded-lg font-serif font-bold text-xs transition-all min-h-[36px] flex items-center gap-1 ${
                             isFocused
                               ? 'bg-[#17243A] text-[#F2EADB] shadow-sm'
-                              : 'opacity-70 hover:opacity-100 hover:bg-black/5'
+                              : 'opacity-90 hover:opacity-100 hover:bg-black/5'
                           }`}
                         >
                           <span>{ROMAN_NUMERALS[idx]}</span>
                           {done && (
                             <span
+                              aria-hidden="true"
                               className={`w-1.5 h-1.5 rounded-full ${
                                 isFocused ? 'bg-[#83D9D1]' : 'bg-[#3D7F63]'
                               }`}
@@ -895,7 +905,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
 
                 {/* Chapter Mission Intro directly typeset on the page */}
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-[11px] font-mono opacity-75">
+                  <div className="flex items-center gap-2 text-xs font-mono opacity-90">
                     <span>Capítulo {ROMAN_NUMERALS[focusedIdx]}</span>
                     <span aria-hidden="true">·</span>
                     <span>{focusedEra.name}</span>
@@ -903,23 +913,23 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                   <h3 className={`font-serif font-bold text-base leading-snug ${eraTheme.titleColorClass}`}>
                     {focusedEra.mission.title}
                   </h3>
-                  <p className="text-xs leading-relaxed opacity-85">
+                  <p className="text-xs leading-relaxed opacity-95">
                     {focusedEra.mission.objective}
                   </p>
 
-                  <div className="pt-1 flex items-center justify-between text-[11px] font-semibold">
-                    <span className={missionDone ? 'text-[#1E543E]' : 'opacity-80'}>
+                  <div className="pt-1 flex items-center justify-between text-xs font-semibold">
+                    <span className={missionDone ? 'text-[#1E543E]' : 'opacity-95'}>
                       {missionDone
                         ? '✓ Misión completada'
                         : `Progreso: ${testedCountForFocused}/${focusedEra.treatments.length}`}
                     </span>
-                    <span className="font-mono opacity-75">+{focusedEra.mission.bonusPoints} pts</span>
+                    <span className="font-mono opacity-90">+{focusedEra.mission.bonusPoints} pts</span>
                   </div>
                 </div>
 
                 {/* Vertical Illuminated Table of Contents with Connecting Line */}
                 <div className="pt-2" role="listbox" aria-label="Prácticas de la época">
-                  <div className="text-[10px] font-mono uppercase tracking-widest opacity-65 mb-3">
+                  <div className="text-xs font-mono uppercase tracking-widest opacity-90 mb-3">
                     Índice de prácticas
                   </div>
 
@@ -945,7 +955,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                             setMobileCodexPage('folio');
                             requestAnimationFrame(() => {
                               detailArticleRef.current?.scrollIntoView({
-                                behavior: 'smooth',
+                                behavior: prefersReducedMotion ? 'auto' : 'smooth',
                                 block: 'nearest',
                               });
                             });
@@ -953,7 +963,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                           className={`relative w-full text-left py-2.5 pl-4 pr-2.5 rounded-lg transition-all flex items-start justify-between gap-2 min-h-[52px] ${
                             isSelected
                               ? 'bg-[#17243A]/9 text-[#111D30]'
-                              : 'hover:bg-black/4 opacity-80 hover:opacity-100'
+                              : 'hover:bg-black/4 opacity-95 hover:opacity-100'
                           }`}
                         >
                           <span
@@ -968,7 +978,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                           />
 
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 text-[10px] font-mono opacity-75">
+                            <div className="flex items-center gap-1.5 text-xs font-mono opacity-95">
                               <span className="font-bold">0{trIdx + 1}</span>
                               <span aria-hidden="true">·</span>
                               <span className={tr.isHarmful ? 'text-[#8C2B29]' : 'text-[#1E543E]'}>
@@ -998,7 +1008,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
               </div>
 
               {/* Left Page Discrete Folio Numbering */}
-              <div className="hidden md:flex items-center justify-between pt-6 mt-6 text-[10px] font-mono opacity-55 select-none">
+              <div className="hidden md:flex items-center justify-between pt-6 mt-6 text-xs font-mono opacity-90 select-none">
                 <span>Folio {ROMAN_NUMERALS[focusedIdx]}</span>
                 <span>pág. 1</span>
               </div>
@@ -1026,7 +1036,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                       <ArrowLeft className="w-3.5 h-3.5" />
                       <span>Índice ({focusedEra.name})</span>
                     </button>
-                    <span className="font-mono text-[11px] opacity-70">
+                    <span className="font-mono text-xs opacity-90">
                       {ROMAN_NUMERALS[focusedIdx]} · {focusedEra.treatments.findIndex((t) => t.id === selectedPractice.id) + 1}/{focusedEra.treatments.length}
                     </span>
                   </div>
@@ -1035,9 +1045,9 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                   <header className={`pb-5 border-b ${eraTheme.headerStripClass}`}>
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0 flex-1 space-y-2">
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono opacity-85">
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-mono opacity-95">
                           <EraArchiveSeal eraId={focusedEra.id} isHarmful={selectedPractice.isHarmful} />
-                          <span aria-hidden="true" className="opacity-45">·</span>
+                          <span aria-hidden="true" className="opacity-70">·</span>
                           <span className="tabular-nums">{focusedEra.period}</span>
                         </div>
 
@@ -1052,16 +1062,16 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                             }`}
                           >
                             {selectedPractice.isHarmful ? (
-                              <AlertTriangle className="w-3.5 h-3.5" />
+                              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                             ) : (
-                              <ShieldCheck className="w-3.5 h-3.5" />
+                              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                             )}
                             <span>
                               {selectedPractice.isHarmful ? 'Práctica nociva documentada' : 'Uso compatible'}
                             </span>
                           </span>
-                          <span aria-hidden="true" className="opacity-35">·</span>
-                          <span className="text-xs font-normal opacity-75">
+                          <span aria-hidden="true" className="opacity-65">·</span>
+                          <span className="text-xs font-normal opacity-90">
                             Recompensa: {focusedEra.mission.rewardTitle}
                           </span>
                         </div>
@@ -1075,8 +1085,8 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                           size={72}
                         />
                         {eraTheme.isScientificModern ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[#29475A]">
-                            <Atom className="w-3 h-3" />
+                          <span className="inline-flex items-center gap-1 text-xs font-mono text-[#29475A]">
+                            <Atom className="w-3 h-3" aria-hidden="true" />
                             <span>{isSiglo20 ? 'Archivo' : 'Clínico'}</span>
                           </span>
                         ) : (
@@ -1088,14 +1098,15 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
 
                   {/* Real Data-Backed Visual Diagrams (Negative-Space Separation — No Heavy Lines) */}
                   <div className="space-y-6 mt-6 text-[13px] sm:text-sm leading-relaxed">
-                    {Object.keys(selectedPractice.deltaState).length > 0 && (
-                      <section className="space-y-2.5">
-                        <h5 className={eraTheme.labelClass}>
-                          Impacto fisiológico observado
-                        </h5>
-                        <SkinImpactDiagram delta={selectedPractice.deltaState} />
-                      </section>
-                    )}
+                    {testedTreatmentIds.includes(selectedPractice.id) &&
+                      Object.keys(selectedPractice.deltaState).length > 0 && (
+                        <section className="space-y-2.5">
+                          <h5 className={eraTheme.labelClass}>
+                            Impacto fisiológico observado
+                          </h5>
+                          <SkinImpactDiagram delta={selectedPractice.deltaState} />
+                        </section>
+                      )}
 
                     {contextualLabels.usesModernFormulation ? (
                       <section className="space-y-2.5">
@@ -1105,7 +1116,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                           isHarmful={selectedPractice.isHarmful}
                           eraId={focusedEra.id}
                         />
-                        <p className={`${eraTheme.bodyColorClass} opacity-90`}>
+                        <p className={`${eraTheme.bodyColorClass} opacity-95`}>
                           <strong className="font-semibold">Formulación: </strong>
                           {selectedPractice.historicalPreparation}
                         </p>
@@ -1120,7 +1131,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                         </div>
                         <div>
                           <h5 className={`${eraTheme.labelClass} mb-1.5`}>Preparación</h5>
-                          <p className={`${eraTheme.bodyColorClass} opacity-90`}>
+                          <p className={`${eraTheme.bodyColorClass} opacity-95`}>
                             {selectedPractice.historicalPreparation}
                           </p>
                         </div>
@@ -1131,38 +1142,51 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                     <section>
                       <h5 className={`${eraTheme.labelClass} mb-1.5`}>{contextualLabels.useHeading}</h5>
                       <blockquote className="pl-1 font-serif italic text-[14px] sm:text-[15px] leading-relaxed opacity-95">
-                        <span aria-hidden="true" className="text-[#C89B3C] mr-1.5 font-sans not-italic">✦</span>
+                        <span aria-hidden="true" className="text-[#6D440A] mr-1.5 font-sans not-italic">✦</span>
                         {selectedPractice.attributedUse}
                       </blockquote>
                     </section>
 
-                    {/* Open Two-Column Comparison */}
-                    <section className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-7">
-                      <div>
-                        <h5 className={`${eraTheme.labelClass} mb-1.5`}>Evidencia científica</h5>
-                        <p className="text-[#163242] leading-relaxed">
-                          {selectedPractice.explanation}
-                        </p>
-                      </div>
+                    {/* Open Guided Explanation Only After Applying */}
+                    {testedTreatmentIds.includes(selectedPractice.id) ? (
+                      <section className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-7">
+                        <div>
+                          <h5 className={`${eraTheme.labelClass} mb-1.5`}>
+                            El Maestro Alquimio te explica
+                          </h5>
+                          <p className="text-[#163242] leading-relaxed font-medium">
+                            {selectedPractice.maestroNote}
+                          </p>
+                        </div>
 
-                      <div className="sm:border-l sm:border-current/12 sm:pl-6">
-                        <h5 className={`${eraTheme.labelClass} mb-1.5`}>Riesgos</h5>
-                        {selectedPractice.dangerDetail ? (
-                          <p className="text-[#782424] leading-relaxed font-medium">
-                            {selectedPractice.dangerDetail}
-                          </p>
-                        ) : (
-                          <p className="text-[#1E4D39] leading-relaxed">
-                            Sin toxicidad severa documentada bajo la formulación descrita; evalúa tolerancia individual.
-                          </p>
-                        )}
-                      </div>
-                    </section>
+                        <div className="sm:border-l sm:border-current/12 sm:pl-6">
+                          <h5 className={`${eraTheme.labelClass} mb-1.5`}>Qué nota la piel</h5>
+                          {selectedPractice.dangerDetail ? (
+                            <p className="text-[#782424] leading-relaxed font-medium">
+                              {selectedPractice.dangerDetail}
+                            </p>
+                          ) : (
+                            <p className="text-[#1E4D39] leading-relaxed">
+                              No provoca daños graves si se aplica como se indica; observa siempre cómo responde tu piel.
+                            </p>
+                          )}
+                        </div>
+                      </section>
+                    ) : (
+                      <section className="border-l-2 border-[#83D9D1]/60 pl-3.5 py-1">
+                        <h5 className={`${eraTheme.labelClass} mb-1`}>
+                          El Maestro Alquimio te explica
+                        </h5>
+                        <p className={`${eraTheme.bodyColorClass} text-xs sm:text-[13px] opacity-95`}>
+                          Aplica primero esta práctica en el estante del laboratorio 3D para descubrir qué le pasa realmente a la piel.
+                        </p>
+                      </section>
+                    )}
 
                     {/* Editorial Marginalia Annotation */}
                     <section className="border-l-2 border-[#D4AC62]/50 pl-3.5 py-0.5">
                       <h5 className={`${eraTheme.labelClass} mb-1`}>Marginalia · Precauciones de archivo</h5>
-                      <p className={`${eraTheme.bodyColorClass} text-xs sm:text-[13px] opacity-85 italic`}>
+                      <p className={`${eraTheme.bodyColorClass} text-xs sm:text-[13px] opacity-95 italic`}>
                         {focusedEra.mission.educationalNote}
                       </p>
                     </section>
@@ -1171,23 +1195,23 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
 
                 {/* Open Book Folio Footer + Page Number */}
                 <footer className={`pt-4 mt-7 border-t ${eraTheme.headerStripClass} flex flex-wrap items-center justify-between gap-3`}>
-                  <div className="flex flex-wrap items-center gap-3 text-xs font-medium opacity-85">
+                  <div className="flex flex-wrap items-center gap-3 text-xs font-medium opacity-95">
                     <span className="flex items-center gap-1.5">
                       {testedTreatmentIds.includes(selectedPractice.id) ? (
                         <>
-                          <CheckCircle2 className="w-4 h-4 text-[#28634B]" />
+                          <CheckCircle2 className="w-4 h-4 text-[#28634B]" aria-hidden="true" />
                           <span className="text-[#1E543E] font-semibold">
                             Ya simulado en el laboratorio
                           </span>
                         </>
                       ) : (
                         <>
-                          <FlaskConical className="w-4 h-4 text-[#29475A]" />
+                          <FlaskConical className="w-4 h-4 text-[#29475A]" aria-hidden="true" />
                           <span>Pendiente de probar en el estante 3D</span>
                         </>
                       )}
                     </span>
-                    <span className="hidden sm:inline font-mono text-[10px] opacity-55">
+                    <span className="hidden sm:inline font-mono text-xs opacity-90">
                       · pág. 2
                     </span>
                   </div>
@@ -1240,7 +1264,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                 visited={visitedEraIds.includes(focusedEra.id)}
               />
               <div>
-                <div className="text-[11px] font-mono text-[#83D9D1]">
+                <div className="text-xs font-mono text-[#83D9D1]">
                   {focusedEra.period} · {eraTheme.eraTag}
                 </div>
                 <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#FAF3E3]">
@@ -1255,10 +1279,12 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
                   key={era.id}
                   type="button"
                   onClick={() => handleSelectEra(era)}
+                  aria-label={`Ver resumen de ${era.name}`}
+                  aria-pressed={era.id === focusedEra.id}
                   className={`px-2.5 py-1.5 rounded-lg font-serif font-bold text-xs transition-colors min-h-[36px] ${
                     era.id === focusedEra.id
                       ? 'bg-[#D4AC62] text-[#141C2C]'
-                      : 'text-[#A9BCD4] hover:text-white'
+                      : 'text-[#B6C5D8] hover:text-white'
                   }`}
                 >
                   {ROMAN_NUMERALS[idx]}
@@ -1271,7 +1297,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10">
             <div className="space-y-2">
               <div className="font-serif font-bold text-base text-[#83D9D1] flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#6BBF9B]" />
+                <CheckCircle2 className="w-4 h-4 text-[#6BBF9B]" aria-hidden="true" />
                 <span>Qué ayudó a la piel</span>
               </div>
               <p className="text-sm text-[#D8EAE6] leading-relaxed">
@@ -1280,8 +1306,8 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
             </div>
 
             <div className="space-y-2 md:border-l md:border-[#83D9D1]/18 md:pl-8">
-              <div className="font-serif font-bold text-base text-[#D98583] flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-[#D98583]" />
+              <div className="font-serif font-bold text-base text-[#E39C9A] flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-[#E39C9A]" aria-hidden="true" />
                 <span>Qué dañó la barrera cutánea</span>
               </div>
               <p className="text-sm text-[#F0D5D4] leading-relaxed">
@@ -1295,7 +1321,7 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
             <div className="flex flex-col items-center gap-1.5">
               <SpiritAmbientFiligree />
               <div className="text-xs font-serif font-bold uppercase tracking-widest text-[#B9ACDF] flex items-center justify-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 text-[#83D9D1]" />
+                <Sparkles className="w-3.5 h-3.5 text-[#83D9D1]" aria-hidden="true" />
                 <span>Lección científica de {focusedEra.name}</span>
               </div>
             </div>
@@ -1307,14 +1333,14 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
           {/* Quiet Colophon: Badge Relic + Caution Note */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[#C6D4E5]">
             <div className="flex items-center gap-3">
-              <span className="w-11 h-11 rounded-full bg-[#192A45] border border-[#D4AC62]/65 flex items-center justify-center text-xl shrink-0">
+              <span aria-hidden="true" className="w-11 h-11 rounded-full bg-[#192A45] border border-[#D4AC62]/65 flex items-center justify-center text-xl shrink-0">
                 {focusedEra.badgeIcon}
               </span>
               <div>
                 <div className="font-serif font-bold text-sm text-[#FAF3E3]">
                   Insignia: {focusedEra.badgeName}
                 </div>
-                <div className={badgeUnlocked ? 'text-[#6BBF9B] font-semibold' : 'text-[#9FB2CA]'}>
+                <div className={badgeUnlocked ? 'text-[#6BBF9B] font-semibold' : 'text-[#B6C5D8]'}>
                   {badgeUnlocked
                     ? '✓ Sello desbloqueado en tu cámara de insignias'
                     : 'Aprueba el Mini Quiz (2/3 aciertos) para desbloquearla'}
@@ -1328,14 +1354,14 @@ export const TimelineModal: React.FC<TimelineModalProps> = ({
           </div>
 
           {evolutionState && evolutionState.eraRecords[focusedEra.id] && (
-            <div className="pt-3 border-t border-[#83D9D1]/14 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#B7C9DE]">
+            <div className="pt-3 border-t border-[#83D9D1]/14 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#B7C9DE]">
               <span>
                 Huella en tu piel ({focusedEra.name}):{' '}
                 {evolutionState.eraRecords[focusedEra.id].practicesCount} pruebas registradas
               </span>
               <span className="flex items-center gap-3">
                 <span className="text-[#D4AC62]">+{evolutionState.eraRecords[focusedEra.id].uvGain} UV</span>
-                <span className="text-[#D98583]">+{evolutionState.eraRecords[focusedEra.id].toxicGain} Tóx.</span>
+                <span className="text-[#E39C9A]">+{evolutionState.eraRecords[focusedEra.id].toxicGain} Tóx.</span>
                 <span className="text-[#6BBF9B]">+{evolutionState.eraRecords[focusedEra.id].careGain} Cuid.</span>
               </span>
             </div>

@@ -13,8 +13,17 @@ export interface SkinState {
 }
 
 export function calculateSkinHealthScore(state: SkinState): number {
-  const positive = state.hydration * 0.3 + state.barrierHealth * 0.4;
-  const negative = (state.irritation * 0.4) + (state.blemishes * 0.3) + (state.hyperpigmentation * 0.3);
+  if (!state || typeof state !== 'object') return 50;
+  const clamp = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 50);
+  const hydration = clamp(state.hydration);
+  const irritation = clamp(state.irritation);
+  const blemishes = clamp(state.blemishes);
+  const hyperpigmentation = clamp(state.hyperpigmentation);
+  const oiliness = clamp(state.oiliness);
+  const barrierHealth = clamp(state.barrierHealth);
+
+  const positive = hydration * 0.3 + barrierHealth * 0.4;
+  const negative = (irritation * 0.4) + (blemishes * 0.3) + (hyperpigmentation * 0.3);
   const raw = positive + (100 - negative) * 0.3;
   return Math.max(0, Math.min(100, Math.round(raw)));
 }
@@ -534,14 +543,60 @@ export const INCOMPATIBILITY_RULES: IncompatibilityRule[] = [
     reason: 'Advertencia de tolerancia por pH ácido (químicamente compatibles en fórmulas estabilizadas): superponer dos productos ácidos concentrados en la misma aplicación puede causar escozor transitorio en pieles reactivas.',
     alternativeSolution: 'Si notas escozor al superponer ambos frascos, reserva la vitamina C para la mañana y el ácido glicólico para noches alternas.',
   },
+  {
+    ingredients: ['acido_glicolico', 'peroxido_benzoilo'],
+    conflictType: 'cumulative_irritation',
+    severity: 'moderada',
+    reason: 'Precaución por irritación acumulativa: combinar un AHA queratolítico como el ácido glicólico y un agente oxidante como el peróxido de benzoilo en la misma sesión puede resecar y sensibilizar la barrera cutánea.',
+    alternativeSolution: 'Sepáralos en horarios distintos (por ejemplo, ácido glicólico por la noche y peróxido de benzoilo en otra sesión) o alternas noches.',
+  },
 ];
 
-export function evaluateRoutineCompatibility(selectedIds: string[], timing: 'AM' | 'PM'): {
+for (const ing of DETAILED_INGREDIENTS) {
+  ing.incompatibleWith = generateIncompatibleSummary(ing.id);
+}
+
+export interface IngredientIncompatibilityItem {
+  otherIngredientId: string;
+  otherName: string;
+  severity: 'moderada' | 'severa';
+  reason: string;
+  alternativeSolution: string;
+}
+
+export function getIngredientIncompatibilities(ingredientId: string): IngredientIncompatibilityItem[] {
+  const items: IngredientIncompatibilityItem[] = [];
+  for (const rule of INCOMPATIBILITY_RULES) {
+    if (rule.ingredients.includes(ingredientId)) {
+      const otherId = rule.ingredients[0] === ingredientId ? rule.ingredients[1] : rule.ingredients[0];
+      const otherIng = DETAILED_INGREDIENTS.find((i) => i.id === otherId);
+      items.push({
+        otherIngredientId: otherId,
+        otherName: otherIng?.name ?? otherId,
+        severity: rule.severity,
+        reason: rule.reason,
+        alternativeSolution: rule.alternativeSolution,
+      });
+    }
+  }
+  return items;
+}
+
+export function generateIncompatibleSummary(ingredientId: string): string {
+  const items = getIngredientIncompatibilities(ingredientId);
+  if (items.length === 0) {
+    return 'Alta compatibilidad con la mayoría de rutinas cosméticas.';
+  }
+  return items.map((item) => `${item.otherName} (${item.severity === 'severa' ? 'Incompatible' : 'Precaución'})`).join('; ') + '.';
+}
+
+export function evaluateRoutineCompatibility(rawSelectedIds: string[], timing: 'AM' | 'PM'): {
   conflicts: IncompatibilityRule[];
   moderateCautions: IncompatibilityRule[];
   warnings: string[];
   scoreAdjustment: number;
 } {
+  const selectedIds = Array.from(new Set((rawSelectedIds || []).filter(Boolean)));
   const conflicts: IncompatibilityRule[] = [];
   const moderateCautions: IncompatibilityRule[] = [];
   const warnings: string[] = [];
@@ -649,7 +704,15 @@ export function evaluateRoutineCompatibility(selectedIds: string[], timing: 'AM'
 }
 
 // ----------------- HISTORICAL ERAS -----------------
+export type QuizQuestionType = 'comprension' | 'situacion' | 'verdadero_falso';
+
+export const ERA_QUIZ_QUESTION_COUNT = 6;
+export const ROUTINE_QUIZ_QUESTION_COUNT = 6;
+export const MYTHS_QUIZ_QUESTION_COUNT = 8;
+export const QUIZ_PASS_THRESHOLD = 0.7;
+
 export interface QuizQuestion {
+  type?: QuizQuestionType;
   question: string;
   options: string[];
   correctIndex: number;
@@ -667,6 +730,7 @@ export interface HistoricalTreatment {
   isHarmful: boolean;
   deltaState: Partial<SkinState>;
   explanation: string;
+  maestroNote: string;
   dangerDetail?: string;
   liquidColor: string;
 }
@@ -724,57 +788,61 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
     treatments: [
       {
         id: 'egipto_miel',
-        name: 'Miel silvestre y leche fermentada',
-        materialsUsed: ['Miel cruda del valle del Nilo', 'Leche ácida fermentada'],
-        historicalPreparation: 'Reconstrucción educativa inspirada en el uso documentado de la miel en cuencos de ungüento egipcios, combinada en el juego con leche fermentada según tradiciones posteriores.',
-        attributedUse: 'Ingrediente documentado y reconstrucción histórica: la miel está bien documentada en papiros médicos egipcios (como el de Ebers) en apósitos y ungüentos cutáneos; unirla exactamente con leche fermentada en mascarilla facial es una reconstrucción educativa basada en relatos clásicos y populares.',
-        historicalContext: 'Los papiros egipcios atestiguan ampliamente el uso tópico de la miel, pero no existe evidencia suficiente de que la combinación exacta de miel y leche fermentada fuera una receta facial egipcia comprobada; esa asociación procede de interpretaciones y leyendas posteriores.',
+        name: 'Miel del Nilo y leche agria para suavizar',
+        materialsUsed: ['Miel cruda del valle del Nilo', 'Leche dejada reposar'],
+        historicalPreparation: 'En la mesa egipcia mezclaban miel en cuencos de barro; la versión con leche agria nace de relatos antiguos sobre baños de belleza.',
+        attributedUse: 'Decían en Egipto: "Unta miel del Nilo con leche fresca para que el rostro quede suave como el lino nuevo".',
+        historicalContext: 'Los papiros egipcios cuentan que usaban mucha miel en pomadas para curar y cuidar la piel, mientras que mezclarla con leche viene de leyendas posteriores.',
         isHarmful: false,
         deltaState: { hydration: 25, barrierHealth: 20, irritation: -15 },
-        explanation: 'Evidencia actual: la miel aporta azúcares humectantes y genera bajas cantidades de peróxido de hidrógeno por vía enzimática; si la leche fermentaba, aportaba ácido láctico suave.',
+        explanation: 'La miel retiene la humedad de la piel y ayuda a mantenerla limpia con suavidad.',
+        maestroNote: 'Es segura si se prepara fresca y se aclara bien con agua. La miel atrae agua hacia la superficie para hidratar y deja la piel suave, aunque nunca sustituye al protector contra el sol. Si usas un producto moderno hoy, recuerda lavarlo sin dejar comida reposando días en el frasco.',
         liquidColor: '#F59E0B',
       },
       {
         id: 'egipto_aceites',
-        name: 'Ungüento de moringa y aceite de ricino',
+        name: 'Aceite de moringa y ricino contra el viento seco',
         materialsUsed: ['Aceite prensado de semillas de moringa', 'Aceite de ricino vegetal'],
-        historicalPreparation: 'Formulación recreada para el juego a partir de aceites vegetales conocidos en la Antigüedad (moringa y ricino) prensados y macerados en vasijas cerámicas.',
-        attributedUse: 'Uso atribuido e interpretación histórica: proteger la piel del viento seco y la aridez ambiental mediante aceites y ungüentos vegetales.',
-        historicalContext: 'El uso de aceites vegetales (como sésamo, moringa o ricino) en el cuidado corporal está atestiguado en el Antiguo Egipto, aunque esta mezcla exacta de moringa y ricino es una recreación educativa del juego y no una fórmula arqueológica única demostrada.',
+        historicalPreparation: 'Prensaban semillas en piedra y guardaban el aceite en vasijas cerradas para untarlo antes de salir al aire caliente.',
+        attributedUse: 'Decían en Egipto: "Frota aceite de moringa y ricino para que la brisa del desierto no agriete la cara ni los brazos".',
+        historicalContext: 'En el Antiguo Egipto usaban aceites de plantas tras el baño para protegerse del clima seco; esta mezcla concreta recrea esas costumbres.',
         isHarmful: false,
         deltaState: { barrierHealth: 25, hydration: 15, oiliness: 10 },
-        explanation: 'Evidencia actual: los ácidos grasos de los aceites vegetales forman una película emoliente y oclusiva que ayuda a reducir la pérdida transepidérmica de agua (TEWL), aunque no sustituyen a un filtro UV.',
+        explanation: 'Los aceites vegetales forman una capa protectora que frena la pérdida de agua en climas secos.',
+        maestroNote: 'Es segura, aunque depende de tu tipo de piel porque un aceite muy denso puede dar brillos si tienes granos. Crea una película encima de la epidermis (la capa más externa de la piel) que evita que el agua se escape con el viento seco. Eso sí, los aceites no bloquean la radiación UV (rayos invisibles del sol que queman), así que de día hace falta protector solar.',
         liquidColor: '#D97706',
       },
       {
         id: 'egipto_alabastro',
-        name: 'Preparado corporal de calcita-alabastro, natrón, sal y miel (Ebers 715)',
+        name: 'Pasta de piedra alabastro, sal y natrón (Ebers 715)',
         materialsUsed: [
-          'Polvo de calcita-alabastro',
-          'Polvo de natrón',
-          'Sal egipcia inferior',
+          'Polvo de piedra alabastro',
+          'Polvo de sal natrón',
+          'Sal blanca del río',
           'Miel',
         ],
-        historicalPreparation: 'Receta registrada en el Papiro Ebers (núm. 715): combinación de polvo de calcita-alabastro, polvo de natrón, sal egipcia inferior y miel hasta formar una pasta corporal.',
-        attributedUse: 'Contenido documentado y lectura educativa: el papiro indica su aplicación sobre el cuerpo para embellecer la piel, sin formular literalmente una indicación exfoliante; la valoración sobre su posible abrasividad corresponde a la interpretación educativa moderna.',
-        historicalContext: 'En el Antiguo Egipto el término alabastro designaba habitualmente piedra de calcita (carbonato cálcico), distinta del yeso. El texto médico recoge este preparado con fines embellecedores corporales; la química cosmética actual analiza de forma educativa cómo sus partículas minerales y sales alcalinas podían resultar abrasivas si se frotaban.',
+        historicalPreparation: 'Molían piedra blanca y sales del desierto con miel hasta lograr una pasta áspera para frotar el cuerpo.',
+        attributedUse: 'Decían en el Papiro Ebers: "Frota esta pasta sobre el cuerpo para pulir la piel y darle buen aspecto".',
+        historicalContext: 'Un famoso rollo médico egipcio recoge esta receta embellecedora, aunque frotar polvo de piedra y sales tan fuertes raspaba la piel.',
         isHarmful: true,
         deltaState: { irritation: 35, barrierHealth: -25, hyperpigmentation: 10 },
-        dangerDetail: 'Interpretación educativa: aplicada con fricción, la combinación de polvo mineral de calcita-alabastro, sal y natrón alcalino podía causar micro-abrasiones e irritación cutánea.',
-        explanation: 'Evidencia actual: aunque la receta antigua buscaba embellecer el cuerpo, la fricción mecánica con partículas minerales duras y sales fuertemente alcalinas altera el manto ácido, daña el estrato córneo y puede inducir hiperpigmentación post-inflamatoria.',
+        dangerDetail: 'Raspa la piel por los granos duros de piedra y sal, y deja la cara roja y tirante.',
+        explanation: 'Las partículas duras hacen pequeños rasguños y las sales alcalinas rompen la acidez natural que protege la piel.',
+        maestroNote: 'Es peligrosa si la frotas en la cara porque los granos de piedra y sal hacen microcortes en la barrera cutánea (el escudo natural que protege tu piel) y la sal alcalina (lo contrario de suave y ácido) la irrita y reseca. Alternativa segura de hoy: usa un limpiador suave o un exfoliante líquido con ácido láctico (ingrediente suave que despega células muertas sin frotar).',
         liquidColor: '#EF4444',
       },
       {
         id: 'egipto_kohl_plomo',
-        name: 'Kohl con galena (sulfuro de plomo)',
-        materialsUsed: ['Galena mineral pulverizada (sulfuro de plomo)', 'Hollín o aceite vegetal aglutinante'],
-        historicalPreparation: 'Molienda fina de galena negra en paleta de pizarra mezclada con grasa animal o aceite para delinear párpados.',
-        attributedUse: 'Creencia y uso documentado: reducir el deslumbramiento solar en los ojos, ahuyentar insectos y simbolizar protección ritual.',
-        historicalContext: 'Cosmético ocular profusamente documentado en el Antiguo Egipto para enmarcar los ojos, atenuar el reflejo solar y fines rituales.',
+        name: 'Polvo negro kohl con mineral galena',
+        materialsUsed: ['Piedra galena molida muy fina', 'Grasa o aceite para pegarlo'],
+        historicalPreparation: 'Machacaban un mineral oscuro brillante sobre una paleta de piedra y lo mezclaban con grasa para pintar alrededor de los ojos.',
+        attributedUse: 'Decían en Egipto: "Pinta los ojos con kohl oscuro para frenar el brillo del sol del Nilo y espantar insectos".',
+        historicalContext: 'El delineado negro era muy popular en templos y casas egipcias para proteger la vista del reflejo del sol, pero la galena escondía un metal venenoso.',
         isHarmful: true,
         deltaState: { irritation: 25, barrierHealth: -15 },
-        dangerDetail: 'El plomo presente en la galena es un metal pesado tóxico con riesgo de acumulación orgánica por exposición repetida.',
-        explanation: 'Evidencia actual: aunque investigaciones arqueoquímicas señalan motivaciones antimicrobianas locales en la Antigüedad, el plomo es bioacumulable y neurotóxico; su uso cosmético está prohibido hoy.',
+        dangerDetail: 'Lleva plomo venenoso que el cuerpo absorbe poco a poco y resulta muy peligroso.',
+        explanation: 'La galena es un mineral rico en plomo; ese metal pesado se acumula en el organismo y es tóxico.',
+        maestroNote: 'Es peligrosa porque la piedra galena contiene plomo (un metal pesado tóxico que daña el cerebro y el cuerpo aunque no duela al aplicarlo). Aunque en Egipto buscaban evitar el brillo solar y los bichos, hoy está prohibido usar plomo cerca de los ojos. Alternativa segura de hoy: usa lápices de ojos modernos aprobados o gafas de sol con filtro UV (protección contra rayos solares).',
         liquidColor: '#7F1D1D',
       },
     ],
@@ -785,37 +853,160 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
     },
     quiz: [
       {
-        question: '¿Por qué la miel aplicada en preparados del Antiguo Egipto aportaba beneficios reales en la piel?',
+        type: 'comprension',
+        question: '¿Por qué la miel ayudaba a cuidar la piel en el Antiguo Egipto?',
         options: [
-          'Porque bloqueaba por completo la radiación ultravioleta UVA y UVB',
-          'Porque alcalinizaba la epidermis hasta pH 10 para esterilizarla',
-          'Porque contiene azúcares humectantes que atraen agua y genera trazas suaves de peróxido de hidrógeno',
-          'Porque blanqueaba la melanina dérmica de forma permanente',
+          'Atrae agua para hidratar y cuida la piel con suavidad',
+          'Bloquea los rayos del sol como un filtro solar moderno',
+          'Cambia el color natural de la piel de forma definitiva',
+          'Seca por completo los aceites naturales del rostro',
         ],
-        correctIndex: 2,
-        explanation: 'La miel es higroscópica (ayuda a retener hidratación) y su enzima glucosa oxidasa libera cantidades muy suaves de peróxido de hidrógeno.',
+        correctIndex: 0,
+        explanation:
+          'La miel atrapa la humedad del ambiente para mantener la piel suave y ayuda a evitar que crezcan microbios dañinos.',
       },
       {
-        question: '¿Qué daño cutáneo podía producir frotar la piel con polvo de calcita-alabastro y natrón?',
+        type: 'comprension',
+        question: '¿Qué daño causaba frotar el cuerpo con polvo de alabastro, sal y natrón?',
         options: [
-          'Una exfoliación uniforme y selectiva sin alterar la barrera',
-          'Micro-abrasiones en el estrato córneo y alteración del manto ácido protector',
-          'Un sellado definitivo e impermeable de los folículos',
-          'La estimulación inmediata de filtros solares naturales',
+          'Sellaba los poros e impedía sudar durante semanas',
+          'Rayaba la capa externa y alteraba el pH natural',
+          'Aumentaba la grasa facial de manera permanente',
+          'Oscurecía las cejas sin tocar la epidermis',
         ],
         correctIndex: 1,
-        explanation: 'Los granos minerales de bordes irregulares y el natrón alcalino dañan físicamente los corneocitos y desequilibran el pH superficial.',
+        explanation:
+          'Los granos duros hacen pequeños rasguños en la piel y las sales quitan la acidez suave que la protege.',
       },
       {
-        question: '¿Cuál era el principal riesgo toxicológico del kohl tradicional elaborado con galena?',
+        type: 'comprension',
+        question: '¿Cuál era el peligro oculto del kohl egipcio hecho con galena?',
         options: [
-          'Que no resistía la humedad ambiental del río Nilo',
-          'Que provocaba un engrosamiento excesivo de la melanina ocular',
-          'Ninguno, pues el sulfuro mineral era completamente inerte e inocuo',
-          'La exposición acumulativa al plomo, un metal pesado tóxico para el organismo',
+          'Se derretía al instante con el viento del desierto',
+          'Cerraba los párpados con una goma vegetal espesa',
+          'Contenía plomo, un metal tóxico que se acumula',
+          'Hacía crecer las pestañas con demasiada rapidez',
+        ],
+        correctIndex: 2,
+        explanation:
+          'La galena es un mineral con plomo, y si ese metal entra poco a poco en el cuerpo puede dañar la salud.',
+      },
+      {
+        type: 'comprension',
+        question: '¿Para qué servían los aceites de moringa y ricino en el clima del Nilo?',
+        options: [
+          'Para enfriar el agua fresca en las vasijas de arcilla',
+          'Para teñir las vendas de lino de un tono dorado suave',
+          'Para borrar cicatrices profundas en una sola noche',
+          'Para formar una capa grasa que evita la sequedad',
         ],
         correctIndex: 3,
-        explanation: 'La galena es sulfuro de plomo; la exposición repetida a compuestos de plomo supone un riesgo toxicológico sistémico conocido.',
+        explanation:
+          'Los aceites cubren la superficie con una película protectora que frena la pérdida de agua frente al aire seco del desierto.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Una amiga quiere copiar una receta del Papiro Ebers con sal gruesa y polvo mineral para exfoliarse la cara. ¿Qué le aconsejas?',
+        options: [
+          'Que la frote más fuerte para limpiar en menos tiempo',
+          'Que no la use porque irrita y raya la piel del rostro',
+          'Que añada vinagre puro para volverla más refrescante',
+          'Que la aplique antes de tomar el sol del mediodía',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Las partículas minerales duras y las sales fuertes lastiman la cara y dejan la piel roja y sensible. Es mejor usar productos suaves actuales.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'En un museo ves una paleta egipcia de kohl antiguo y alguien dice que sería genial usarlo como delineador hoy. ¿Qué respondes?',
+        options: [
+          'Que solo es seguro si se mezcla antes con arena fina del río',
+          'Que conviene probarlo primero detrás de la oreja derecha',
+          'Que no debe usarse porque contiene plomo muy dañino',
+          'Que es inocuo si luego se lava la cara con leche tibia',
+        ],
+        correctIndex: 2,
+        explanation:
+          'El kohl tradicional llevaba plomo, un metal pesado que hoy está prohibido en el maquillaje porque resulta tóxico para el organismo.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Vives en una zona muy seca y ventosa y tu piel está tirante. ¿Qué idea del Antiguo Egipto sigue teniendo sentido hoy?',
+        options: [
+          'Aplicar un aceite o crema emoliente que retenga el agua',
+          'Lavar el rostro cinco veces al día con ceniza alcalina',
+          'Frotar piedra pómez seca hasta notar calor en la cara',
+          'Dejar la piel sin hidratar para que fabrique más agua',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Proteger la piel con lípidos o aceites suaves ayuda a mantener su barrera hidratada cuando el aire es muy seco. Eso sí, no reemplaza al protector solar.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'En una feria escolar proponen poner miel en una crema casera y dejarla un mes sin nevera. ¿Cuál es el problema?',
+        options: [
+          'La miel se convierte en sal mineral después de dos días',
+          'Los aceites se evaporan y dejan polvo seco en el tarro',
+          'La mezcla bloquea la luz solar con demasiada fuerza',
+          'Sin conservantes seguros pueden crecer microbios dentro',
+        ],
+        correctIndex: 3,
+        explanation:
+          'Las mezclas caseras con agua o leche se contaminan rápido con bacterias y hongos si no tienen conservantes. Por eso conviene prepararlas frescas o usar cosméticos testados.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'El aceite de moringa usado por los egipcios protegía por sí solo contra las quemaduras solares del desierto.',
+        options: [
+          'Verdadero: cualquier aceite vegetal bloquea los rayos UV',
+          'Falso: hidrataba la piel pero no sustituye a un filtro solar',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Los aceites suavizan y evitan que la piel se seque, pero no filtran la radiación solar. Para protegerse del sol hacen falta sombra, ropa y filtro UV.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'La miel aparece documentada en antiguos papiros médicos egipcios como ingrediente para cuidar la piel.',
+        options: [
+          'Verdadero: se usaba en ungüentos y vendajes para la piel',
+          'Falso: los egipcios prohibían usar miel fuera de la cocina',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Papiros médicos como el de Ebers mencionan la miel en pomadas y curas por su capacidad para mantener la humedad.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'El natrón egipcio era una sustancia ácida muy parecida al ácido hialurónico moderno.',
+        options: [
+          'Verdadero: ambos hidratan sin alterar el equilibrio cutáneo',
+          'Falso: el natrón era una sal alcalina capaz de resecar e irritar',
+        ],
+        correctIndex: 1,
+        explanation:
+          'El natrón es una mezcla de sales alcalinas que rompe el equilibrio ácido natural de la piel. No hidrata como el ácido hialurónico.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'Combinar miel con leche fermentada en mascarillas egipcias es una recreación educativa y no una receta facial probada en papiros.',
+        options: [
+          'Verdadero: combina datos de papiros con relatos posteriores',
+          'Falso: existe un papiro entero dedicado solo a esa mascarilla',
+        ],
+        correctIndex: 0,
+        explanation:
+          'La miel sí está muy documentada en papiros egipcios, pero unirla con leche fermentada para la cara viene de leyendas y reconstrucciones posteriores.',
       },
     ],
   },
@@ -841,52 +1032,56 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
     treatments: [
       {
         id: 'roma_caldarium',
-        name: 'Baño en Caldarium, unción de aceite y estrígil suave',
-        materialsUsed: ['Aceite de oliva prensado', 'Vapor termal', 'Estrígil de borde romo usado suavemente'],
-        historicalPreparation: 'Unción corporal con aceite en la sala templada o de vapor para emulsionar sudor y polvo antes de retirarlos con suavidad con estrígil romo y paño.',
-        attributedUse: 'Práctica higiénica documentada en Roma: limpiar la piel tras el ejercicio sin jabones agresivos y conservar la flexibilidad.',
-        historicalContext: 'En las termas y palestras, el estrígil (strigilis) era un útil higiénico habitual de borde romo diseñado para deslizarse suavemente sobre la piel previamente aceitada.',
+        name: 'Aceite de oliva y raspador suave en las termas',
+        materialsUsed: ['Aceite de oliva prensado', 'Vapor caliente de las termas', 'Raspador de metal romo pasado con suavidad'],
+        historicalPreparation: 'En la sala templada untaban el cuerpo con aceite de oliva para soltar el polvo y el sudor, y luego lo retiraban despacio con el raspador curvo.',
+        attributedUse: 'Decían en Roma: "Úntate aceite tras el ejercicio y pásate el raspador con mimo para salir limpio y con la piel flexible".',
+        historicalContext: 'En las termas romanas no usaban jabones fuertes en el cuerpo; el aceite atrapaba la suciedad y el raspador romo la quitaba sin herir.',
         isHarmful: false,
         deltaState: { hydration: 20, barrierHealth: 15, irritation: -10 },
-        explanation: 'Evidencia actual: usado con suavidad sobre piel bien lubricada con aceite, el estrígil no resultaba dañino y la limpieza lipídica retiraba suciedad respetando la barrera.',
+        explanation: 'El aceite disuelve sudor y sebo por afinidad, y pasar un utensilio romo con suavidad limpia sin dañar la piel.',
+        maestroNote: 'Es segura cuando se hace con suavidad sobre la piel bien aceitada. El aceite atrapa el sudor y el polvo sin resecar, respetando el manto lipídico (la capa de grasita buena que mantiene hidratada la piel). Es el antepasado de los limpiadores en aceite modernos para retirar crema solar o suciedad.',
         liquidColor: '#10B981',
       },
       {
         id: 'roma_estrigil_fuerte',
-        name: 'Raspado excesivo o en seco con estrígil metálico',
-        materialsUsed: ['Lámina metálica curvada (estrígil) presionada con exceso', 'Piel insuficientemente lubricada con arena'],
-        historicalPreparation: 'Variante abusiva: arrastre vigoroso con demasiada presión o sin suficiente aceite cuando quedaba arena de la palestra sobre la piel.',
-        attributedUse: 'Práctica errónea: creer que raspar con mayor fuerza limpiaba más profundamente sudor y polvo.',
-        historicalContext: 'El estrígil romano no era perjudicial por naturaleza; el problema surgía únicamente al frotar en seco, con bordes mellados o ejerciendo presión excesiva.',
+        name: 'Raspado fuerte en seco con estrígil metálico',
+        materialsUsed: ['Raspador curvo de metal apretado con fuerza', 'Piel casi seca y con arena de la pista'],
+        historicalPreparation: 'Cuando había prisa, algunos atletas apretaban el metal directo sobre la piel con arena y sin suficiente aceite.',
+        attributedUse: 'Creían algunos bañistas: "Cuanto más fuerte raspes con el hierro, más profunda queda la limpieza de la piel".',
+        historicalContext: 'El utensilio no era malo si iba bien aceitado, pero raspar fuerte o sobre granos de arena dejaba la piel roja y dolorida.',
         isHarmful: true,
         deltaState: { irritation: 30, barrierHealth: -20 },
-        dangerDetail: 'La presión excesiva sobre arena o piel poco aceitada provocaba rozaduras, excoriaciones mecánicas e irritación.',
-        explanation: 'Evidencia actual: aunque el estrígil bien lubricado y suave era higiénico, la fricción mecánica excesiva o abrasiva erosiona el estrato córneo y sensibiliza la piel.',
+        dangerDetail: 'Frotar metal duro sobre arena o piel seca levanta rozaduras, arañazos y ardor.',
+        explanation: 'La fricción exagerada desgasta la capa externa de la piel y la deja sensible e irritada.',
+        maestroNote: 'Es peligrosa porque raspar con fuerza sobre la piel seca o con arena arranca células sanas de la epidermis (la capa protectora exterior) y deja rojeces y escozor. Limpiar más fuerte no limpia mejor: solo lastima tu piel. Alternativa segura de hoy: lávate con agua tibia, un gel syndet (limpiador suave sin jabón agresivo) y seca dando toques con una toalla.',
         liquidColor: '#B45309',
       },
       {
         id: 'roma_cerussa',
-        name: 'Pasta facial de Cerussa (albayalde de plomo)',
-        materialsUsed: ['Láminas de plomo corroídas con vinagre (carbonato básico de plomo)', 'Grasa o miel'],
-        historicalPreparation: 'Maceración de tiras de plomo sobre vapores de vinagre durante semanas para raspar el polvo blanco y mezclarlo en pasta.',
-        attributedUse: 'Creencia y moda documentada: lograr la palidez asociada al estatus social en sectores patricios y disimular imperfecciones.',
-        historicalContext: 'Textos clásicos como los de Plinio el Viejo y Marcial mencionan el uso de cerussa (carbonato básico de plomo) como cosmético blanqueador pese a conocerse su toxicidad.',
+        name: 'Pasta blanca de cerussa para empalidecer',
+        materialsUsed: ['Láminas de plomo puestas sobre vinagre para sacar polvo blanco', 'Grasa o miel'],
+        historicalPreparation: 'Dejaban tiras de metal plomo sobre vapor de vinagre semanas enteras, raspaban el polvillo blanco y hacían una pasta facial espesa.',
+        attributedUse: 'Decían las damas romanas: "Ponte pasta blanca de cerussa en la cara para lucir pálida, distinguida y sin ninguna marca".',
+        historicalContext: 'En Roma estaba de moda llevar la cara muy blanca como señal de riqueza; incluso escritores antiguos avisaban de que esa pasta enfermaba a quien la usaba.',
         isHarmful: true,
         deltaState: { irritation: 45, barrierHealth: -35, hyperpigmentation: 25 },
-        dangerDetail: 'Provocaba dermatitis de contacto tóxica, ulceración cutánea y riesgo de saturnismo crónico.',
-        explanation: 'Evidencia actual: la cerussa es carbonato básico de plomo, un compuesto altamente tóxico que lesiona el tejido cutáneo y envenena el organismo.',
+        dangerDetail: 'Quemaba y abría heridas en la cara y envenenaba poco a poco el cuerpo con plomo.',
+        explanation: 'La cerussa es un compuesto de plomo muy tóxico que lesiona la piel y provoca intoxicación grave.',
+        maestroNote: 'Es peligrosa porque esa pasta blanca estaba hecha con plomo (un metal venenoso que atraviesa la piel dañada e intoxica los órganos del cuerpo). Causaba llagas, manchas y enfermedades graves aunque al principio tapara los granos. Alternativa segura de hoy: usa bases de maquillaje o protectores con color aprobados con pigmentos minerales (colores seguros que no entran en la sangre).',
         liquidColor: '#DC2626',
       },
       {
         id: 'roma_pepino_leche',
-        name: 'Cataplasma de pulpa de pepino y leche fresca',
-        materialsUsed: ['Pulpa triturada de pepino fresco', 'Leche de cabra u oveja'],
-        historicalPreparation: 'Machacado frío en mortero de piedra aplicado sobre el rostro tras la exposición al calor.',
-        attributedUse: 'Uso atribuido en la época: refrescar la piel acalorada y devolver suavidad tras el baño o el sol.',
-        historicalContext: 'Las mascarillas con ingredientes vegetales frescos, harina de legumbres y leche (como las descritas por Ovidio o en relatos sobre baños de leche atribuidos a Popea) buscaban refrescar y suavizar.',
+        name: 'Mascarilla fría de pepino machacado y leche',
+        materialsUsed: ['Pulpa fresca de pepino machacado', 'Leche fresca de cabra o de oveja'],
+        historicalPreparation: 'Machacaban pepino frío en un mortero de piedra, lo mezclaban con un chorro de leche y lo ponían sobre la cara acalorada.',
+        attributedUse: 'Decían en Roma: "Ponte pepino fresco con leche tras el baño o el sol para calmar el calor y dejar la cara fresquita".',
+        historicalContext: 'Poetas romanos describían mascarillas caseras de leche, harinas y vegetales frescos para refrescar la piel tras días calurosos.',
         isHarmful: false,
         deltaState: { hydration: 25, irritation: -20, barrierHealth: 10 },
-        explanation: 'Evidencia actual: la alta proporción de agua del pepino proporciona un alivio refrescante pasajero y los lípidos lácteos suavizan superficialmente, sin efectos terapéuticos profundos.',
+        explanation: 'El agua del pepino refresca al instante y los lípidos lácteos suavizan brevemente la superficie.',
+        maestroNote: 'Es segura si se prepara al momento y se aclara después con agua, aunque sus efectos duran poquito. El agua del pepino enfría y calma la piel acalorada mientras la leche suaviza la capa superficial, pero no quita arrugas ni protege del sol. Si la usas hoy, no guardes restos de comida húmeda para otro día porque pueden crecer bacterias.',
         liquidColor: '#34D399',
       },
     ],
@@ -897,37 +1092,160 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
     },
     quiz: [
       {
-        question: '¿Cómo funcionaba correctamente la limpieza en las termas romanas con aceite de oliva y estrígil?',
+        type: 'comprension',
+        question: '¿Cómo limpiaban la piel con aceite y estrígil en las termas romanas?',
         options: [
-          'El estrígil debía usarse en seco sobre la arena para raspar toda la epidermis',
-          'El aceite quemaba químicamente las glándulas sebáceas',
-          'Solo servía para abrir los poros permanentemente con hierro afilado',
-          'Los lípidos del aceite disolvían sudor y sebo oxidado, y el estrígil romo los retiraba con suavidad sin dañar la piel',
+          'El aceite atrapaba la suciedad y el estrígil la quitaba suave',
+          'El aceite quemaba los poros para cerrarlos por completo siempre',
+          'El estrígil raspaba la piel en seco sin nada de aceite lubricante',
+          'El vapor derretía el metal hasta formar una pasta blanca espesa',
         ],
-        correctIndex: 3,
-        explanation: 'Por afinidad lipídica, el aceite emulsionaba la suciedad liposoluble y el estrígil de borde romo, usado suavemente sobre piel aceitada, resultaba higiénico y no perjudicial.',
+        correctIndex: 0,
+        explanation:
+          'La grasa del aceite disolvía el sudor y el polvo, y luego el estrígil romo se deslizaba con suavidad sin lastimar la barrera cutánea.',
       },
       {
-        question: '¿Qué compuesto tóxico contenía la "Cerussa" empleada como blanqueador en Roma?',
+        type: 'comprension',
+        question: '¿Qué ingrediente tóxico llevaba la pasta blanqueadora llamada Cerussa?',
         options: [
-          'Talco mineral calcinado y agua de manantial',
-          'Carbonato básico de plomo (albayalde)',
-          'Almidón de trigo fermentado con miel',
-          'Óxido de zinc purificado de grado cosmético',
+          'Harina blanca de trigo mezclada con agua pura de manantial',
+          'Carbonato básico de plomo muy peligroso para el cuerpo',
+          'Arcilla suave del río mezclada con miel de flores silvestres',
+          'Polvo blanco de arroz cocido con unas gotas de aceite',
         ],
         correctIndex: 1,
-        explanation: 'La cerussa era carbonato básico de plomo, una sustancia altamente tóxica responsable de lesiones cutáneas e intoxicación crónica (saturnismo).',
+        explanation:
+          'La cerussa se fabricaba corroyendo láminas de plomo con vinagre. Ese metal provocaba llagas en la piel e intoxicación grave en todo el cuerpo.',
       },
       {
-        question: '¿Qué efecto realista aportaba una cataplasma de pepino fresco y leche?',
+        type: 'comprension',
+        question: '¿Qué beneficio real daba la cataplasma de pepino fresco y leche?',
         options: [
-          'Bloquear por completo la radiación solar UVA y UVB',
-          'Estimular la regeneración profunda de la dermis en una sola aplicación',
-          'Alivio refrescante temporal gracias al agua del pepino y suavidad superficial por los lípidos lácteos',
-          'Aumentar de forma permanente la producción sebácea',
+          'Protegía del sol todo el día como un SPF 50 moderno',
+          'Cambiaba las capas profundas de la piel en pocos minutos',
+          'Refrescaba un rato por el agua y suavizaba la superficie',
+          'Curaba cualquier infección bacteriana en una sola tarde',
         ],
         correctIndex: 2,
-        explanation: 'El contenido acuoso del pepino ofrece enfriamiento evaporativo pasajero y los lípidos de la leche suavizan temporalmente la superficie del estrato córneo.',
+        explanation:
+          'El pepino aporta agua fresca que calma el calor al instante, mientras que la grasa de la leche deja una suavidad pasajera.',
+      },
+      {
+        type: 'comprension',
+        question: '¿Cuándo se volvía dañino usar el estrígil metálico en la palestra?',
+        options: [
+          'Siempre que se aplicaba aceite tibio antes de usarlo',
+          'Cuando el usuario salía de la piscina de agua fría',
+          'Solo si se combinaba con pulpa fresca de pepino',
+          'Al raspar en seco con demasiada fuerza o sobre arena',
+        ],
+        correctIndex: 3,
+        explanation:
+          'El estrígil bien lubricado era higiénico, pero frotar fuerte sobre arena o piel seca rasgaba la capa protectora y causaba irritación.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Tras entrenar en el gimnasio tienes polvo y sudor en los brazos. Si aplicaras la idea romana correcta, ¿qué harías?',
+        options: [
+          'Raspar la piel seca con una espátula metálica de borde muy duro',
+          'Limpiar con un producto suave que respete los aceites naturales',
+          'Frotar arena fina del patio para arrastrar toda la grasa del día',
+          'Aplicar una capa gruesa de pasta blanca con sales de baño',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Limpiar respetando los lípidos de la piel retira la suciedad sin resecar ni irritar. Frotar en seco con arena o metal rompe la barrera.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'En una obra de teatro sobre Roma alguien quiere blanquearse la cara buscando "cerussa auténtica". ¿Por qué debes detenerlo?',
+        options: [
+          'Porque su olor a pepino resulta demasiado fuerte en escena',
+          'Porque la cerussa solo funciona bajo luz solar intensa',
+          'Porque contiene plomo venenoso y hoy existen maquillajes seguros',
+          'Porque tarda dos horas en secarse sobre la piel grasa',
+        ],
+        correctIndex: 2,
+        explanation:
+          'La cerussa tradicional llevaba plomo tóxico capaz de dañar la piel y el sistema nervioso. Hoy se usan pigmentos seguros testados para teatro.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Un día de mucho calor te pones rodajas de pepino en las mejillas y sientes alivio. ¿Significa que ya puedes saltarte el protector solar?',
+        options: [
+          'No, porque refresca la piel pero no bloquea los rayos UV',
+          'Sí, porque el agua del pepino rebota toda la radiación solar',
+          'Sí, siempre que después apliques unas gotas de aceite tibio',
+          'Solo hace falta protector si la piel se nota muy pegajosa',
+        ],
+        correctIndex: 0,
+        explanation:
+          'El pepino enfría y calma la piel acalorada durante unos minutos, pero no tiene ningún filtro capaz de frenar el daño solar.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Un compañero se ducha con esponjas muy ásperas y frota con fuerza diciendo que así limpia mejor. ¿Qué le pasará a su piel?',
+        options: [
+          'Se volverá más gruesa y resistente al frío de golpe',
+          'Producirá menos sudor durante toda la semana',
+          'Absorberá mejor la vitamina C sin necesidad de crema',
+          'Se irritará, perderá hidratación y quedará más sensible',
+        ],
+        correctIndex: 3,
+        explanation:
+          'Igual que pasaba con el raspado excesivo del estrígil, frotar con demasiada fuerza daña el escudo natural de la piel y la deja roja y seca.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'El estrígil romano era siempre un instrumento peligroso que destruía la piel en cualquier situación.',
+        options: [
+          'Verdadero: su borde afilado cortaba la piel aunque hubiera aceite',
+          'Falso: usado suave sobre piel aceitada limpiaba sin dañarla',
+        ],
+        correctIndex: 1,
+        explanation:
+          'El estrígil tenía borde romo y servía para retirar aceite y sudor sin herir la piel. Solo dañaba cuando se raspaba en seco o con fuerza exagerada.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'Algunos escritores romanos ya sabían que la cerussa era peligrosa para la salud.',
+        options: [
+          'Verdadero: autores como Plinio mencionaron su toxicidad',
+          'Falso: nadie en Roma sospechó jamás que tuviera riesgos',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Textos romanos antiguos ya advertían que la cerussa era venenosa, pero la moda de tener la piel muy blanca hizo que se siguiera usando.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'Los complejos termales como las Termas de Caracalla combinaban salas de vapor y baño con cuidados de higiene diarios.',
+        options: [
+          'Verdadero: las termas eran centros públicos de baño y cuidado',
+          'Falso: en el Imperio romano estaban prohibidos los baños públicos',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Las termas eran lugares muy populares para bañarse, hacer ejercicio, ungirse con aceite y cuidar la higiene corporal.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'Aplicar leche fría sobre la cara estimula la fabricación profunda de colágeno en una sola noche.',
+        options: [
+          'Verdadero: sus proteínas entran rápido hasta el fondo de la dermis',
+          'Falso: solo suaviza y refresca de forma superficial y pasajera',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Los ingredientes de la leche no penetran tan hondo como para crear colágeno nuevo, aunque sí aportan suavidad temporal en la superficie.',
       },
     ],
   },
@@ -953,52 +1271,56 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
     treatments: [
       {
         id: 'ren_cerusa_veneciana',
-        name: 'Cerusa veneciana (Albayalde con vinagre destilado)',
-        materialsUsed: ['Carbonato básico de plomo (albayalde)', 'Vinagre destilado', 'Clara de huevo o aceite'],
-        historicalPreparation: 'Pasta espesa molida en piedra y aplicada en capas sobre rostro y escote para lograr una palidez uniforme.',
-        attributedUse: 'Creencia y moda cortesana: exhibir un rostro muy blanco como símbolo de estatus y disimular secuelas cutáneas.',
-        historicalContext: 'El uso de albayalde o cerusa con plomo está documentado en cortes europeas del siglo XVI para blanquear el rostro, agravándose cuando se retocaba en capas frecuentes sobre la piel irritada. No obstante, la atribución popular del uso personal de maquillaje con cerusa por Isabel I es debatida por los historiadores y no está demostrada por evidencia directa concluyente: retratos estilizados y leyendas posteriores no constituyen prueba definitiva.',
+        name: 'Albayalde veneciano en capas sobre el rostro',
+        materialsUsed: ['Polvo blanco de plomo veneciano', 'Vinagre destilado', 'Clara de huevo o aceite'],
+        historicalPreparation: 'Molían polvo blanco sobre piedra y lo extendían en varias capas gruesas por cara y cuello para tapar cualquier rojez o cicatriz.',
+        attributedUse: 'Decían en las cortes: "Cubre cada mañana el rostro con albayalde blanco para ocultar las marcas y mostrar nobleza".',
+        historicalContext: 'Las cortes europeas del siglo XVI usaban estas pastas blancas una capa sobre otra, tapando las heridas que la propia pintura iba creando.',
         isHarmful: true,
         deltaState: { irritation: 60, barrierHealth: -50, hyperpigmentation: 35 },
-        dangerDetail: 'Irritaba y erosionaba la epidermis, provocando lesiones que a menudo se cubrían con más pasta de plomo.',
-        explanation: 'Evidencia actual: los compuestos de plomo resultan citotóxicos y neurotóxicos; el uso repetido lesionaba el tejido cutáneo y producía saturnismo sistémico.',
+        dangerDetail: 'Comía y agrietaba la piel sana, y cuanta más pasta ponían encima para taparlo, más veneno entraba.',
+        explanation: 'Reaplicar compuestos de plomo sobre piel lesionada multiplica la toxicidad cutánea y el riesgo de intoxicación.',
+        maestroNote: 'Es peligrosa porque combina un metal venenoso, el plomo (sustancia tóxica que se acumula en huesos y órganos), con el error de tapar heridas poniendo más capas encima. En lugar de curar la piel irritada, impedía que respirara y empeoraba las llagas. Alternativa segura de hoy: deja descansar la piel irritada y usa crema calmante con pantenol (vitamina B5 que ayuda a reparar la piel) y protector solar.',
         liquidColor: '#991B1B',
       },
       {
         id: 'ren_vinagre_azufre',
-        name: 'Loción de vinagre fuerte y flor de azufre',
-        materialsUsed: ['Vinagre fuerte de vino', 'Flor de azufre sublimada'],
-        historicalPreparation: 'Mezcla agitada en suspensión dentro de un frasco de botica (el azufre elemental no se disuelve directamente en vinagre ni agua), aplicada con paño sobre manchas y pústulas.',
-        attributedUse: 'Creencia de la época: "quemar" pecas y secar granos mediante astringencia extrema.',
-        historicalContext: 'Recetarios de botica y libros de secretos proponían mezclas o suspensiones ácidas fuertes con flor de azufre para atenuar pecas y granos.',
+        name: 'Loción de vinagre fuerte con polvo de azufre',
+        materialsUsed: ['Vinagre fuerte de vino', 'Polvo amarillo de azufre'],
+        historicalPreparation: 'Agitaban el polvo amarillo dentro de un frasco con vinagre fuerte y pasaban un paño mojado sobre pecas y granos.',
+        attributedUse: 'Decían los boticarios: "Frota vinagre fuerte con azufre sobre las pecas y granos para secarlos y quemarlos de una vez".',
+        historicalContext: 'Los recetarios de botica buscaban borrar pecas y espinillas a base de líquidos muy fuertes sin saber medir su fuerza.',
         isHarmful: true,
         deltaState: { irritation: 40, barrierHealth: -30, blemishes: -15 },
-        dangerDetail: 'La acidez elevada sin tampón ni control de pH irritaba el estrato córneo con ardor y descamación.',
-        explanation: 'Evidencia actual: el azufre elemental no es soluble en agua ni se disuelve en vinagre, por lo que forma una suspensión; además, el ácido acético fuerte sin amortiguar ni control de pH altera el manto ácido y puede provocar dermatitis irritativa o quemadura química superficial.',
+        dangerDetail: 'Quema e irrita la piel viva con ardor intenso y deja manchas oscuras al curar.',
+        explanation: 'El vinagre sin diluir es demasiado ácido y el azufre no se disuelve en él; esa agresión rompe la barrera cutánea.',
+        maestroNote: 'Es peligrosa porque el vinagre fuerte sin diluir tiene un pH muy ácido (demasiado agresivo para la cara) y puede provocar una quemadura química superficial y manchas después. Además, el azufre sólido ni siquiera se disuelve en vinagre, así que solo irrita sin controlar la dosis. Alternativa segura de hoy: trata los granos suaves con ácido salicílico al 1-2% (ingrediente limpio y medido que desatasca el poro sin quemar).',
         liquidColor: '#D97706',
       },
       {
         id: 'ren_clara_huevo',
-        name: 'Glaseado facial de clara de huevo batida',
+        name: 'Barniz tensor de clara de huevo batida',
         materialsUsed: ['Clara de huevo fresca batida'],
-        historicalPreparation: 'Batido ligero aplicado con brocha fina sobre el rostro hasta formar una película seca.',
-        attributedUse: 'Creencia de la época: alisar arrugas y dar brillo terso como acabado cortesano.',
-        historicalContext: 'Se dejaba secar en superficie para lograr un efecto tensor momentáneo antes de recepciones o sobre cosméticos.',
+        historicalPreparation: 'Batían clara de huevo hasta hacer espuma ligera y la pintaban con una brocha fina antes de ir a una fiesta.',
+        attributedUse: 'Decían las damas: "Pinta la cara con clara batida y quédate quieta al secar para que la piel brille y se estire al instante".',
+        historicalContext: 'Usaban este truco rápido antes de reuniones para notar la cara más lisa durante unas horas hasta lavarse.',
         isHarmful: false,
         deltaState: { oiliness: -15, hydration: -5 },
-        explanation: 'Evidencia actual: la albúmina forma un film tensor físico y pasajero al evaporarse el agua, pero no regenera colágeno ni trata arrugas reales.',
+        explanation: 'Al evaporarse el agua, las proteínas de la clara se encogen ligeramente dando sensación pasajera de tersura.',
+        maestroNote: 'Es segura si usas huevo limpio y te lavas bien después, aunque depende de si tienes alergia al huevo (reacción del cuerpo a sus proteínas). Al secarse forma una telita fina que estira la piel solo por fuera mientras dura puesta, pero en cuanto la aclaras todo vuelve a estar igual. No alimenta ni rejuvenece la piel por dentro.',
         liquidColor: '#FEF08A',
       },
       {
         id: 'ren_agua_rosas',
-        name: 'Destilado botánico de agua de rosas y saúco',
-        materialsUsed: ['Pétalos de rosa', 'Flores de saúco', 'Agua aromática destilada al vapor'],
-        historicalPreparation: 'Reconstrucción educativa inspirada en la botica renacentista: destilación al vapor en alambique de cobre para recoger un agua aromática floral destinada a refrescar el rostro.',
-        attributedUse: 'Práctica de la época y reconstrucción educativa: usar aguas florales (como agua de rosas o de saúco) para uso cosmético refrescante y limpieza ligera con paños; esta combinación exacta recrea recetas boticarias.',
-        historicalContext: 'Lejos de una ausencia total de higiene, en el Renacimiento eran habituales el aseo con paños de lino limpios y aguas aromáticas destiladas; no obstante, destilar en alambique no volvía estéril ni desinfectante al hidrolato sin conservación adecuada.',
+        name: 'Agua floral de rosas y saúco destilada',
+        materialsUsed: ['Pétalos de rosa', 'Flores de saúco', 'Agua hervida al vapor en alambique de cobre'],
+        historicalPreparation: 'Hervían pétalos y flores en un alambique para recoger gota a gota un agua olorosa con la que mojar paños de lino limpios.',
+        attributedUse: 'Decían en las casas: "Refresca la cara con agua de rosas y un paño limpio de lino para asearte sin entrar en baños públicos".',
+        historicalContext: 'En el Renacimiento no se abandonó el aseo: usaban paños limpios y aguas florales aromáticas para limpiarse todos los días.',
         isHarmful: false,
         deltaState: { hydration: 20, irritation: -15, barrierHealth: 10 },
-        explanation: 'Evidencia actual: un agua aromática destilada aporta uso cosmético refrescante suave, pero el simple hecho de destilarla no garantiza esterilidad microbiológica ni confiere actividad antimicrobiana o desinfectante demostrada.',
+        explanation: 'Aporta un frescor suave agradable, aunque hervir flores en alambique no la convierte en desinfectante ni evita que se estropee sin conservantes.',
+        maestroNote: 'Es segura cuando está recién hecha y limpia, aunque depende de si lleva conservantes (sustancias seguras que evitan que crezcan microbios en el agua) y de si tu piel tolera los perfumes de flores. Refresca ligeramente la superficie, pero no desinfecta heridas ni hidrata tan bien como una crema moderna. Si la guardas muchos días sin envase cerrado y frío puede echarse a perder.',
         liquidColor: '#F472B6',
       },
     ],
@@ -1009,37 +1331,160 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
     },
     quiz: [
       {
-        question: '¿Qué práctica cortesana agravaba el daño cutáneo provocado por la cerusa veneciana en el siglo XVI?',
+        type: 'comprension',
+        question: '¿Por qué la cerusa veneciana hacía cada vez más daño en el siglo XVI?',
         options: [
-          'Que las leyes reales prohibían destilar agua de rosas en boticas',
-          'Reaplicar capas sucesivas de pasta con plomo sobre piel ya irritada, mientras la medicina humoral desaconsejaba baños calientes',
-          'Que la cerusa contenía demasiada vitamina C estabilizada',
-          'Que la clara de huevo neutralizaba el plomo convirtiéndolo en colágeno',
-        ],
-        correctIndex: 1,
-        explanation: 'Aunque existían rutinas de limpieza con paños e hidrolatos, el uso continuado y superpuesto de albayalde de plomo sobre lesiones ocultaba y agravaba la toxicidad.',
-      },
-      {
-        question: '¿Qué efecto real producía el glaseado facial de clara de huevo?',
-        options: [
-          'Estimulaba la síntesis profunda de elastina dérmica',
-          'Protegía frente a los metales pesados absorbiendo el plomo',
-          'Aclaraba permanentemente las manchas solares',
-          'Un efecto tensor puramente físico y pasajero al secarse la albúmina en superficie',
-        ],
-        correctIndex: 3,
-        explanation: 'Al evaporarse el agua, las proteínas de la clara se contraen levemente dando sensación de tersura temporal sin modificar la dermis.',
-      },
-      {
-        question: '¿Qué ocurría con el manto protector de la piel al aplicar vinagre fuerte sin diluir ni amortiguar?',
-        options: [
-          'El pH caía en exceso, irritando el estrato córneo y dañando la función barrera',
-          'El pH subía a un rango alcalino extremo superior a pH 12',
-          'El manto ácido se reforzaba de manera inmediata e inocua',
-          'El vinagre actuaba exactamente igual que una emulsión de ceramidas',
+          'Porque se reaplicaba en capas sobre piel ya dañada',
+          'Porque llevaba demasiada vitamina C sin estabilizar',
+          'Porque las leyes prohibían usar paños de lino limpios',
+          'Porque el agua de rosas volvía sólido al maquillaje',
         ],
         correctIndex: 0,
-        explanation: 'El ácido acético sin control de pH resulta demasiado ácido para el rostro y desestabiliza las proteínas y lípidos del estrato córneo.',
+        explanation:
+          'Al tapar las heridas causadas por el plomo con más pasta de plomo, el veneno seguía entrando y empeoraba las lesiones de la piel.',
+      },
+      {
+        type: 'comprension',
+        question: '¿Qué hacía realmente el glaseado de clara de huevo en el rostro?',
+        options: [
+          'Fabricaba colágeno nuevo dentro de la piel',
+          'Tensaba la superficie un rato al secarse el agua',
+          'Absorbía el plomo tóxico de la cerusa veneciana',
+          'Borraba las pecas solares de forma definitiva',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Cuando el agua de la clara se evapora, sus proteínas forman una película fina que estira un poco la piel de forma temporal, sin cambiarla por dentro.',
+      },
+      {
+        type: 'comprension',
+        question: '¿Qué ocurría al frotar la cara con vinagre fuerte sin controlar su acidez?',
+        options: [
+          'Reforzaba la barrera natural de lípidos al instante',
+          'Hidrataba tanto como una crema moderna con ceramidas',
+          'Acidificaba demasiado e irritaba la capa protectora',
+          'Transformaba el sebo en un agua floral muy aromática',
+        ],
+        correctIndex: 2,
+        explanation:
+          'El vinagre puro es mucho más ácido de lo que la piel soporta, por lo que provoca ardor, enrojecimiento y descamación.',
+      },
+      {
+        type: 'comprension',
+        question: '¿Para qué servía realmente el agua de rosas destilada en la botica?',
+        options: [
+          'Para esterilizar heridas profundas sin conservantes',
+          'Para sustituir por completo a los protectores solares',
+          'Para disolver metales pesados en un minuto',
+          'Para refrescar y limpiar suavemente con un paño',
+        ],
+        correctIndex: 3,
+        explanation:
+          'Las aguas florales eran agradables y refrescantes para limpiar la piel con suavidad, aunque no eran desinfectantes ni estériles por sí solas.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Un vídeo de curiosidades dice que en el Renacimiento nadie se lavaba nunca. Según las pruebas históricas, ¿qué respondes?',
+        options: [
+          'Que evitaban baños calientes, pero usaban paños y aguas florales',
+          'Que todo el mundo se bañaba tres veces al día en agua muy helada',
+          'Que solo se limpiaban usando capas gruesas de azufre en polvo fino',
+          'Que es cierto y casi nadie tocaba el agua en toda Europa',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Aunque muchos médicos temían los baños calientes públicos, la gente se aseaba a diario con paños de lino limpios y aguas aromáticas.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Ves un tutorial en internet que recomienda ponerse vinagre de cocina en la cara para quitar granos y pecas. ¿Qué ocurrirá?',
+        options: [
+          'Las manchas desaparecerán en horas sin ninguna molestia',
+          'Puede causar ardor, irritación y hasta quemaduras leves',
+          'La piel producirá más ceramidas protectoras al instante',
+          'El vinagre cerrará los poros para siempre con seguridad',
+        ],
+        correctIndex: 1,
+        explanation:
+          'El ácido del vinagre sin diluir ni controlar el pH quema e irrita la piel sana, y esa inflamación puede dejar manchas aún más oscuras.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Alguien mezcla azufre en polvo dentro de agua con vinagre y nota que el polvo cae al fondo sin disolverse. ¿Por qué pasa?',
+        options: [
+          'Porque el vidrio del frasco absorbe el azufre sólido',
+          'Porque el vinagre solo disuelve azufre bajo la luna llena',
+          'Porque el azufre no se disuelve en agua y forma suspensión',
+          'Porque le falta añadir clara de huevo para hervirlo',
+        ],
+        correctIndex: 2,
+        explanation:
+          'El azufre elemental no se disuelve ni en agua ni en vinagre, así que sus partículas quedan flotando y se van al fondo al dejar el frasco quieto.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Te pones clara de huevo batida en la frente y al secarse notas la piel tirante. ¿Significa que tus arrugas desaparecieron para siempre?',
+        options: [
+          'Sí, porque la clara penetra hasta el músculo facial',
+          'Sí, si repites la mascarilla tres mañanas seguidas',
+          'Solo si se mezcla primero con polvo de tiza blanca',
+          'No, al lavarte la cara el efecto tensor desaparece',
+        ],
+        correctIndex: 3,
+        explanation:
+          'La película seca de huevo solo estira por fuera mientras está puesta; en cuanto te lavas, la piel vuelve exactamente a su estado anterior.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'Destilar agua de rosas en un alambique de cobre la convierte en un desinfectante potente y estéril.',
+        options: [
+          'Verdadero: el vapor mata microbios para siempre sin conservantes',
+          'Falso: sin conservantes ni envase estéril puede contaminarse',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Aunque la destilación usa vapor, el agua floral no mata bacterias en la piel ni queda estéril indefinidamente si no lleva conservantes adecuados.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'Está 100% demostrado por análisis directos que la reina Isabel I usaba cerusa con plomo en su rostro.',
+        options: [
+          'Verdadero: se conservan sus tarros originales con su firma',
+          'Falso: los historiadores lo debaten y no hay prueba directa',
+        ],
+        correctIndex: 1,
+        explanation:
+          'El uso de cerusa en las cortes del siglo XVI sí está comprobado, pero atribuírselo personalmente a Isabel I se basa en relatos posteriores y retratos.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'Las lociones de vinagre con azufre de las boticas antiguas carecían de control seguro de pH.',
+        options: [
+          'Verdadero: se hacían sin medir acidez y podían quemar la piel',
+          'Falso: los boticarios medían el pH exacto con tiras químicas',
+        ],
+        correctIndex: 0,
+        explanation:
+          'En el siglo XVI no existían las mediciones de pH ni los estándares actuales, por lo que esas lociones ácidas irritaban con facilidad.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'Cubrir la piel irritada con maquillaje tóxico como el albayalde empeoraba tanto la piel como la salud general.',
+        options: [
+          'Verdadero: el plomo seguía absorbiéndose y dañando el tejido',
+          'Falso: la pasta seca creaba un escudo que curaba las heridas',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Poner capas repetidas de plomo sobre la piel rota facilitaba su absorción y agravaba las lesiones y el envenenamiento.',
       },
     ],
   },
@@ -1065,52 +1510,56 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
     treatments: [
       {
         id: 's20_crema_radio',
-        name: 'Crema Tho-Radia con Radio y Torio (1930s)',
-        materialsUsed: ['Bromuro de radio', 'Cloruro de torio', 'Base grasa cosmética'],
-        historicalPreparation: 'Fabricación industrial en laboratorio farmacéutico comercializada en tarros de botica como crema de lujo.',
-        attributedUse: 'Creencia comercial de la época: aprovechar la supuesta "energía radiactiva" para estimular y dar luminosidad.',
-        historicalContext: 'Comercializada en Francia en los años 30 aprovechando la fascinación por el radio antes de consolidarse las prohibiciones regulatorias.',
+        name: 'Crema de lujo con energía de radio (1930s)',
+        materialsUsed: ['Polvo de sales de radio', 'Polvo de torio', 'Crema grasa de tocador'],
+        historicalPreparation: 'Las farmacias de los años 30 vendían tarros elegantes que mezclaban crema de belleza con materiales radiactivos recién descubiertos.',
+        attributedUse: 'Decían los anuncios de 1930: "¡Despierta la luz de tu rostro con la maravillosa energía viva del radio!".',
+        historicalContext: 'En los años 30 la gente estaba fascinada por el radio y compraba cremas radiactivas antes de descubrir lo mortales que eran y prohibirlas.',
         isHarmful: true,
         deltaState: { irritation: 70, barrierHealth: -60, hyperpigmentation: 40 },
-        dangerDetail: 'La radiación ionizante dañaba el ADN celular, con riesgo de radiodermitis, necrosis tisular y cáncer.',
-        explanation: 'Evidencia actual: las sustancias radiactivas rompen el ADN celular mediante radiación ionizante; su uso en cosmética está estrictamente prohibido.',
+        dangerDetail: 'Lanza rayos invisibles peligrosos que rompen las células y causan llagas graves y enfermedades.',
+        explanation: 'La radiación ionizante daña el ADN celular y provoca lesiones severas; hoy está terminantemente prohibida en cosmética.',
+        maestroNote: 'Es muy peligrosa porque el radio emite radiación ionizante (energía invisible tan fuerte que rompe el ADN, que son las instrucciones internas de nuestras células). En lugar de dar belleza, causaba quemaduras profundas y cáncer de piel hasta que la prohibieron. Alternativa segura de hoy: busca luminosidad con vitamina C cosmética (antioxidante seguro que protege la piel del ambiente).',
         liquidColor: '#84CC16',
       },
       {
         id: 's20_aceite_bronceador',
-        name: 'Aceite de coco con yodo sin SPF (1970s)',
-        materialsUsed: ['Aceite mineral o de coco', 'Gotas de tintura de yodo', 'Sin filtros UV'],
-        historicalPreparation: 'Mezcla líquida en botella transparente aplicada directamente en la playa bajo sol intenso.',
-        attributedUse: 'Moda y creencia de la época: acelerar un bronceado oscuro como símbolo estético veraniego.',
-        historicalContext: 'Durante décadas se emplearon aceites bronceadores sin filtros UV efectivos, favoreciendo la exposición solar prolongada sin fotoprotección.',
+        name: 'Aceite de coco y yodo para tostarse al sol (1970s)',
+        materialsUsed: ['Aceite de coco o aceite mineral', 'Unas gotas de tintura de yodo', 'Cero protección solar'],
+        historicalPreparation: 'Mezclaban aceite con gotas de yodo en una botella transparente y se lo untaban en la playa para ponerse muy morenos en un día.',
+        attributedUse: 'Decían en la playa en los años 70: "Échate aceite con yodo bajo el sol del mediodía para coger un moreno rápido y dorado".',
+        historicalContext: 'Durante décadas estuvo de moda broncearse con aceites brillantes sin ninguna pantalla contra el sol, sumando quemaduras cada verano.',
         isHarmful: true,
         deltaState: { hyperpigmentation: 50, irritation: 40, barrierHealth: -30, hydration: -30 },
-        dangerDetail: 'Favorecía quemaduras solares agudas, degradación del colágeno y daño genético acumulativo.',
-        explanation: 'Evidencia actual: un aceite sin filtros UV no bloquea UVA ni UVB y puede agravar el daño solar, acelerando el fotoenvejecimiento y aumentando el riesgo de cáncer cutáneo.',
+        dangerDetail: 'Deja pasar todo el sol directo, provoca quemaduras dolorosas, manchas y envejecimiento rápido.',
+        explanation: 'Un aceite sin filtros UV no frena la radiación solar y acelera el daño solar acumulativo.',
+        maestroNote: 'Es peligrosa porque el aceite y el yodo dejan pasar toda la radiación UV (rayos invisibles del sol que queman las células por dentro) y además atraen más calor en la superficie. Cada quemadura solar deja huella acumulada que con los años provoca manchas y cáncer de piel. Alternativa segura de hoy: usa fotoprotector SPF 50+ (crema con filtros solares probados) y reaplícalo cada dos horas.',
         liquidColor: '#B45309',
       },
       {
         id: 's20_cold_cream',
-        name: 'Cold Cream clásica de hidrocarburos purificados (1950s)',
-        materialsUsed: ['Petrolato purificado grado USP', 'Cera de abejas', 'Agua purificada y bórax'],
-        historicalPreparation: 'Emulsión estable de agua en aceite batida industrialmente para textura homogénea y larga duración.',
-        attributedUse: 'Uso documentado del período: retirar el maquillaje espeso y proteger del aire frío.',
-        historicalContext: 'Emulsión de agua en aceite con petrolato purificado y ceras que dominó los tocadores del siglo XX.',
+        name: 'Cold Cream clásica de cera y vaselina (1950s)',
+        materialsUsed: ['Vaselina pura de botica', 'Cera de abejas', 'Agua limpia y bórax'],
+        historicalPreparation: 'Batían en fábrica cera de abejas, vaselina y agua hasta lograr una crema blanca espesa que no se estropeaba en el tocador.',
+        attributedUse: 'Decían en los años 50: "Úsala cada noche para quitar el maquillaje pesado y proteger la cara del frío del invierno".',
+        historicalContext: 'Fue la crema estrella de millones de casas en el siglo XX para limpiar y evitar que el frío cortara las mejillas.',
         isHarmful: false,
         deltaState: { hydration: 25, barrierHealth: 25, oiliness: 20 },
-        explanation: 'Evidencia actual: el petrolato altamente refinado de grado cosmético/farmacéutico es un oclusivo estable que reduce eficazmente la pérdida transepidérmica de agua.',
+        explanation: 'La vaselina purificada actúa como oclusivo seguro que reduce la pérdida de agua en climas fríos o secos.',
+        maestroNote: 'Es segura para proteger pieles secas o agrietadas por el frío, aunque depende de si tienes piel muy grasa porque es bastante espesa. La vaselina purificada crea un sello oclusivo (una capa suave que impide que se escape el agua de la piel) y ayuda a retirar suciedad sin frotar. Hoy sigue usándose en cremas reparadoras cuando el aire está muy seco.',
         liquidColor: '#38BDF8',
       },
       {
         id: 's20_retinoides_inicial',
-        name: 'Primeros tratamientos con Ácido Retinoico (Tretinoína, 1970s)',
-        materialsUsed: ['Ácido retinoico (tretinoína) de prescripción médica', 'Vehículo crema o gel estabilizado'],
-        historicalPreparation: 'Síntesis química controlada y dosificación clínica estudiada en ensayos dermatológicos.',
-        attributedUse: 'Uso documentado del período: tratamiento médico pionero del acné vulgar regulando la queratinización folicular.',
-        historicalContext: 'Investigadores como Albert Kligman y James Fulton demostraron en los años 60 y 70 la eficacia de la tretinoína tópica en el acné y posteriormente en el fotodaño.',
+        name: 'Crema médica de vitamina A para los granos (1970s)',
+        materialsUsed: ['Vitamina A concentrada recetada por el médico', 'Crema base suave estabilizada'],
+        historicalPreparation: 'Los médicos empezaron a medir la dosis justa de vitamina A en laboratorio y probarla en pacientes reales antes de recetarla.',
+        attributedUse: 'Decían los médicos en los años 70: "Aplica por la noche solo un guisante de esta crema recetada para destapar poros y frenar los granos".',
+        historicalContext: 'Fue el paso de los remedios caseros a medicinas probadas en hospitales para tratar el acné rebelde bajo control médico.',
         isHarmful: false,
         deltaState: { blemishes: -40, hyperpigmentation: -25, irritation: 20, barrierHealth: -10 },
-        explanation: 'Evidencia actual: actúa sobre receptores nucleares RAR normalizando la renovación celular; requiere prescripción o adaptación gradual y fotoprotección.',
+        explanation: 'Normaliza la renovación celular de los poros bajo supervisión médica; requiere adaptación gradual y protección solar diaria.',
+        maestroNote: 'Es segura pero depende totalmente de usarla bajo guía médica y poco a poco, porque si te pasas irrita y pela la piel. Este ingrediente llamado retinoide (forma médica de vitamina A que ordena cómo se renuevan las células del poro) destapa puntos negros y mejora el acné real. Al usarla, tu piel nueva queda más delicada y necesita protector solar cada mañana.',
         liquidColor: '#8B5CF6',
       },
     ],
@@ -1121,37 +1570,160 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
     },
     quiz: [
       {
-        question: '¿Qué riesgo real implicaban las cremas comerciales con radio o torio en la década de 1930?',
+        type: 'comprension',
+        question: '¿Por qué eran tan peligrosas las cremas con radio y torio de los años 30?',
         options: [
-          'Solo producían una ligera sequedad superficial sin efectos profundos',
-          'Aumentaban la protección frente al sol gracias a su luminiscencia',
-          'Exponían a radiación ionizante capaz de dañar el ADN celular y provocar lesiones graves',
-          'Inmunizaban permanentemente a los folículos frente al acné',
-        ],
-        correctIndex: 2,
-        explanation: 'Las sales radiactivas emitían radiación ionizante capaz de provocar mutaciones en el ADN, radiodermitis y neoplasias.',
-      },
-      {
-        question: '¿Por qué aplicar aceites sin filtros SPF para broncearse en los años 70 resultaba tan perjudicial?',
-        options: [
-          'Porque no bloqueaba los rayos UVA/UVB, favoreciendo quemaduras, degradación del colágeno y daño en el ADN',
-          'Porque el aceite mineral contenía altos niveles de plomo tóxico',
-          'Porque enfriaba la epidermis por debajo de su temperatura fisiológica',
-          'Porque el yodo neutralizaba por completo la vitamina D',
+          'Emitían radiación que dañaba el ADN de las células',
+          'Secaban la piel un poco sin ningún riesgo profundo',
+          'Tapaban los poros con cera fría durante dos horas',
+          'Teñían el pelo de amarillo al entrar en contacto',
         ],
         correctIndex: 0,
-        explanation: 'La radiación UV no filtrada induce radicales libres y dímeros de timina en el ADN, acelerando el fotoenvejecimiento y el riesgo de melanoma.',
+        explanation:
+          'Los materiales radiactivos lanzan radiación invisible capaz de romper el ADN de las células y causar quemaduras graves y enfermedades serias.',
       },
       {
-        question: '¿Cuál fue el hito científico de introducir la tretinoína (ácido retinoico) en dermatología?',
+        type: 'comprension',
+        question: '¿Por qué los aceites bronceadores de los años 70 aceleraban el daño solar?',
         options: [
-          'Demostró que los metales pesados podían sustituirse por agua de rosas',
-          'Sustituyó para siempre la necesidad de fotoprotección diurna',
-          'Confirmó que los aceites oclusivos son tóxicos para cualquier piel',
-          'Mostró mediante estudios clínicos que una molécula tópica actúa sobre receptores nucleares para modular el acné y la renovación epidérmica',
+          'Porque llevaban metales pesados tóxicos de color oscuro y denso',
+          'Porque no tenían filtros solares y dejaban entrar los rayos UV',
+          'Porque enfriaban la piel por debajo de su temperatura normal',
+          'Porque eliminaban toda el agua del cuerpo en unos pocos minutos',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Sin filtros UV, la radiación solar golpea directamente la piel, provocando quemaduras, manchas y envejecimiento rápido.',
+      },
+      {
+        type: 'comprension',
+        question: '¿Qué cambio importante trajo la tretinoína (ácido retinoico) en los años 70?',
+        options: [
+          'Demostró que el agua floral cura el acné grave',
+          'Eliminó la necesidad de usar protector solar de día',
+          'Inició los tratamientos probados en estudios médicos',
+          'Confirmó que todas las cremas grasas son peligrosas',
+        ],
+        correctIndex: 2,
+        explanation:
+          'Con la tretinoína se comprobó en ensayos reales cómo una molécula ayuda a renovar la piel y tratar el acné bajo control médico.',
+      },
+      {
+        type: 'comprension',
+        question: '¿Cómo ayuda la clásica Cold Cream con petrolato purificado a la piel?',
+        options: [
+          'Aporta vitaminas ácidas que exfolian en profundidad',
+          'Sustituye los filtros solares en la playa de verano',
+          'Destruye las bacterias con radiación ultravioleta',
+          'Forma una capa suave que frena la pérdida de agua',
         ],
         correctIndex: 3,
-        explanation: 'La tretinoína marcó el paso de remedios empíricos a moléculas con mecanismo receptorial demostrado en ensayos dermatológicos.',
+        explanation:
+          'El petrolato bien refinado sella ligeramente la superficie de la piel para que no se escape la hidratación en climas fríos o secos.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Un familiar dice que ponerse aceite de coco con yodo en la playa da un bronceado "sano y rápido". ¿Qué le explicas?',
+        options: [
+          'Que es buen truco si se toma el sol directo al mediodía de julio',
+          'Que sin filtro solar solo aumenta quemaduras y daño celular',
+          'Que el yodo fabrica una pantalla natural contra los rayos del sol',
+          'Que el aceite de coco equivale a un protector solar SPF 50',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Broncearse con aceite sin filtros deja a la piel desprotegida frente al sol. Cada quemadura suma daño en las células de la piel.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'En un mercadillo encuentras un frasco antiguo de crema que presume de llevar "energía del radio". ¿Es seguro probarla?',
+        options: [
+          'Sí, porque el radio da un brillo saludable muy natural',
+          'Sí, si solo se aplica una vez a la semana de noche',
+          'No, la radiactividad es muy peligrosa y está prohibida',
+          'Solo si se lava después con jabón neutro y agua tibia',
+        ],
+        correctIndex: 2,
+        explanation:
+          'La cosmética radiactiva se prohibió cuando se descubrió el grave daño de la radiación en las células. Nunca debe tocar la piel.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Un médico receta tretinoína para el acné y recomienda usar protector solar cada mañana. ¿Por qué insiste en el protector?',
+        options: [
+          'Porque al renovar la piel queda más sensible ante el sol',
+          'Porque la tretinoína oscurece el vidrio del baño con luz',
+          'Porque el sol convierte la crema en aceite mineral',
+          'Porque sin protector el acné vuelve en diez minutos',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Los retinoides aceleran la renovación de las capas externas de la piel, dejándola más vulnerable si recibe radiación solar sin protección.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Alguien afirma que la vaselina o petrolato cosmético es tóxica porque viene del petróleo. ¿Qué dice la ciencia?',
+        options: [
+          'Que siempre quema la piel igual que el aceite caliente',
+          'Que contiene radio invisible peligroso para el rostro',
+          'Que disuelve las células sanas en pocas horas',
+          'Que el petrolato muy purificado es seguro e hidrata bien',
+        ],
+        correctIndex: 3,
+        explanation:
+          'El petrolato de grado farmacéutico y cosmético pasa por procesos muy estrictos de limpieza y es uno de los mejores ingredientes para evitar la sequedad.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'En los años 30 se vendieron cremas con sustancias radiactivas como producto de lujo antes de prohibirlas.',
+        options: [
+          'Verdadero: la moda del radio llevó a vender esas cremas',
+          'Falso: nunca existieron cosméticos con ingredientes radiactivos',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Marcas como Tho-Radia aprovecharon la fama del radio en la década de 1930 antes de que las leyes prohibieran estos peligrosos productos.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'Ponerse más aceites en la playa sustituye a la crema solar porque hace resbalar los rayos UV.',
+        options: [
+          'Verdadero: la capa brillante refleja toda la radiación del sol',
+          'Falso: los aceites comunes no filtran la radiación ultravioleta',
+        ],
+        correctIndex: 1,
+        explanation:
+          'La radiación solar atraviesa sin problemas una capa de aceite común y sigue quemando la piel si no hay filtros UV testados.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'Los retinoides como la tretinoína funcionan bien desde el primer día si te pones mucha cantidad junta.',
+        options: [
+          'Verdadero: cuanta más cantidad apliques, más rápido cura sin irritar',
+          'Falso: usar demasiada cantidad irrita mucho y requiere adaptación gradual',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Los retinoides son potentes y deben introducirse poco a poco y en pequeña cantidad; abusar de ellos enrojece y pela la piel.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'Durante el siglo XX la dermatología empezó a probar sus ingredientes en estudios médicos antes de recomendarlos.',
+        options: [
+          'Verdadero: se pasó de recetas empíricas a pruebas clínicas',
+          'Falso: todas las fórmulas del siglo XX eran secretos sin probar',
+        ],
+        correctIndex: 0,
+        explanation:
+          'A partir de la mitad del siglo XX, experimentos clínicos demostraron qué moléculas funcionaban de verdad y cuáles eran peligrosas.',
       },
     ],
   },
@@ -1177,51 +1749,55 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
     treatments: [
       {
         id: 'act_protector_spf50',
-        name: 'Fotoprotector solar SPF 50+ de amplio espectro (UVA/UVB)',
-        materialsUsed: ['Filtros UV fotoestables UVA/UVB', 'Emulsión filmógena resistente'],
-        historicalPreparation: 'Formulación testada in vivo (norma ISO) para formar una película protectora uniforme a dosis adecuada.',
-        attributedUse: 'Uso clínico actual: ayudar a prevenir quemaduras, fotoenvejecimiento, manchas solares y daño celular por UV.',
-        historicalContext: 'La piedra angular de la prevención dermatológica frente a la radiación solar.',
+        name: 'Protector solar SPF 50+ de amplio espectro (UVA/UVB)',
+        materialsUsed: ['Filtros UV (moléculas que frenan rayos UVA que envejecen y UVB que queman)', 'Base crema resistente'],
+        historicalPreparation: 'Fórmula probada en laboratorio para crear una película uniforme que frena los rayos del sol sin tapar los poros.',
+        attributedUse: 'Consejo actual: "Aplica dos dedos de protector solar SPF 50+ (factor que multiplica tu defensa frente a quemaduras) cada mañana antes de salir".',
+        historicalContext: 'Es la herramienta número uno recomendada por dermatólogos hoy para prevenir quemaduras, manchas y daño celular por el sol.',
         isHarmful: false,
         deltaState: { hyperpigmentation: -30, barrierHealth: 30, irritation: -15 },
-        explanation: 'Evidencia actual: absorbe y dispersa radiación UVA/UVB antes de que dañe el ADN o degrade el colágeno dérmico, complementando sombra y ropa.',
+        explanation: 'Los filtros solares bloquean la radiación UVA y UVB antes de que dañe las células y el colágeno (proteína que da firmeza a la piel).',
+        maestroNote: 'Es totalmente segura y el paso diario más importante para cualquier edad. Los filtros de amplio espectro (protección contra rayos UVA que producen manchas y UVB que queman la superficie) actúan como un escudo invisible sobre la piel. Úsala todos los días del año y reaplícala cada dos horas si estás jugando al aire libre.',
         liquidColor: '#F59E0B',
       },
       {
         id: 'act_ceramidas_lipidos',
-        name: 'Emulsión biomimética de Ceramidas (Ratio 3:1:1)',
-        materialsUsed: ['Ceramidas NP/AP/EOP', 'Colesterol', 'Ácidos grasos libres'],
-        historicalPreparation: 'Emulsión laminar formulada en proporción fisiológica para imitar el cemento intercelular del estrato córneo.',
-        attributedUse: 'Uso clínico actual: apoyar la restauración de la barrera cutánea y aliviar sequedad o sensibilidad.',
-        historicalContext: 'Formulada en proporciones fisiológicas que reproducen los lípidos intercelulares del estrato córneo.',
+        name: 'Crema reparadora con Ceramidas (lípidos de barrera)',
+        materialsUsed: ['Ceramidas (grasas naturales que unen las células de la piel)', 'Colesterol y ácidos grasos (lípidos que evitan la sequedad)'],
+        historicalPreparation: 'Crema diseñada en laboratorio copiando exactamente las grasas naturales que fabrican las células sanas de nuestra piel.',
+        attributedUse: 'Consejo actual: "Usa una crema con ceramidas (lípidos que sellan la hidratación como el cemento entre ladrillos) cuando notes tirantez o rojez".',
+        historicalContext: 'Estudios modernos demostraron que imitar las grasas naturales de la piel ayuda a recuperar rápido una barrera irritada.',
         isHarmful: false,
         deltaState: { barrierHealth: 45, hydration: 35, irritation: -25 },
-        explanation: 'Evidencia actual: se integra en la organización lipídica del estrato córneo, disminuyendo la pérdida transepidérmica de agua y la reactividad.',
+        explanation: 'Las ceramidas y ácidos grasos se integran entre las células superficiales para frenar la pérdida de agua y calmar la sensibilidad.',
+        maestroNote: 'Es segura para todo tipo de piel, especialmente cuando está seca, tirante o irritada. Las ceramidas (grasas buenas que rellenan los huecos entre células como el cemento entre ladrillos) reparan la barrera cutánea (el escudo exterior de la piel) y mantienen el agua dentro. Puedes usarla mañana y noche sin miedo a que pique.',
         liquidColor: '#10B981',
       },
       {
         id: 'act_niacinamida_ha',
-        name: 'Sérum de Niacinamida al 5% con Ácido Hialurónico',
-        materialsUsed: ['Niacinamida (Vitamina B3) 5%', 'Ácido Hialurónico multimolecular', 'Vehículo pH 5.5'],
-        historicalPreparation: 'Sérum hidrosoluble estabilizado a pH fisiológico compatible con la barrera y el microbioma cutáneo.',
-        attributedUse: 'Función cosmética actual: hidratar en superficie, apoyar la función barrera y moderar el exceso de brillo sebáceo.',
-        historicalContext: 'Combinación ampliamente estudiada para hidratación superficial, soporte de barrera y regulación suave del sebo.',
+        name: 'Sérum de Niacinamida al 5% y Ácido Hialurónico',
+        materialsUsed: ['Niacinamida al 5% (vitamina B3 que calma y regula brillos)', 'Ácido Hialurónico (molécula que atrapa agua para hidratar)', 'Base de pH 5.5 (acidez equilibrada)'],
+        historicalPreparation: 'Sérum ligero de agua preparado con acidez suave igual a la de la piel sana para que se absorba sin dejar grasa.',
+        attributedUse: 'Consejo actual: "Aplica niacinamida (vitamina B3 calmante) con ácido hialurónico (captador de agua) sobre la cara húmeda para hidratar sin engrasar".',
+        historicalContext: 'Es una de las parejas de ingredientes más estudiadas hoy para hidratar, suavizar rojeces y equilibrar pieles jóvenes o mixtas.',
         isHarmful: false,
         deltaState: { hydration: 40, blemishes: -25, oiliness: -20, barrierHealth: 20 },
-        explanation: 'Evidencia actual: la niacinamida al 2–5 % favorece la síntesis de ceramidas con buena tolerancia y el ácido hialurónico retiene agua en el estrato córneo.',
+        explanation: 'La niacinamida apoya la fabricación de grasas protectoras mientras el ácido hialurónico retiene agua en la superficie sin taponar poros.',
+        maestroNote: 'Es segura y muy bien tolerada por casi todas las pieles. El ácido hialurónico (molécula que actúa como una esponja microscópica para retener agua) hidrata al instante y la niacinamida (vitamina B3 suave) calma el enrojecimiento y equilibra el sebo (la grasa natural del rostro). Recuerda poner siempre crema o protector encima después.',
         liquidColor: '#0EA5E9',
       },
       {
         id: 'act_sobreexfoliacion_viral',
-        name: 'Cóctel viral casero de 3 ácidos exfoliantes diarios sin SPF',
-        materialsUsed: ['Múltiples peelings ácidos AHA/BHA superpuestos a diario', 'Ausencia de protección solar'],
-        historicalPreparation: 'Uso empírico sin pauta profesional combinando ácidos concentrados cada noche por tendencia viral.',
-        attributedUse: 'Uso atribuido en tendencia viral actual: pensar que "si arde es que funciona" y que exfoliar a diario acelera los resultados.',
-        historicalContext: 'Una de las causas frecuentes de consulta actual es la irritación por combinar peelings intensos sin descanso ni fotoprotección.',
+        name: 'Cóctel viral de 3 exfoliantes ácidos diarios sin SPF',
+        materialsUsed: ['Varios exfoliantes AHA/BHA (ácidos que despegan células muertas) juntos cada noche', 'Sin protector solar SPF (filtro de sol)'],
+        historicalPreparation: 'Moda viral de redes sociales que consiste en ponerse tres líquidos exfoliantes potentes seguidos todas las noches sin descansar.',
+        attributedUse: 'Tendencia viral actual: "¡Si los ácidos exfoliantes (líquidos que pelan la superficie) pican mucho es que funcionan más rápido!".',
+        historicalContext: 'Hoy muchos jóvenes acuden al médico con la cara quemada e irritada por mezclar varios exfoliantes fuertes vistos en vídeos virales sin descansar ni usar protector.',
         isHarmful: true,
         deltaState: { irritation: 65, barrierHealth: -55, hyperpigmentation: 30 },
-        dangerDetail: 'La sobreexfoliación deteriora la función barrera, produciendo escozor, eritema persistente e hiperpigmentación post-inflamatoria.',
-        explanation: 'Evidencia actual: exfoliar en exceso desestructura el estrato córneo y deja la piel más vulnerable ante la radiación UV, los irritantes y la deshidratación.',
+        dangerDetail: 'Destruye la capa protectora de la piel, causando ardor, rojez continua y manchas oscuras después.',
+        explanation: 'Exfoliar más de lo que la piel puede reparar rompe la barrera cutánea (escudo natural) y multiplica el daño solar.',
+        maestroNote: 'Es peligrosa porque juntar varios exfoliantes químicos (ácidos que disuelven células de la capa externa) cada noche arranca también las células sanas y destruye el manto ácido (la fina capa ácida que defiende la piel). El ardor fuerte es una señal de daño, nunca de eficacia. Alternativa segura de hoy: usa un solo exfoliante suave 1 o 2 noches por semana y ponte siempre protector solar SPF 50+ de día.',
         liquidColor: '#EF4444',
       },
     ],
@@ -1232,52 +1808,252 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
     },
     quiz: [
       {
-        question: '¿Por qué la fotoprotección diaria es la medida preventiva más respaldada frente al fotoenvejecimiento?',
+        type: 'comprension',
+        question: '¿Por qué es tan importante usar protector solar SPF 50+ todos los días?',
         options: [
-          'Porque sella los poros permanentemente impidiendo la producción de sebo',
-          'Porque reduce la dosis de radiación UV que llega a la piel, ayudando a prevenir la degradación del colágeno y el daño celular',
-          'Porque sustituye por completo la necesidad de beber agua o hidratar la barrera',
-          'Porque elimina todas las manchas dérmicas profundas en un solo día',
+          'Porque sella los poros e impide que salga grasa facial',
+          'Porque frena los rayos UV que dañan células y colágeno',
+          'Porque reemplaza la necesidad de beber agua cada día',
+          'Porque borra las cicatrices antiguas en un solo uso',
         ],
         correctIndex: 1,
-        explanation: 'La exposición UV acumulada es el principal factor externo del fotoenvejecimiento; reducir esa dosis con SPF, sombra y ropa protege el colágeno y el ADN.',
+        explanation:
+          'El protector solar reduce la cantidad de radiación UV que llega a la piel, ayudando a prevenir quemaduras, manchas y envejecimiento prematuro.',
       },
       {
-        question: '¿Qué función cumplen las ceramidas en el estrato córneo?',
+        type: 'comprension',
+        question: '¿Qué hacen las ceramidas dentro de la barrera natural de la piel?',
         options: [
-          'Son ácidos exfoliantes que disuelven los corneocitos',
-          'Son pigmentos antioxidantes producidos por los melanocitos',
-          'Son lípidos clave que actúan como cemento intercelular para limitar la pérdida de agua y proteger frente a irritantes',
-          'Son bacterias comensales encargadas de digerir el sebo',
+          'Exfolian la superficie disolviendo las células nuevas',
+          'Actúan como pigmento que da color dorado al rostro',
+          'Unen las células como un cemento protector e hidratante',
+          'Son bacterias buenas que fabrican filtros ultravioleta',
         ],
         correctIndex: 2,
-        explanation: 'Las ceramidas representan en torno al 50 % en peso de los lípidos del estrato córneo y son esenciales para la cohesión de la barrera cutánea.',
+        explanation:
+          'Las ceramidas son lípidos esenciales que rellenan los espacios entre células de la superficie para retener el agua y frenar irritantes.',
       },
       {
-        question: '¿Cuál es el riesgo principal de superponer varios ácidos exfoliantes concentrados todos los días?',
+        type: 'comprension',
+        question: '¿Qué riesgo tiene usar varios ácidos exfoliantes fuertes todas las noches?',
         options: [
-          'Deteriorar la barrera cutánea, favoreciendo dermatitis irritativa, deshidratación y mayor sensibilidad solar',
-          'Volver la epidermis impermeable de por vida frente a cualquier cosmético',
-          'Acelerar indefinidamente la síntesis saludable de colágeno sin irritación',
-          'Neutralizar por completo las bacterias benéficas convirtiéndolas en ceramidas',
+          'Romper la barrera protectora e irritar mucho la piel',
+          'Volver la piel impermeable para toda la vida entera',
+          'Acelerar la producción de colágeno sin molestia alguna',
+          'Neutralizar por completo las vitaminas de los alimentos',
         ],
         correctIndex: 0,
-        explanation: 'Exfoliar por encima de la capacidad de recuperación de la piel altera el estrato córneo e induce inflamación y mayor vulnerabilidad al sol.',
+        explanation:
+          'Exfoliar más de lo que la piel puede reparar la deja enrojecida, seca y mucho más sensible al sol y a cualquier producto.',
+      },
+      {
+        type: 'comprension',
+        question: '¿Para qué sirve combinar Niacinamida al 5% con Ácido Hialurónico?',
+        options: [
+          'Para quemar granos profundos con acidez extrema',
+          'Para reemplazar el lavado diario con agua y jabón',
+          'Para teñir las manchas oscuras de color claro',
+          'Para hidratar, calmar brillos y cuidar la barrera',
+        ],
+        correctIndex: 3,
+        explanation:
+          'El ácido hialurónico retiene agua en la superficie mientras la niacinamida refuerza la barrera natural y ayuda a equilibrar el exceso de grasa.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Un reto viral dice que "si un exfoliante arde mucho es porque está funcionando bien". ¿Qué haces?',
+        options: [
+          'Me lo dejo media hora más para notar mejores resultados',
+          'Lo aclaro con agua porque el ardor indica irritación real',
+          'Le añado otro ácido diferente para potenciar la limpieza',
+          'Salgo a tomar el sol enseguida para secar la rojez',
+        ],
+        correctIndex: 1,
+        explanation:
+          'El escozor fuerte avisa de que la barrera de la piel se está dañando, no de que esté funcionando mejor. Conviene retirarlo y usar productos suaves.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Hoy está nublado y vas a pasar la tarde jugando al aire libre. ¿Debes ponerte protector solar igual?',
+        options: [
+          'No, porque las nubes bloquean el 100% de la radiación UV',
+          'Solo hace falta si notas que el aire está muy caliente',
+          'Sí, porque gran parte de los rayos UV atraviesan nubes',
+          'Basta con ponerse un poco de agua floral en las mejillas',
+        ],
+        correctIndex: 2,
+        explanation:
+          'Aunque no notes calor ni veas el sol directo, los rayos ultravioleta cruzan las nubes con facilidad y siguen afectando la piel.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Después de abusar de exfoliantes tienes la piel tirante, roja y te pica hasta la crema básica. ¿Qué te ayudará a recuperarla?',
+        options: [
+          'Suspender ácidos y usar limpiador suave con ceramidas',
+          'Frotar la cara con un cepillo seco para quitar pieles',
+          'Aplicar limón fresco para devolver el pH ácido rápido',
+          'Usar tres sueros distintos de vitamina C cada mañana',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Cuando la barrera está dañada necesita descanso de activos fuertes, hidratación calmante con ceramidas y protección solar diaria.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Te compras cinco productos exfoliantes distintos para usarlos juntos desde la primera noche. ¿Qué aconseja la ciencia?',
+        options: [
+          'Mezclarlos todos en la palma para ahorrar tiempo',
+          'Aplicarlos en capas seguidas sin esperar entre pasos',
+          'Usarlos mañana y noche para limpiar más rápido',
+          'Empezar de uno en uno y dejar descansar a la piel',
+        ],
+        correctIndex: 3,
+        explanation:
+          'Introducir demasiados activos a la vez irrita la piel y hace imposible saber qué ingrediente te sentó mal si aparece una reacción.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'Una piel sana tiene una acidez natural suave (pH alrededor de 5) que la ayuda a defenderse de microbios.',
+        options: [
+          'Verdadero: ese manto ácido ligero protege la barrera',
+          'Falso: la piel sana necesita jabones muy alcalinos a diario',
+        ],
+        correctIndex: 0,
+        explanation:
+          'El equilibrio ligeramente ácido de la piel mantiene ordenados sus lípidos y dificulta el crecimiento de bacterias dañinas.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'Exfoliar la cara todos los días con ácidos fuertes vuelve la piel más sana y resistente.',
+        options: [
+          'Verdadero: cuanto más se pule la cara, más fuerte se vuelve',
+          'Falso: abusar de los ácidos debilita y sensibiliza la barrera',
+        ],
+        correctIndex: 1,
+        explanation:
+          'La piel necesita tiempo para renovarse; exfoliarla a diario la deja delgada, irritada y propensa a manchas tras el sol.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'La dosis de protector solar importa mucho: aplicar solo una gotita no da la protección que marca el envase.',
+        options: [
+          'Verdadero: hace falta cubrir bien con la cantidad indicada',
+          'Falso: una gota diminuta protege igual todo el rostro',
+        ],
+        correctIndex: 0,
+        explanation:
+          'El número de SPF se mide usando una capa uniforme y generosa; si pones muy poca cantidad, la protección real baja muchísimo.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          'Las pieles con tendencia a granos o grasa también necesitan hidratación ligera y protector solar.',
+        options: [
+          'Falso: las pieles grasas deben secarse siempre al máximo',
+          'Verdadero: hidratar sin exceso equilibra y protege la piel',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Resecar demasiado la piel grasa empeora la irritación; una crema ligera sin aceites pesados mantiene la barrera sana.',
       },
     ],
   },
 ];
 
-// ----------------- MODERN MYTHS -----------------
+// ----------------- DETECTOR DE TENDENCIAS (DESINFORMACIÓN VIRAL Y MITOS) -----------------
+export interface MythAlternativeOption {
+  id: string;
+  label: string;
+  isCorrect: boolean;
+  feedback: string;
+}
+
+export interface RedFlagSignal {
+  id: string;
+  number: number;
+  title: string;
+  summary: string;
+  example: string;
+}
+
+export interface RedFlagsLesson {
+  title: string;
+  subtitle: string;
+  intro: string;
+  signals: RedFlagSignal[];
+  closingTip: string;
+}
+
+export const RED_FLAGS_LESSON: RedFlagsLesson = {
+  title: 'Cómo reconocer un consejo falso',
+  subtitle: '4 señales rápidas para detectar desinformación sobre la piel antes de probarla',
+  intro:
+    'Muchos retos virales parecen trucos mágicos, pero casi siempre repiten las mismas cuatro pistas de alerta. Si ves una o varias en un vídeo, detente y compruébalo antes de aplicarlo en tu cara:',
+  signals: [
+    {
+      id: 'flag_one_day',
+      number: 1,
+      title: 'Promete resultados en un día',
+      summary:
+        'La piel se renueva poco a poco a lo largo de semanas. Ningún ingrediente seguro borra granos, manchas ni arrugas en 24 horas.',
+      example: '«Cero manchas mañana por la mañana con un truco de dos minutos.»',
+    },
+    {
+      id: 'flag_kitchen',
+      number: 2,
+      title: 'Usa ingredientes de cocina como "milagro"',
+      summary:
+        'Que un alimento se pueda comer no significa que sea seguro para tu cara: el limón, el ajo o el vinagre pueden irritar o quemar la piel sin control de pH.',
+      example: '«Solo necesitas limón, bicarbonato o pasta dental de tu casa.»',
+    },
+    {
+      id: 'flag_no_sources',
+      number: 3,
+      title: 'No cita fuentes',
+      summary:
+        'Habla de "estudios secretos" o dice "me funcionó a mí", pero no nombra investigaciones reales, dermatólogos colegiados ni evidencia médica verificable.',
+      example: '«Los médicos no quieren que sepas esto, créeme y hazlo hoy.»',
+    },
+    {
+      id: 'flag_sells',
+      number: 4,
+      title: 'Vende algo',
+      summary:
+        'Al final del vídeo intenta empujarte con prisa a comprar un frasco "milagroso", un enlace afiliado o una mezcla casera con descuento urgente.',
+      example: '«Corre al enlace de mi perfil antes de que se agote esta fórmula.»',
+    },
+  ],
+  closingTip:
+    'Regla del Maestro Alquimio: dudar de una promesa mágica no te quita puntos; te protege la piel y te convierte en investigador científico.',
+};
+
 export interface ModernMyth {
   id: string;
   title: string;
   ingredient: string;
+  creatorHandle: string;
+  creatorName: string;
+  viralTitle: string;
+  likesCount: string;
+  viewsCount: string;
+  videoTag: string;
   claim: string;
   isReal: boolean;
   deltaState: Partial<SkinState>;
   reactionDescription: string;
   scientificExplanation: string;
+  historicalOrigin: {
+    era: string;
+    summary: string;
+  };
+  investigationSteps: string[];
   curiousFact: string;
   safeReplacement: {
     ingredient: string;
@@ -1285,6 +2061,7 @@ export interface ModernMyth {
     step: string;
     recoveryDelta: Partial<SkinState>;
   };
+  safeReplacementOptions: MythAlternativeOption[];
 }
 
 export const MODERN_MYTHS: ModernMyth[] = [
@@ -1292,141 +2069,878 @@ export const MODERN_MYTHS: ModernMyth[] = [
     id: 'mito_limon',
     title: 'Jugo de limón directo para "aclarar manchas y secar granos"',
     ingredient: 'Jugo de limón natural',
-    claim: 'Afirma que el ácido cítrico aclara pecas al instante y seca cualquier imperfección de la noche a la mañana.',
+    creatorHandle: '@brillo.express99',
+    creatorName: 'Sol Rápido Tips',
+    viralTitle: '¡LIMÓN PURO = CERO MANCHAS EN 24 HORAS!',
+    likesCount: '418K me gusta',
+    viewsCount: '2.6M vistas',
+    videoTag: '#Reto24Horas',
+    claim: 'Afirma que frotar jugo de limón directo aclara pecas al instante y seca cualquier grano de la noche a la mañana.',
     isReal: false,
     deltaState: { irritation: 60, barrierHealth: -40, hyperpigmentation: 45, hydration: -30 },
-    reactionDescription: 'Irritación ácida inmediata, eritema y riesgo de fitofotodermatitis grave ante la luz del sol.',
-    scientificExplanation: 'El limón tiene un pH cercano a 2.0 (aproximadamente 1000 veces más ácido en concentración de H+ que el pH cutáneo ~5.0) y contiene furocumarinas (psoralenos). Con la luz UV, estas moléculas reaccionan fotoquímicamente dañando células epidérmicas y causando inflamación y manchas oscuras persistentes.',
-    curiousFact: 'La llamada "dermatitis del margarita" es una fitofotodermatitis descrita en la literatura médica cuando el jugo de cítricos entra en contacto con la piel bajo el sol.',
+    reactionDescription: 'Irritación ácida inmediata, enrojecimiento y alto riesgo de quemadura con manchas oscuras al recibir luz solar.',
+    scientificExplanation: 'El limón tiene un pH cercano a 2.0 (unas 1000 veces más ácido que el pH natural de la piel ~5.0) y contiene furocumarinas (psoralenos). Con la luz UV, estas sustancias provocan fitofotodermatitis: dañan las células superficiales y dejan inflamación y manchas oscuras persistentes.',
+    historicalOrigin: {
+      era: 'Renacimiento',
+      summary: 'Esto ya lo hacían en el Renacimiento: en los tocadores europeos usaban zumos agrios y ácidos sin rebajar para "blanquear" pecas, provocando quemaduras y manchas peores bajo el sol.',
+    },
+    investigationSteps: [
+      'Pista 1 · Química real: medimos el zumo recién exprimido y marca pH 2.0, un ácido demasiado fuerte que irrita el manto protector del rostro.',
+      'Pista 2 · Trampa solar: el limón contiene moléculas llamadas furocumarinas (sustancias que reaccionan con los rayos UV del sol) y pueden causar quemaduras con manchas marrones.',
+      'Pista 3 · Veredicto y origen: prometer "cero manchas en 24 horas" con fruta de cocina es falso. Para unificar el tono hacen falta fórmulas estables a pH seguro y protector solar.',
+    ],
+    curiousFact: 'La llamada "dermatitis del margarita" aparece en medicina cuando alguien se mancha las manos o la cara con zumo de lima o limón al sol.',
     safeReplacement: {
       ingredient: 'Vitamina C estabilizada o Ácido Azelaico al 10%',
-      why: 'Formulados a un pH seguro y sin furocumarinas, ayudan a regular el tono sin provocar fotosensibilidad ni irritación ácida extrema.',
-      step: 'Sérum en la mañana antes de la hidratante y el protector solar.',
+      why: 'Formulados a un pH seguro y sin sustancias fotosensibilizantes, ayudan a igualar el tono sin quemar la piel.',
+      step: 'Sérum en la mañana antes de la crema hidratante y el protector solar SPF 50+.',
       recoveryDelta: { irritation: -24, barrierHealth: 18, hyperpigmentation: -16, hydration: 14 },
     },
+    safeReplacementOptions: [
+      {
+        id: 'opt_limon_ok',
+        label: 'Vitamina C estabilizada o Ácido Azelaico + SPF 50+',
+        isCorrect: true,
+        feedback: '¡Exacto! Actúan a un pH pensado para el rostro, sin moléculas que quemen al sol, y cuidan el tono de forma progresiva.',
+      },
+      {
+        id: 'opt_limon_bad1',
+        label: 'Mezclar el limón con bicarbonato antes de salir al sol',
+        isCorrect: false,
+        feedback: 'Eso sigue irritando la barrera y no elimina las sustancias del limón que reaccionan con los rayos UV.',
+      },
+      {
+        id: 'opt_limon_bad2',
+        label: 'Frotar cáscara de naranja en las mejillas cada mediodía',
+        isCorrect: false,
+        feedback: 'Los aceites y jugos de cítricos crudos también irritan y pueden manchar la piel con el sol.',
+      },
+    ],
   },
   {
     id: 'mito_tomate',
     title: 'Tomate en la cara para "cerrar los poros"',
     ingredient: 'Pulpa de tomate crudo',
-    claim: 'Asegura que frotar medio tomate fresco encoge los poros y elimina el exceso de grasa por completo.',
+    creatorHandle: '@cero.poros.hoy',
+    creatorName: 'Luz de Filtro',
+    viralTitle: 'FRÓTATE TOMATE Y CIERRA TODOS TUS POROS HOY ✨',
+    likesCount: '295K me gusta',
+    viewsCount: '1.8M vistas',
+    videoTag: '#PielDeFiltro',
+    claim: 'Asegura que frotar medio tomate fresco encoge los poros para siempre y elimina toda la grasa al instante.',
     isReal: false,
     deltaState: { irritation: 45, barrierHealth: -25, blemishes: 15 },
-    reactionDescription: 'Escozor, enrojecimiento reactivo y sequedad irritativa en pieles sensibles.',
-    scientificExplanation: 'Los poros no tienen fibras musculares para "abrirse o cerrarse". El tomate crudo aporta ácidos orgánicos (cítrico y málico) sin tampón cosmético y aminas biógenas que pueden irritar o sensibilizar la piel; además, dentro de las solanáceas sus glicoalcaloides propios son la alfa-tomatina y la alfa-dehidrotomatina (concentrados sobre todo en hojas, tallos y fruto verde inmaduro, muy escasos en el tomate rojo maduro), distintos de los de la papa (alfa-solanina y alfa-chaconina) y la berenjena (principalmente alfa-solamargina y alfa-solasonina).',
-    curiousFact: 'El aspecto visual de los poros mejora cuando están libres de sebo oxidado y la piel mantiene buena hidratación y colágeno, no por "cerrarlos" con alimentos ácidos.',
+    reactionDescription: 'Escozor, enrojecimiento reactivo y sequedad irritativa en pieles sensibles sin cambiar el tamaño real del poro.',
+    scientificExplanation: 'Los poros no son compuertas con músculos que se "abran o cierren". El tomate crudo aporta ácidos orgánicos (cítrico y málico) sin pH regulado ni conservantes, que pueden irritar la piel sensible sin limpiar el interior del poro.',
+    historicalOrigin: {
+      era: 'Siglo XX temprano',
+      summary: 'Esto ya lo hacían a inicios del siglo XX: algunas revistas caseras recomendaban frotar rodajas de tomate y frutas ácidas como supuesto "tónico reductor de poros" antes de existir la cosmética regulada.',
+    },
+    investigationSteps: [
+      'Pista 1 · Anatomía del poro: los poros no tienen músculos para abrirse o cerrarse con comida fría; solo parecen más grandes cuando acumulan grasa y células.',
+      'Pista 2 · Lo que pasa al frotarlo: el tomate maduro lleva ácidos sin control que pueden hacer picar la cara, aunque su acidez no limpia dentro del poro.',
+      'Pista 3 · Veredicto: no encoge poros; la sensación tirante tras enjuagarse viene de irritación y sequedad superficial.',
+    ],
+    curiousFact: 'El aspecto de los poros mejora cuando están limpios de grasa oxidada y la piel está bien hidratada, no por frotar verduras.',
     safeReplacement: {
       ingredient: 'Niacinamida (Vitamina B3) al 5%',
-      why: 'Ayuda a moderar el sebo superficial y reforzar la barrera, mejorando el aspecto uniforme de la textura cutánea.',
-      step: 'Sérum ligero en rutina AM o PM.',
+      why: 'Ayuda a equilibrar el exceso de brillo y reforzar la barrera cutánea, haciendo que la textura se vea más uniforme.',
+      step: 'Sérum ligero en rutina de mañana o noche.',
       recoveryDelta: { irritation: -20, barrierHealth: 14, blemishes: -8, oiliness: -10 },
     },
+    safeReplacementOptions: [
+      {
+        id: 'opt_tomate_bad1',
+        label: 'Aplicar hielo con zumo de tomate tres veces al día',
+        isCorrect: false,
+        feedback: 'El frío extremo y el jugo ácido directo irritan la cara y solo encogen la zona unos minutos.',
+      },
+      {
+        id: 'opt_tomate_ok',
+        label: 'Niacinamida al 5% con limpieza facial suave',
+        isCorrect: true,
+        feedback: '¡Correcto! La niacinamida ayuda a regular el sebo y fortalecer la barrera sin irritar con comida cruda.',
+      },
+      {
+        id: 'opt_tomate_bad2',
+        label: 'Dejar puré de tomate toda la noche sin lavar',
+        isCorrect: false,
+        feedback: 'Dejar comida húmeda horas en el rostro irrita la epidermis y puede ensuciar la almohada con microbios.',
+      },
+    ],
   },
   {
     id: 'mito_pasta_dental',
-    title: 'Pasta de dientes sobre la espinilla para "secarla mientras duermes"',
+    title: 'Pasta de dientes sobre el grano para "secarlo mientras duermes"',
     ingredient: 'Pasta dental convencional',
-    claim: 'El clásico truco casero que promete desaparecer un barro inflamado en una sola noche.',
+    creatorHandle: '@trucos.noche.vip',
+    creatorName: 'Menta Exprés',
+    viralTitle: 'PONTE PASTA DENTAL Y DESPIERTA SIN GRANOS 😱',
+    likesCount: '530K me gusta',
+    viewsCount: '3.4M vistas',
+    videoTag: '#AcneEnUnaNoche',
+    claim: 'El clásico truco viral que promete desaparecer un grano inflamado en una sola noche usando pasta de dientes.',
     isReal: false,
     deltaState: { irritation: 55, barrierHealth: -35, hyperpigmentation: 35 },
-    reactionDescription: 'Irritación perilesional intensa, descamación y riesgo de mancha oscura post-inflamatoria (HPI).',
-    scientificExplanation: 'La pasta dental está formulada para el esmalte dental e incluye abrasivos (sílice, carbonato cálcico), mentol, aromas y tensioactivos como el laurilsulfato de sodio (SLS). Sobre la epidermis inflamada provoca irritación química que favorece manchas post-inflamatorias.',
-    curiousFact: 'El aparente "secado" del grano suele ser deshidratación e inflamación superficial de la piel circundante, no resolución del acné.',
+    reactionDescription: 'Irritación intensa alrededor del grano, descamación y riesgo de dejar una mancha oscura durante semanas.',
+    scientificExplanation: 'La pasta dental está diseñada para el esmalte duro de los dientes e incluye abrasivos, mentol, aromas y detergentes espumosos (SLS). Sobre la piel inflamada produce quemadura química leve e hiperpigmentación post-inflamatoria (mancha tras inflamación).',
+    historicalOrigin: {
+      era: 'Siglo XX',
+      summary: 'Esto ya lo hacían en el siglo XX: desde que se popularizó la pasta mentolada en los años 50, se empezó a usar como "remedio de emergencia" casero al confundir el frescor del mentol con curación.',
+    },
+    investigationSteps: [
+      'Pista 1 · Etiqueta del producto: una pasta de dientes lleva sílice abrasiva, espuma fuerte y menta pensadas para dientes duros, jamás para piel del rostro.',
+      'Pista 2 · Ilusión del secado: la costra dura que ves por la mañana no es el grano curado, sino la piel sana de alrededor deshidratada y quemada.',
+      'Pista 3 · Consecuencia real: al inflamar más la zona, es muy fácil que el grano deje una marca oscura que tarda meses en borrarse.',
+    ],
+    curiousFact: 'El frescor del mentol engaña a los nervios de la piel haciéndote creer que calma, mientras los detergentes dañan la barrera.',
     safeReplacement: {
-      ingredient: 'Peróxido de Benzoilo al 2.5% o Parches hidrocoloides',
-      why: 'El peróxido reduce C. acnes en dosis formuladas para la piel y el parche hidrocoloide absorbe el exudado protegiendo la lesión del roce.',
-      step: 'Tratamiento puntual nocturno solo sobre la lesión.',
+      ingredient: 'Parches hidrocoloides o Peróxido de Benzoilo al 2.5%',
+      why: 'El parche protege el grano del roce y absorbe líquido; el peróxido en dosis bajas actúa sobre bacterias sin quemar alrededor.',
+      step: 'Tratamiento puntual nocturno solo sobre la lesión limpia.',
       recoveryDelta: { irritation: -22, barrierHealth: 16, hyperpigmentation: -12, blemishes: -12 },
     },
+    safeReplacementOptions: [
+      {
+        id: 'opt_pasta_ok',
+        label: 'Parche hidrocoloide o Peróxido de Benzoilo al 2.5%',
+        isCorrect: true,
+        feedback: '¡Muy bien! Protege el grano de las manos y trata la imperfección con ingredientes hechos para la piel.',
+      },
+      {
+        id: 'opt_pasta_bad1',
+        label: 'Pasta dental blanqueadora porque es más fuerte',
+        isCorrect: false,
+        feedback: 'Las pastas blanqueadoras traen aún más abrasivos y peróxidos fuertes que irritan y pelan la cara.',
+      },
+      {
+        id: 'opt_pasta_bad2',
+        label: 'Aplastar el grano con las uñas y taparlo con alcohol',
+        isCorrect: false,
+        feedback: 'Apretarlo empuja la inflamación hacia dentro y el alcohol puro reseca y aumenta el riesgo de cicatriz.',
+      },
+    ],
   },
   {
     id: 'mito_bicarbonato',
     title: 'Bicarbonato de sodio como exfoliante "purificante"',
     ingredient: 'Polvo de bicarbonato de sodio',
-    claim: 'Promueve frotar bicarbonato mezclado con agua para "desincrustar impurezas y puntos negros de raíz".',
+    creatorHandle: '@piel.de.cristal24',
+    creatorName: 'Polvo Mágico',
+    viralTitle: 'EXFOLIANTE DE BICARBONATO: NARIZ LIMPIA EN 30 SEG',
+    likesCount: '362K me gusta',
+    viewsCount: '2.2M vistas',
+    videoTag: '#AdiosPuntosNegros',
+    claim: 'Promueve frotar bicarbonato con agua para desincrustar impurezas y puntos negros de raíz al instante.',
     isReal: false,
     deltaState: { irritation: 50, barrierHealth: -50, hydration: -35, blemishes: 20 },
-    reactionDescription: 'Alteración rápida del manto ácido, tirantez, escozor y sequedad con descamación.',
-    scientificExplanation: 'El bicarbonato en solución tiene un pH alcalino cercano a 8.5–9.0. El estrato córneo necesita un pH ligeramente ácido (~4.7–5.5) para la actividad óptima de enzimas que procesan y organizan los lípidos de barrera; alcalinizarlo y frotar granos cristalinos daña esa organización protectora.',
-    curiousFact: 'Un pH demasiado alcalino reduce la actividad de enzimas como la beta-glucocerebrosidasa, que hidroliza glucosilceramidas para formar ceramidas y participa en la organización de los lípidos de la barrera del estrato córneo.',
+    reactionDescription: 'Pérdida rápida de la acidez natural, tirantez, escozor y descamación seca.',
+    scientificExplanation: 'El bicarbonato mezclado con agua tiene un pH muy alcalino (alrededor de 8.5–9.0). El estrato córneo necesita un pH ligeramente ácido (~4.7–5.5) para que funcionen las enzimas que fabrican los lípidos protectores; alcalinizar y frotar granos duros rompe la barrera.',
+    historicalOrigin: {
+      era: 'Antiguo Egipto y Roma',
+      summary: 'Esto ya lo hacían en el Antiguo Egipto y Roma: usaban natrón y cenizas muy alcalinas con arena fina para limpiar, pero al raspar tanto resecaban e irritaban la piel.',
+    },
+    investigationSteps: [
+      'Pista 1 · Escala de pH: la piel sana es suavemente ácida (pH 5), mientras el bicarbonato sube a pH 9 y rompe su equilibrio protector.',
+      'Pista 2 · Fricción mineral: los granitos duros del polvo tienen bordes irregulares que rayan la superficie al frotarlos en la nariz.',
+      'Pista 3 · Efecto rebote: tras dejar la piel reseca e indefensa, suelen aparecer más rojeces y brotes.',
+    ],
+    curiousFact: 'Cuando el pH sube demasiado, las enzimas que producen las ceramidas protectoras de la piel dejan de trabajar bien.',
     safeReplacement: {
       ingredient: 'Ácido Salicílico (BHA) al 1% - 2%',
-      why: 'Es liposoluble y ayuda a desobstruir el poro dentro de un vehículo formulado a pH biocompatible (~3.5–4.0).',
-      step: 'Exfoliante químico líquido 2 a 3 veces por semana en la noche.',
+      why: 'Se disuelve en la grasa del poro y ayuda a desobstruirlo sin raspar ni alterar el pH saludable.',
+      step: 'Exfoliante líquido suave 2 o 3 noches por semana.',
       recoveryDelta: { irritation: -20, barrierHealth: 22, hydration: 14, blemishes: -10 },
     },
+    safeReplacementOptions: [
+      {
+        id: 'opt_bicarb_bad1',
+        label: 'Frotar sal de cocina gruesa con jabón de lavar platos',
+        isCorrect: false,
+        feedback: 'El jabón de cocina y la sal gruesa arrasan los lípidos naturales y lastiman la piel todavía más.',
+      },
+      {
+        id: 'opt_bicarb_bad2',
+        label: 'Mezclar bicarbonato con limón para "neutralizar"',
+        isCorrect: false,
+        feedback: 'Una mezcla casera burbujeante sigue teniendo sales irritantes y compuestos cítricos inestables.',
+      },
+      {
+        id: 'opt_bicarb_ok',
+        label: 'Ácido Salicílico (BHA) al 1% - 2% bien formulado',
+        isCorrect: true,
+        feedback: '¡Acertaste! El BHA entra suavemente en el poro graso a pH biocompatible y evita raspar la piel.',
+      },
+    ],
   },
   {
     id: 'mito_arroz_casero',
     title: 'Crema casera de arroz hervido como "máscara de porcelana"',
-    ingredient: 'Puré de arroz casero con leche',
-    claim: 'Se viralizó como receta milenaria capaz de borrar arrugas y dar piel de porcelana en 3 días.',
+    ingredient: 'Puré de arroz hervido casero',
+    creatorHandle: '@arroz.milenario',
+    creatorName: 'Recetas Suaves',
+    viralTitle: '¿MÁSCARA DE ARROZ BORRA ARRUGAS EN 3 DÍAS? 🤔',
+    likesCount: '485K me gusta',
+    viewsCount: '3.0M vistas',
+    videoTag: '#PielPorcelana',
+    claim: 'Se viralizó asegurando que hervir arroz de cocina y untarlo en la cara borra arrugas y cambia la piel en 3 días.',
     isReal: false,
-    deltaState: { blemishes: 25, irritation: 15, barrierHealth: -10 },
-    reactionDescription: 'Película oclusiva pegajosa en superficie, pesadez y riesgo de brotes o irritación si fermenta sin control.',
-    scientificExplanation: 'Los polímeros de almidón del arroz hervido tienen un peso molecular muy alto y quedan sobre la superficie sin penetrar la epidermis. Además, los preparados caseros acuosos sin conservantes ni higiene estéril pueden contaminarse microbianamente en poco tiempo.',
-    curiousFact: 'La cosmética formulada con derivados de arroz emplea extractos filtrados, ácido ferúlico o fermentos purificados en condiciones estériles y con conservantes seguros.',
-    safeReplacement: {
-      ingredient: 'Extracto fermentado de arroz purificado o Ácido Fítico',
-      why: 'Formulados de manera estable y microbiológicamente segura, aportan humectantes y antioxidantes ligeros de acción superficial.',
-      step: 'Esencia o tónico hidratante tras la limpieza.',
-      recoveryDelta: { blemishes: -12, irritation: -8, barrierHealth: 6, hydration: 12 },
+    deltaState: { hydration: 4, blemishes: 4 },
+    reactionDescription: 'No hace daño grave si está recién hecho y limpio, pero tampoco borra arrugas ni cumple el milagro: solo deja suavidad pasajera en la superficie.',
+    scientificExplanation: 'Una mascarilla casera de arroz recién preparada y usada una vez no suele quemar ni dañar la piel, pero sus promesas virales son exageradas. Las moléculas grandes de almidón no penetran la piel ni eliminan arrugas; el único riesgo real ocurre si la mezcla húmeda sin conservantes se guarda varios días fuera o dentro de un frasco y cría microbios.',
+    historicalOrigin: {
+      era: 'Antiguo Egipto y Asia antigua',
+      summary: 'Esto ya lo hacían en la antigüedad con harinas y aguas de cereales: se usaban para suavizar temporalmente y matizar brillos, pero hoy las redes lo venden como "borrador mágico de arrugas".',
     },
+    investigationSteps: [
+      'Pista 1 · Verdad honesta: si usas arroz limpio recién cocido una sola vez, no hace un daño grave como el limón o el ajo, así que tampoco hay que exagerar el peligro.',
+      'Pista 2 · Por qué no cumple lo que promete: las moléculas del almidón son demasiado grandes para entrar en la piel y borrar arrugas; el "efecto porcelana" desaparece al lavarte.',
+      'Pista 3 · El único riesgo real: como la comida cocida no lleva conservantes, guardarla en un tarro varios días llena la mezcla de bacterias y hongos.',
+    ],
+    curiousFact: 'Los cosméticos serios con arroz no usan puré de cocina: filtran extractos purificados y añaden conservantes seguros para que duren meses sin estropearse.',
+    safeReplacement: {
+      ingredient: 'Extracto fermentado de arroz purificado o Ácido Fítico suave',
+      why: 'Fórmulas estables e higiénicas que aportan humectación ligera y antioxidantes sin riesgo de echarse a perder.',
+      step: 'Esencia o sérum hidratante tras la limpieza diaria.',
+      recoveryDelta: { blemishes: -4, hydration: 14, barrierHealth: 8 },
+    },
+    safeReplacementOptions: [
+      {
+        id: 'opt_arroz_bad1',
+        label: 'Guardar el puré de arroz dos semanas en el baño sin frío',
+        isCorrect: false,
+        feedback: 'La comida húmeda sin conservantes se contamina rápido con bacterias y hongos si se guarda días.',
+      },
+      {
+        id: 'opt_arroz_ok',
+        label: 'Esencia cosmética purificada con extracto de arroz o hidratante',
+        isCorrect: true,
+        feedback: '¡Exacto! Aprovecha los compuestos beneficiosos de forma filtrada, estable, segura e higiénica.',
+      },
+      {
+        id: 'opt_arroz_bad2',
+        label: 'Añadir jugo de limón al arroz para "potenciar las arrugas"',
+        isCorrect: false,
+        feedback: 'Eso convertiría una pasta casi inofensiva en una mezcla ácida irritante y peligrosa al sol.',
+      },
+    ],
   },
   {
     id: 'mito_azucar_friccion',
     title: 'Exfoliante casero de azúcar y café para el rostro',
     ingredient: 'Granos de azúcar morena y café molido',
-    claim: 'Promete dejar la piel suave como terciopelo retirando toda la piel muerta a pura fricción.',
+    creatorHandle: '@azucar.glow.tips',
+    creatorName: 'Café y Miel',
+    viralTitle: 'EXFOLIANTE CASERO DE CAFÉ = PIEL DE TERCIOPELO',
+    likesCount: '334K me gusta',
+    viewsCount: '2.0M vistas',
+    videoTag: '#PielNueva',
+    claim: 'Promete dejar el rostro suave como terciopelo quitando toda la piel muerta a pura fuerza con cristales de cocina.',
     isReal: false,
     deltaState: { irritation: 40, barrierHealth: -35, hyperpigmentation: 20 },
-    reactionDescription: 'Micro-abrasiones superficiales en el estrato córneo, enrojecimiento por roce y mayor sequedad.',
-    scientificExplanation: 'Los cristales de azúcar y los restos de café molido tienen geometría irregular con aristas que friccionan de forma desigual los corneocitos del rostro, sensibilizando la piel y aumentando la pérdida transepidérmica de agua.',
-    curiousFact: 'Incluso en formulaciones físicas comerciales se prefieren partículas esféricas suaves o alternativas químicas suaves (AHA/PHA) en lugar de granos angulosos en el rostro.',
+    reactionDescription: 'Micro-rasguños en la capa protectora externa, enrojecimiento por roce y mayor sequedad horas después.',
+    scientificExplanation: 'Vistos al microscopio, los cristales de azúcar y el café molido tienen puntas duras y afiladas que arañan de manera desigual el estrato córneo del rostro, aumentando la pérdida de agua y sensibilizando la piel.',
+    historicalOrigin: {
+      era: 'Roma Antigua',
+      summary: 'Esto ya lo hacían en la Roma Antigua: en las termas usaban arenas, piedra pómez y sales ásperas en el cuerpo, pero frotar partículas angulosas en la cara fina irrita la barrera.',
+    },
+    investigationSteps: [
+      'Pista 1 · Vista de lupa: aunque parezcan dulces y naturales, los granos de azúcar y café tienen bordes duros con forma de sierra.',
+      'Pista 2 · Diferencia cuerpo vs. cara: la piel de los talones es mucho más gruesa que la de las mejillas; lo que raspa fuerte en la cara hace microheridas.',
+      'Pista 3 · Resultado real: tras el roce intenso se pierde hidratación y aparece rojez, justo lo contrario de una piel calmada.',
+    ],
+    curiousFact: 'En cosmética facial se prefieren ácidos suaves medidos (como el láctico o PHA) que sueltan células muertas sin raspar.',
     safeReplacement: {
       ingredient: 'Ácido Láctico al 5% o Gluconolactona (PHA)',
-      why: 'Facilitan la renovación celular de forma uniforme y humectante sin fricción mecánica agresiva.',
+      why: 'Renuevan la superficie de forma pareja y retienen humedad sin necesidad de frotar con granos duros.',
       step: 'Tratamiento exfoliante suave 1 o 2 noches por semana.',
       recoveryDelta: { irritation: -18, barrierHealth: 16, hyperpigmentation: -8, hydration: 10 },
     },
+    safeReplacementOptions: [
+      {
+        id: 'opt_azucar_ok',
+        label: 'Ácido Láctico al 5% o Gluconolactona (PHA)',
+        isCorrect: true,
+        feedback: '¡Correcto! Renuevan suavemente y aportan hidratación sin arañar la delicada piel facial.',
+      },
+      {
+        id: 'opt_azucar_bad1',
+        label: 'Cambiar el azúcar por sal gruesa marina bien frotada',
+        isCorrect: false,
+        feedback: 'La sal tiene cristales igual de cortantes e irrita todavía más las microheridas.',
+      },
+      {
+        id: 'opt_azucar_bad2',
+        label: 'Exfoliar con café cada mañana y cada noche',
+        isCorrect: false,
+        feedback: 'Frotar todos los días destruye el escudo de lípidos y deja la cara roja y tirante.',
+      },
+    ],
+  },
+  {
+    id: 'mito_ajo_granos',
+    title: 'Diente o mascarilla de ajo crudo sobre granos',
+    ingredient: 'Ajo crudo machacado',
+    creatorHandle: '@remedios.rayo.ok',
+    creatorName: 'Trucos Naturales 100%',
+    viralTitle: '¡FROTA AJO CRUDO Y ADIÓS GRANOS EN 1 HORA!',
+    likesCount: '512K me gusta',
+    viewsCount: '3.2M vistas',
+    videoTag: '#NaturalSinQuimica',
+    claim: 'Asegura que como el ajo tiene poder antibacteriano en laboratorio, frotarlo crudo sobre un grano lo desinflama en una hora.',
+    isReal: false,
+    deltaState: { irritation: 58, barrierHealth: -32, hyperpigmentation: 26 },
+    reactionDescription: 'Ardor intenso casi inmediato, dermatitis irritativa por contacto e incluso ampollas o manchas oscuras.',
+    scientificExplanation: 'Al machacar ajo crudo se libera alicina y compuestos azufrados muy reactivos. Aunque en platos de cocina sea seguro comerlo, en contacto directo con la piel del rostro puede causar quemaduras químicas reales (dermatitis por ajo) y dejar marcas peores que el propio grano.',
+    historicalOrigin: {
+      era: 'Roma Antigua y Edad Media',
+      summary: 'Esto ya lo hacían en la Roma Antigua y en antiguos recetarios: aplicaban cataplasmas picantes de ajo y mostaza para "sacar humores", sin saber que causaban ampollas y quemaduras.',
+    },
+    investigationSteps: [
+      'Pista 1 · Trampa de "lo natural": que un alimento combata microbios en un tubo de ensayo no significa que sea seguro untado directamente en tu rostro.',
+      'Pista 2 · Sustancias picantes: al cortar o aplastar ajo crudo se liberan compuestos de azufre muy irritantes capaces de provocar una quemadura química.',
+      'Pista 3 · Veredicto del Maestro: nunca pongas ajo crudo en la cara; en dermatología existen activos probados que calman el grano sin quemar la piel sana.',
+    ],
+    curiousFact: 'Existen casos médicos reales llamados "quemaduras por cataplasma de ajo" en personas que siguieron retos virales durante apenas 30 minutos.',
+    safeReplacement: {
+      ingredient: 'Ácido Azelaico al 10% o Limpiador con Ácido Salicílico suave',
+      why: 'Ayudan a controlar bacterias e inflamación del grano con dosis seguras y probadas para la epidermis.',
+      step: 'Aplicación suave tras lavar el rostro, sin frotar alimentos picantes.',
+      recoveryDelta: { irritation: -24, barrierHealth: 18, hyperpigmentation: -10, blemishes: -12 },
+    },
+    safeReplacementOptions: [
+      {
+        id: 'opt_ajo_bad1',
+        label: 'Mezclar ajo crudo con pasta dental para no notar el olor',
+        isCorrect: false,
+        feedback: 'Juntar dos sustancias muy irritantes multiplica el riesgo de quemadura química en la cara.',
+      },
+      {
+        id: 'opt_ajo_ok',
+        label: 'Ácido Azelaico al 10% o Parche hidrocoloide protector',
+        isCorrect: true,
+        feedback: '¡Muy bien! Calman y cuidan la zona del grano de forma segura sin provocar quemaduras por contacto.',
+      },
+      {
+        id: 'opt_ajo_bad2',
+        label: 'Frotar cebolla cruda en vez de ajo todas las noches',
+        isCorrect: false,
+        feedback: 'La cebolla también libera compuestos azufrados irritantes que hacen llorar y arder la piel facial.',
+      },
+    ],
+  },
+  {
+    id: 'mito_vinagre_tonico',
+    title: 'Vinagre de manzana puro como tónico facial diario',
+    ingredient: 'Vinagre de manzana sin diluir',
+    creatorHandle: '@rutina.cero.euros',
+    creatorName: 'Alacena Glow',
+    viralTitle: 'TÓNICO MILAGRO CON VINAGRE: PIEL NUEVA HOY 🍎',
+    likesCount: '384K me gusta',
+    viewsCount: '1.9M vistas',
+    videoTag: '#TonicoCasero',
+    claim: 'Dice que empapar un algodón en vinagre de manzana puro equilibra el rostro, quita manchas y sustituye a cualquier tónico de farmacia.',
+    isReal: false,
+    deltaState: { irritation: 48, barrierHealth: -34, hydration: -24 },
+    reactionDescription: 'Ardor inmediato, enrojecimiento difuso y riesgo de quemadura ácida superficial si se repite a diario.',
+    scientificExplanation: 'El vinagre de cocina contiene ácido acético sin tampón cosmético (pH ~2.4–3.0) en concentraciones pensadas para ensaladas. Aplicado directamente altera la barrera lipídica, deshidrata el estrato córneo y causa irritación severa, especialmente en pieles sensibles o con granos.',
+    historicalOrigin: {
+      era: 'Renacimiento',
+      summary: 'Esto ya lo hacían en el Renacimiento: muchas recetas de belleza mezclaban vinagre fuerte en la cara buscando aclarar el rostro, dañando la barrera protectora.',
+    },
+    investigationSteps: [
+      'Pista 1 · Mito del "pH": aunque la piel sea suavemente ácida (~5.0), el vinagre puro tiene pH ~2.5: es cien veces más ácido y no está amortiguado.',
+      'Pista 2 · Diferencia clave: los tónicos modernos con ácidos (como ácido láctico o PHA) tienen porcentaje exacto y pH controlado para no quemar.',
+      'Pista 3 · Veredicto: el vinagre pertenece a la cocina; usarlo como tónico diario irrita y debilita la defensa natural del rostro.',
+    ],
+    curiousFact: 'A diferencia del ácido acético del vinagre, los tónicos calmantes modernos suelen usar glicerina, pantenol o PHA para hidratar sin picar.',
+    safeReplacement: {
+      ingredient: 'Tónico calmante con Pantenol B5 o Gluconolactona (PHA) suave',
+      why: 'Mantiene el pH saludable alrededor de 5.0 mientras calma, hidrata y respeta la barrera.',
+      step: 'Aplicar con las manos limpias después de lavar el rostro.',
+      recoveryDelta: { irritation: -20, barrierHealth: 18, hydration: 16 },
+    },
+    safeReplacementOptions: [
+      {
+        id: 'opt_vinagre_ok',
+        label: 'Tónico suave con Pantenol B5 o PHA a pH controlado',
+        isCorrect: true,
+        feedback: '¡Exacto! Hidrata y respeta el equilibrio ácido de la piel sin riesgo de quemadura por ácido acético.',
+      },
+      {
+        id: 'opt_vinagre_bad1',
+        label: 'Usar vinagre blanco de limpieza porque es transparente',
+        isCorrect: false,
+        feedback: 'El vinagre blanco o de limpieza suele ser todavía más fuerte y peligroso para la epidermis.',
+      },
+      {
+        id: 'opt_vinagre_bad2',
+        label: 'Aplicar vinagre de manzana y luego zumo de limón',
+        isCorrect: false,
+        feedback: 'Sumar dos ácidos de cocina sin control destruye la barrera cutánea y causa irritación grave.',
+      },
+    ],
+  },
+  {
+    id: 'mito_pegamento_poros',
+    title: 'Mascarilla peel-off con pegamento escolar y carbón',
+    ingredient: 'Pegamento escolar líquido con carbón',
+    creatorHandle: '@reto.poros.limpios',
+    creatorName: 'DIY Viral Lab',
+    viralTitle: 'ARRANCA TODOS TUS PUNTOS NEGROS CON PEGAMENTO 🔥',
+    likesCount: '640K me gusta',
+    viewsCount: '4.1M vistas',
+    videoTag: '#RetoViral',
+    claim: 'Muestra una tira negra arrancada de la nariz y afirma que el pegamento escolar saca todos los puntos negros de raíz sin gastar dinero.',
+    isReal: false,
+    deltaState: { irritation: 44, barrierHealth: -38, hydration: -18 },
+    reactionDescription: 'Tirón doloroso que arranca células sanas y vello fino, dejando la nariz roja, sensible y con poros más irritados.',
+    scientificExplanation: 'El pegamento escolar no está testado ni formulado para contacto facial prolongado y sus polímeros se adhieren por igual a las células sanas del estrato córneo. Lo que se ve pegado en la tira suelen ser filamentos sebáceos normales y capas superficiales arrancadas a la fuerza, no una limpieza duradera.',
+    historicalOrigin: {
+      era: 'Antiguo Egipto y Roma',
+      summary: 'Esto ya lo hacían en la antigüedad con pastas pegajosas de ceras y resinas calientes: arrancaban la capa superficial creyendo purificar la piel, pero dejaban rojeces.',
+    },
+    investigationSteps: [
+      'Pista 1 · Seguridad del material: el pegamento escolar está fabricado para papel y cartulina, no cumple pruebas dermatológicas ni higiene cosmética.',
+      'Pista 2 · Truco visual de cámara: los "puntitos" que ves en la tira negra suelen ser filamentos sebáceos normales que vuelven a llenarse en pocos días.',
+      'Pista 3 · Daño oculto: el tirón arranca capas protectoras de piel sana, rompe capilares finos y deja la nariz irritada.',
+    ],
+    curiousFact: 'Los filamentos sebáceos en la nariz son parte normal de cualquier piel y ayudan a lubricar el poro; intentar arrancarlos con tiras solo los irrita.',
+    safeReplacement: {
+      ingredient: 'Limpiador suave + Ácido Salicílico (BHA) al 1% - 2% o Aceite limpiador',
+      why: 'Disuelve la grasa acumulada dentro del poro poco a poco sin tirones ni pegamentos industriales.',
+      step: 'Masaje suave al limpiar y BHA 2 noches por semana en la zona T.',
+      recoveryDelta: { irritation: -18, barrierHealth: 20, hydration: 10 },
+    },
+    safeReplacementOptions: [
+      {
+        id: 'opt_pegamento_bad1',
+        label: 'Usar cinta adhesiva fuerte de embalar sobre la nariz',
+        isCorrect: false,
+        feedback: 'El adhesivo industrial es todavía más agresivo y arranca capas protectoras de la piel.',
+      },
+      {
+        id: 'opt_pegamento_bad2',
+        label: 'Pegamento escolar mezclado con bicarbonato de sodio',
+        isCorrect: false,
+        feedback: 'Combina un adhesivo no cosmético con un polvo alcalino que irrita y daña la barrera.',
+      },
+      {
+        id: 'opt_pegamento_ok',
+        label: 'Limpieza oleosa suave o Ácido Salicílico (BHA) 1% - 2%',
+        isCorrect: true,
+        feedback: '¡Excelente! Disuelve el sebo oxidado sin tirones dolorosos ni pegamentos hechos para papel.',
+      },
+    ],
   },
 ];
 
 export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
   {
+    type: 'comprension',
     question:
-      '¿Por qué aplicar jugo de limón directo sobre el rostro antes de exponerse al sol resulta especialmente riesgoso?',
+      '¿Por qué el jugo de limón puro en la cara es peligroso cuando te da el sol?',
     options: [
-      'Porque su pH alcalino obstruye las glándulas sebáceas de forma irreversible',
-      'Porque el almidón cítrico impide la transpiración epidérmica durante días',
-      'Porque su pH cercano a 2.0 irrita la barrera y sus furocumarinas reaccionan con la radiación UV causando fitofotodermatitis',
-    ],
-    correctIndex: 2,
-    explanation:
-      'El ácido cítrico sin tampón irrita la epidermis y las furocumarinas (psoralenos) del limón inducen reacciones fotoquímicas con luz UV que pueden dejar inflamación e hiperpigmentación persistente.',
-  },
-  {
-    question:
-      '¿Qué ocurre realmente en la piel cuando se aplica bicarbonato de sodio o pasta dental convencional como remedio casero?',
-    options: [
-      'Se altera el pH ácido fisiológico (~4.7–5.5) y la barrera sufre por alcalinidad, abrasivos, mentol o tensioactivos irritantes',
-      'Se estimula la producción de ceramidas mediante enzimas activadas a pH 9.0',
-      'Se cierran las fibras musculares del poro reduciendo definitivamente el sebo',
+      'Porque su acidez irrita la piel y causa quemaduras con luz UV',
+      'Porque su grasa natural tapona los poros durante varias semanas',
+      'Porque convierte el sudor en sal sólida pegada a las mejillas',
+      'Porque bloquea el paso del aire hasta resecar toda la piel sana',
     ],
     correctIndex: 0,
     explanation:
-      'El bicarbonato (pH ~8.5–9.0) afecta enzimas clave de los lípidos del estrato córneo como la beta-glucocerebrosidasa, mientras que la pasta dental aporta abrasivos, mentol y SLS que favorecen irritación y manchas post-inflamatorias.',
+      'El limón es demasiado ácido y tiene sustancias que reaccionan con los rayos del sol. Esa mezcla puede provocar quemaduras y manchas oscuras duraderas.',
   },
   {
+    type: 'comprension',
     question:
-      '¿Qué reemplazo cosmético respaldado sustituye de forma segura a los exfoliantes de azúcar/café o a la pulpa de tomate crudo?',
+      '¿Qué le ocurre a la piel si te frotas bicarbonato de sodio con agua?',
     options: [
-      'Frotar sal marina gruesa con leche fermentada sin conservantes',
-      'Emplear activos formulados a pH biocompatible como Ácido Láctico al 5% (AHA/PHA) o Niacinamida al 5%',
-      'Superponer tres ácidos exfoliantes diarios sin protector solar para acelerar resultados',
+      'Se hidrata mejor gracias a un pH muy alto de nivel nueve',
+      'Pierde su acidez protectora y sus granos rasgan la barrera',
+      'Cierra los poros para siempre y frena toda la grasa',
+      'Fabrica ceramidas nuevas en menos de cinco minutos',
     ],
     correctIndex: 1,
     explanation:
-      'El ácido láctico o los PHA renuevan de manera uniforme sin micro-abrasiones mecánicas, y la niacinamida al 5% ayuda a moderar el sebo superficial y reforzar la barrera con buena tolerancia.',
+      'El bicarbonato es muy alcalino y rompe el equilibrio ácido natural de la piel. Además, sus cristales raspan la superficie y causan sequedad y escozor.',
+  },
+  {
+    type: 'comprension',
+    question:
+      '¿Por qué no conviene poner pasta de dientes sobre un grano para secarlo?',
+    options: [
+      'Porque lleva protector solar que mancha la almohada de noche',
+      'Porque hidrata tanto el grano que lo hace crecer más rápido',
+      'Porque tiene mentol, espuma y abrasivos que irritan la piel',
+      'Porque solo funciona si se mezcla antes con sal marina',
+    ],
+    correctIndex: 2,
+    explanation:
+      'La pasta dental está hecha para el esmalte duro de los dientes, no para la piel fina de la cara. Sus ingredientes queman la zona y suelen dejar una mancha oscura.',
+  },
+  {
+    type: 'comprension',
+    question:
+      '¿Qué alternativa moderna sustituye con seguridad a los exfoliantes caseros de azúcar y café?',
+    options: [
+      'Frotar sal gruesa de cocina con unas gotas de limón fresco',
+      'Usar tres cepillos duros distintos cada mañana en la ducha',
+      'Aplicar pasta dental mentolada sobre toda la zona T',
+      'Usar ácidos suaves testados como Ácido Láctico o PHA',
+    ],
+    correctIndex: 3,
+    explanation:
+      'Los exfoliantes líquidos suaves renuevan la piel de forma pareja sin rasgarla. En cambio, los granos de azúcar o café tienen bordes irregulares que hacen microcortes.',
+  },
+  {
+    type: 'comprension',
+    question:
+      '¿Cuál es la verdad honesta sobre la mascarilla casera de arroz hervido?',
+    options: [
+      'No daña si es fresca, pero tampoco borra arrugas como prometen',
+      'Quema la epidermis al instante igual que el jugo de limón',
+      'Penetra hasta la dermis profunda y cambia el ADN en dos días',
+      'Sustituye por completo al protector solar durante todo el verano',
+    ],
+    correctIndex: 0,
+    explanation:
+      'El arroz cocido recién hecho casi no irrita, pero sus partículas son muy grandes y no borran arrugas; solo hay riesgo de microbios si se guarda varios días.',
+  },
+  {
+    type: 'comprension',
+    question:
+      '¿Qué pasa si pones ajo crudo machacado directamente sobre un grano en el rostro?',
+    options: [
+      'Hidrata la mejilla con ceramidas naturales sin ningún olor',
+      'Sus compuestos picantes pueden causar ardor y quemadura química',
+      'Cierra los poros al instante y bloquea los rayos del sol',
+      'Funciona mejor si además se mezcla con vinagre de manzana',
+    ],
+    correctIndex: 1,
+    explanation:
+      'El ajo crudo libera sustancias azufradas muy reactivas que pueden provocar dermatitis y quemaduras reales sobre la piel fina de la cara.',
+  },
+  {
+    type: 'comprension',
+    question:
+      'Si quieres bajar la rojez y el brillo de la cara en lugar de frotarte tomate crudo, ¿qué ingrediente funciona mejor?',
+    options: [
+      'Bicarbonato puro disuelto en agua tibia de la llave',
+      'Niacinamida al 5% formulada para respetar la barrera',
+      'Azúcar morena mezclada con posos de café muy finos',
+      'Vinagre de manzana sin diluir aplicado con algodón',
+    ],
+    correctIndex: 1,
+    explanation:
+      'La niacinamida al 5% está estudiada para equilibrar la grasa y calmar la piel sin irritarla. El tomate crudo puede picar por su acidez y no sustituye un sérum.',
+  },
+  {
+    type: 'comprension',
+    question:
+      '¿Qué cuatro señales ayudan a reconocer un consejo falso en redes sociales?',
+    options: [
+      'Usa envase reciclable, cuesta barato, huele bien y lleva agua',
+      'Lo explica un médico, cita estudios, pide paciencia y usa SPF',
+      'Promete milagro en un día, usa cocina, sin fuentes y vende algo',
+      'Tiene pocos likes, dura diez minutos, usa letras azules y calma',
+    ],
+    correctIndex: 2,
+    explanation:
+      'Los bulos suelen prometer cambios en un día, usar comida de cocina como milagro, ocultar fuentes científicas reales y vender un producto con prisa.',
+  },
+  {
+    type: 'situacion',
+    question:
+      'Un vídeo dice que te frotes limón en la cara y luego salgas al sol, ¿qué pasa?',
+    options: [
+      'Tu piel se aclara rápido y queda protegida todo el día',
+      'El limón bloquea los rayos UV como un filtro solar natural',
+      'Sufres irritación, quemaduras y manchas oscuras por el sol',
+      'Los poros se cierran al instante sin ninguna molestia',
+    ],
+    correctIndex: 2,
+    explanation:
+      'El jugo de limón irrita por su acidez y hace que la piel reaccione muy mal con el sol. Esto puede dejar quemaduras dolorosas y manchas que tardan meses en irse.',
+  },
+  {
+    type: 'situacion',
+    question:
+      'Un amigo tiene un grano antes de una fiesta y quiere taparlo toda la noche con pasta de dientes. ¿Qué le recomiendas?',
+    options: [
+      'Que use un parche hidrocoloide o ácido salicílico suave',
+      'Que use pasta con mucha menta para dormir más fresco',
+      'Que frote bicarbonato encima después de la pasta dental',
+      'Que aplique jugo de tomate crudo sobre la pasta seca',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Un parche limpio o un producto suave con ácido salicílico protege el grano sin quemar la piel de alrededor. La pasta dental solo irrita y empeora la marca.',
+  },
+  {
+    type: 'situacion',
+    question:
+      'Un vídeo promete eliminar puntos negros de raíz frotando bicarbonato en la nariz. Si lo pruebas, ¿qué notarás?',
+    options: [
+      'Piel muy hidratada, flexible y sin ningún enrojecimiento',
+      'Tirantez, escozor, descamación y la piel más irritada',
+      'Desaparición mágica de todos los poros para siempre',
+      'Aumento inmediato de la protección frente al viento frío',
+    ],
+    correctIndex: 1,
+    explanation:
+      'El bicarbonato quita la acidez protectora de la nariz y sus granos raspan la piel. En vez de limpiar sano, deja la zona roja, seca y sensible.',
+  },
+  {
+    type: 'situacion',
+    question:
+      'Tu prima prepara un tarro de crema de arroz hervido y quiere guardarlo dos semanas en el baño. ¿Qué peligro corre?',
+    options: [
+      'El arroz se endurece y se vuelve un filtro solar mineral',
+      'La mezcla cambia de color azul al tocar el aire fresco',
+      'El tarro pierde olor pero sigue perfecto para dos meses',
+      'Pueden crecer hongos y bacterias y darle infección o granos',
+    ],
+    correctIndex: 3,
+    explanation:
+      'Aunque el arroz fresco no sea peligroso, la comida húmeda sin conservantes se contamina muy rápido si la guardas varios días en un baño tibio.',
+  },
+  {
+    type: 'situacion',
+    question:
+      'Ves un reto viral que usa pegamento escolar negro para arrancar puntos negros de la nariz. ¿Qué ocurre realmente?',
+    options: [
+      'Limpia el poro para siempre sin tocar la barrera sana',
+      'Arranca células sanas, irrita la nariz y no limpia profundo',
+      'Aporta ceramidas suaves iguales que una crema hidratante',
+      'Cambia el color de los poros para que desaparezcan hoy',
+    ],
+    correctIndex: 1,
+    explanation:
+      'El pegamento escolar no es un producto cosmético: arranca capas protectoras de la piel sana y deja la nariz roja sin resolver el exceso de grasa.',
+  },
+  {
+    type: 'situacion',
+    question:
+      'Alguien publica: "¡Tónico de vinagre puro = piel nueva mañana, compra mi enlace antes de que se agote!". ¿Cuántas señales de alerta ves?',
+    options: [
+      'Ninguna, porque el vinagre de manzana es natural y barato',
+      'Solo una, porque el vídeo tiene muchísimos me gusta',
+      'Varias: promete un día, usa cocina, sin fuentes y vende algo',
+      'Ninguna, si lo aplicas con un algodón limpio antes de dormir',
+    ],
+    correctIndex: 2,
+    explanation:
+      'Reúne las cuatro señales de un consejo falso: milagro en un día, ingrediente de cocina, cero fuentes científicas y venta urgente.',
+  },
+  {
+    type: 'verdadero_falso',
+    question:
+      'El tomate crudo sobre la cara sustituye al protector solar si te lo pones quince minutos antes de salir.',
+    options: [
+      'Verdadero: el color rojo del tomate bloquea la luz ultravioleta',
+      'Falso: su acidez puede irritar y no aporta protección solar real',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Comer tomate es saludable, pero frotarlo en la cara no crea un escudo contra el sol y su acidez puede picar en pieles sensibles.',
+  },
+  {
+    type: 'verdadero_falso',
+    question:
+      'El vinagre de manzana sin diluir es un buen tónico diario porque la piel sana también es ligeramente ácida.',
+    options: [
+      'Verdadero: cuanto más fuerte sea el ácido casero, mejor limpia',
+      'Falso: su pH es demasiado bajo y puede quemar e irritar el rostro',
+    ],
+    correctIndex: 1,
+    explanation:
+      'La piel sana prefiere un pH suave cercano a 5.0; el vinagre puro ronda pH 2.5 y carece de control cosmético, por lo que daña la barrera.',
+  },
+  {
+    type: 'verdadero_falso',
+    question:
+      'Muchos retos virales de comida en la cara repiten ideas antiguas de Egipto, Roma o el Renacimiento cuando no había ciencia dermatológica.',
+    options: [
+      'Verdadero: la desinformación estética recicla mitos muy antiguos',
+      'Falso: todos los retos de comida nacieron recién el año pasado',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Desde ácidos para manchas en el Renacimiento hasta pastas pegajosas antiguas, muchos mitos virales modernos repiten errores históricos sin evidencia.',
+  },
+  {
+    type: 'verdadero_falso',
+    question:
+      'El ácido salicílico al 1–2% bien formulado limpia el poro mejor y con más seguridad que frotar bicarbonato.',
+    options: [
+      'Verdadero: actúa dentro del poro sin desequilibrar el pH sano',
+      'Falso: raspar con polvo de bicarbonato es siempre más suave',
+    ],
+    correctIndex: 0,
+    explanation:
+      'El ácido salicílico se disuelve en grasa y ayuda a limpiar el poro de forma controlada sin destruir el manto ácido de la piel.',
+  },
+];
+
+export const ROUTINE_QUIZ_QUESTIONS: QuizQuestion[] = [
+  {
+    type: 'comprension',
+    question:
+      '¿Cómo conviene usar Vitamina C y Peróxido de Benzoilo dentro de una rutina?',
+    options: [
+      'Separarlos: Vitamina C de mañana y Peróxido de noche',
+      'Mezclarlos juntos en el mismo bote antes de aplicar',
+      'Ponerlos uno encima del otro cada noche sin pausa',
+      'Usarlos solo una vez al mes junto con limón fresco',
+    ],
+    correctIndex: 0,
+    explanation:
+      'El peróxido de benzoilo oxida a la vitamina C si se juntan en el mismo paso y ambos pierden fuerza. Usarlos en horarios distintos mantiene su efecto.',
+  },
+  {
+    type: 'comprension',
+    question:
+      '¿Qué paso no puede faltar ninguna mañana si usas retinoides o ácidos por la noche?',
+    options: [
+      'Exfoliar otra vez con granos de azúcar en la ducha',
+      'Aplicar protector solar de amplio espectro SPF 50+',
+      'Lavar el rostro con bicarbonato y agua muy caliente',
+      'Dormir con pasta dental encima de las mejillas',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Los renovadores nocturnos dejan la piel nueva más sensible al sol. El protector solar diario evita manchas, quemaduras e irritación.',
+  },
+  {
+    type: 'comprension',
+    question:
+      '¿Por qué no debes combinar dos retinoides fuertes (como Retinol y Adapaleno) en la misma noche?',
+    options: [
+      'Porque anulan el efecto hidratante de beber agua',
+      'Porque cambian el color de la piel a tono amarillento',
+      'Porque suman demasiada irritación y dañan la barrera',
+      'Porque hacen que el protector solar dure un minuto',
+    ],
+    correctIndex: 2,
+    explanation:
+      'Duplicar activos con la misma función fuerte irrita mucho sin dar mejores resultados. Con un solo retinoide adecuado es suficiente.',
+  },
+  {
+    type: 'comprension',
+    question:
+      '¿En qué momento del día suele aprovecharse mejor una crema con ceramidas?',
+    options: [
+      'Solo antes de entrar al agua fría de una piscina cubierta',
+      'Mezclada con vinagre fuerte dentro de un algodón bien seco',
+      'Antes de lavarse la cara con un limpiador muy espumoso',
+      'Después de limpiar o tras activos para cuidar la barrera',
+    ],
+    correctIndex: 3,
+    explanation:
+      'Las ceramidas sellan suavemente la hidratación y reparan el escudo de la piel tras la limpieza o junto a tratamientos nocturnos.',
+  },
+  {
+    type: 'situacion',
+    question:
+      'Tienes la piel seca y algo irritada y quieres empezar a cuidar tu rostro. ¿Qué rutina AM/PM es más sensata?',
+    options: [
+      'Limpiador suave, crema de ceramidas y protector SPF 50+',
+      'Tres ácidos exfoliantes de noche y cero crema hidratante',
+      'Limón en la mañana y pasta dental cada noche al dormir',
+      'Exfoliante de café y azúcar dos veces cada mañana',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Una piel irritada se recupera con limpieza gentil, hidratación reparadora con ceramidas y sol protegido, evitando exfoliantes agresivos.',
+  },
+  {
+    type: 'situacion',
+    question:
+      'Un amigo usa Ácido Glicólico al 10%, Retinol y Ácido Salicílico juntos cada noche, y su cara está roja y arde. ¿Qué falló?',
+    options: [
+      'Le faltó frotar bicarbonato para equilibrar los tres sueros',
+      'Juntó demasiados renovadores y ácidos sin descanso alguno',
+      'Debió aplicarlos por la mañana antes de ir a la playa',
+      'Tendría que haber usado el doble de cantidad por paso',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Mezclar varios ácidos con retinol en la misma noche sobrepasa lo que la piel tolera y rompe su barrera protectora.',
+  },
+  {
+    type: 'situacion',
+    question:
+      'Quieres hidratar con Ácido Hialurónico y luego sellar con crema. ¿En qué orden los aplicas después de lavar la cara?',
+    options: [
+      'Primero el protector solar, luego crema y al final hialurónico',
+      'Primero la crema espesa y al final unas gotas de sérum',
+      'Primero el sérum acuoso y encima la crema hidratante',
+      'Da igual el orden si los frotas con una toalla seca',
+    ],
+    correctIndex: 2,
+    explanation:
+      'Los sérums ligeros a base de agua van primero sobre la piel limpia o algo húmeda, y después la crema ayuda a retener esa hidratación.',
+  },
+  {
+    type: 'situacion',
+    question:
+      'Te pones protector solar SPF 50+ a las 8:00 y vas a estar toda la tarde jugando al sol. ¿Qué debes hacer al mediodía?',
+    options: [
+      'Nada, porque un SPF 50+ dura intacto cuarenta horas seguidas',
+      'Lavar el rostro con vinagre diluido para activar bien el filtro',
+      'Aplicar una capa gruesa de aceite de coco encima del protector',
+      'Reaplicar el protector solar cada dos horas aproximadamente',
+    ],
+    correctIndex: 3,
+    explanation:
+      'El sudor, el roce y el tiempo van reduciendo la película del protector. Reaplicarlo cada dos horas al aire libre mantiene la defensa activa.',
+  },
+  {
+    type: 'verdadero_falso',
+    question:
+      'Usar más de cinco activos fuertes al mismo tiempo garantiza una piel sana el doble de rápido.',
+    options: [
+      'Verdadero: cuantos más frascos apliques, mejor responde la piel',
+      'Falso: sobrecargar la rutina suele irritar y dañar la barrera',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Una rutina sencilla, constante y bien combinada funciona mucho mejor que mezclar muchos productos potentes que pueden chocar entre sí.',
+  },
+  {
+    type: 'verdadero_falso',
+    question:
+      'Separar la Vitamina C para la mañana y un retinoide para la noche ayuda a evitar irritación y aprovecha mejor ambos.',
+    options: [
+      'Verdadero: cada horario saca partido sin sobrecargar la piel',
+      'Falso: los retinoides solo funcionan bajo el sol del mediodía',
+    ],
+    correctIndex: 0,
+    explanation:
+      'De día la vitamina C apoya la defensa frente al ambiente junto al protector solar, y de noche el retinoide trabaja sin degradarse con el sol.',
+  },
+  {
+    type: 'verdadero_falso',
+    question:
+      'Si tu rutina no arde ni pica en absoluto, significa que los ingredientes no están haciendo ningún efecto.',
+    options: [
+      'Verdadero: una crema buena siempre tiene que picar unos minutos',
+      'Falso: el cuidado eficaz respeta la piel sin causar escozor',
+    ],
+    correctIndex: 1,
+    explanation:
+      'La mayoría de los ingredientes útiles, como ceramidas, hialurónico o niacinamida suave, cuidan la piel sin provocar dolor ni rojez.',
+  },
+  {
+    type: 'verdadero_falso',
+    question:
+      'En una rutina básica, la limpieza suave, la hidratación y el protector solar cubren los pilares principales.',
+    options: [
+      'Verdadero: limpiar, hidratar y proteger sostienen la salud cutánea',
+      'Falso: sin al menos dos ácidos diarios la piel no se cuida bien',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Los tres pilares básicos mantienen la piel limpia, equilibrada y protegida del sol; otros activos solo se añaden si hay una necesidad concreta.',
   },
 ];

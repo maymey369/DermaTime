@@ -9,6 +9,9 @@ import {
   RoutineIngredient,
   MODERN_MYTHS,
   HISTORICAL_ERAS,
+  ERA_QUIZ_QUESTION_COUNT,
+  MYTHS_QUIZ_QUESTION_COUNT,
+  ROUTINE_QUIZ_QUESTION_COUNT,
   CHEMICAL_FAMILIES,
   ChemicalFamilyId,
 } from '../data/skincareData';
@@ -38,6 +41,7 @@ interface GrimoireCollectionModalProps {
   discoveredIngredientIds: string[];
   appliedIngredientIds?: string[];
   testedMythIds: string[];
+  investigatedMythIds?: string[];
   appliedMythReplacementIds?: string[];
   visitedEraIds?: string[];
   testedTreatmentIds?: string[];
@@ -55,6 +59,7 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
   discoveredIngredientIds,
   appliedIngredientIds = [],
   testedMythIds,
+  investigatedMythIds = [],
   appliedMythReplacementIds = [],
   visitedEraIds = [],
   testedTreatmentIds = [],
@@ -75,6 +80,7 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
   const discoveredIngSet = new Set(discoveredIngredientIds);
   const appliedIngSet = new Set(appliedIngredientIds);
   const testedMythSet = new Set(testedMythIds);
+  const investigatedMythSet = new Set(investigatedMythIds);
   const replacementMythSet = new Set(appliedMythReplacementIds);
   const visitedEraSet = new Set(visitedEraIds);
   const testedTrSet = new Set(testedTreatmentIds);
@@ -102,7 +108,9 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
     (i) => discoveredIngSet.has(i.id) || appliedIngSet.has(i.id)
   ).length;
   const experimentedCount = DETAILED_INGREDIENTS.filter((i) => appliedIngSet.has(i.id)).length;
-  const testedMythCount = MODERN_MYTHS.filter((m) => testedMythSet.has(m.id)).length;
+  const testedMythCount = MODERN_MYTHS.filter(
+    (m) => testedMythSet.has(m.id) || investigatedMythSet.has(m.id)
+  ).length;
   const replacementCount = MODERN_MYTHS.filter((m) => replacementMythSet.has(m.id)).length;
   const completedEraCount = HISTORICAL_ERAS.filter(
     (e) =>
@@ -130,16 +138,16 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
         badgeName: era.badgeName,
         passed,
         bestScore: rec?.bestScore ?? null,
-        totalQuestions: rec?.totalQuestions ?? era.quiz.length,
+        totalQuestions: rec?.totalQuestions ?? ERA_QUIZ_QUESTION_COUNT,
       };
     }),
     {
       id: 'mitos',
-      title: 'Mini Quiz · Cazador de Mitos',
-      badgeName: 'Cazador de Mitos',
+      title: 'Mini Quiz · Detector de Tendencias',
+      badgeName: 'Detector de Tendencias',
       passed: Boolean(quizResults.mitos?.passed || unlockedBadgeSet.has('cazador_mitos')),
       bestScore: quizResults.mitos?.bestScore ?? null,
-      totalQuestions: quizResults.mitos?.totalQuestions ?? 3,
+      totalQuestions: quizResults.mitos?.totalQuestions ?? MYTHS_QUIZ_QUESTION_COUNT,
     },
     {
       id: 'rutina',
@@ -147,7 +155,7 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
       badgeName: 'Maestro Formulador',
       passed: Boolean(quizResults.rutina?.passed || unlockedBadgeSet.has('maestro_formulador')),
       bestScore: quizResults.rutina?.bestScore ?? null,
-      totalQuestions: quizResults.rutina?.totalQuestions ?? 3,
+      totalQuestions: quizResults.rutina?.totalQuestions ?? ROUTINE_QUIZ_QUESTION_COUNT,
     },
   ];
 
@@ -156,7 +164,7 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
       isOpen
       onClose={onClose}
       title="Grimorio Alquímico de la Piel"
-      subtitle="Archivo central de activos, épocas históricas, mitos, insignias y cuestionarios"
+      subtitle="Archivo central de activos, épocas históricas, tendencias virales, insignias y cuestionarios"
       headerIcon={<BookOpen className="w-5 h-5" />}
       headerExtra={
         <div className="hidden md:block text-xs font-mono tabular-nums text-[#83D9D1] pr-1">
@@ -170,9 +178,11 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
     >
       {/* Typographic Mode Navigation (No Capsule Boxes) */}
       <div className="px-5 sm:px-7 border-b border-[#83D9D1]/18 bg-[#0E1728]/78 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-5 sm:gap-6 overflow-x-auto scrollbar-none">
+        <div role="tablist" aria-label="Secciones del grimorio" className="flex items-center gap-5 sm:gap-6 overflow-x-auto scrollbar-none">
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'ingredientes'}
             onClick={() => {
               setActiveTab('ingredientes');
               soundFx.playClick();
@@ -180,10 +190,10 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
             className={`relative py-3 text-xs sm:text-[13px] font-serif font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               activeTab === 'ingredientes'
                 ? 'text-[#FAF3E3]'
-                : 'text-[#9DB1C9] hover:text-white'
+                : 'text-[#B6C5D8] hover:text-white'
             }`}
           >
-            <Sparkles className={`w-3.5 h-3.5 ${activeTab === 'ingredientes' ? 'text-[#83D9D1]' : 'opacity-70'}`} />
+            <Sparkles aria-hidden="true" className={`w-3.5 h-3.5 ${activeTab === 'ingredientes' ? 'text-[#83D9D1]' : 'opacity-85'}`} />
             <span>Activos ({DETAILED_INGREDIENTS.length})</span>
             {activeTab === 'ingredientes' && (
               <span
@@ -195,6 +205,8 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'epocas'}
             onClick={() => {
               setActiveTab('epocas');
               soundFx.playClick();
@@ -202,10 +214,10 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
             className={`relative py-3 text-xs sm:text-[13px] font-serif font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               activeTab === 'epocas'
                 ? 'text-[#FAF3E3]'
-                : 'text-[#9DB1C9] hover:text-white'
+                : 'text-[#B6C5D8] hover:text-white'
             }`}
           >
-            <Compass className={`w-3.5 h-3.5 ${activeTab === 'epocas' ? 'text-[#D4AC62]' : 'opacity-70'}`} />
+            <Compass aria-hidden="true" className={`w-3.5 h-3.5 ${activeTab === 'epocas' ? 'text-[#D4AC62]' : 'opacity-85'}`} />
             <span>Épocas ({HISTORICAL_ERAS.length})</span>
             {activeTab === 'epocas' && (
               <span
@@ -217,6 +229,8 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'mitos'}
             onClick={() => {
               setActiveTab('mitos');
               soundFx.playClick();
@@ -224,21 +238,23 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
             className={`relative py-3 text-xs sm:text-[13px] font-serif font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               activeTab === 'mitos'
                 ? 'text-[#FAF3E3]'
-                : 'text-[#9DB1C9] hover:text-white'
+                : 'text-[#B6C5D8] hover:text-white'
             }`}
           >
-            <AlertTriangle className={`w-3.5 h-3.5 ${activeTab === 'mitos' ? 'text-[#D98583]' : 'opacity-70'}`} />
-            <span>Mitos ({MODERN_MYTHS.length})</span>
+            <AlertTriangle aria-hidden="true" className={`w-3.5 h-3.5 ${activeTab === 'mitos' ? 'text-[#E39C9A]' : 'opacity-85'}`} />
+            <span>Tendencias ({MODERN_MYTHS.length})</span>
             {activeTab === 'mitos' && (
               <span
                 aria-hidden="true"
-                className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#D98583] via-[#B9ACDF] to-transparent"
+                className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#E39C9A] via-[#B9ACDF] to-transparent"
               />
             )}
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'logros'}
             onClick={() => {
               setActiveTab('logros');
               soundFx.playClick();
@@ -246,10 +262,10 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
             className={`relative py-3 text-xs sm:text-[13px] font-serif font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               activeTab === 'logros'
                 ? 'text-[#FAF3E3]'
-                : 'text-[#9DB1C9] hover:text-white'
+                : 'text-[#B6C5D8] hover:text-white'
             }`}
           >
-            <Award className={`w-3.5 h-3.5 ${activeTab === 'logros' ? 'text-[#B9ACDF]' : 'opacity-70'}`} />
+            <Award aria-hidden="true" className={`w-3.5 h-3.5 ${activeTab === 'logros' ? 'text-[#B9ACDF]' : 'opacity-85'}`} />
             <span>Insignias y Quizzes</span>
             {activeTab === 'logros' && (
               <span
@@ -269,13 +285,14 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
       {activeTab === 'ingredientes' && (
         <div className="px-5 sm:px-7 py-4 border-b border-[#83D9D1]/16 space-y-3">
           <div className="relative max-w-md">
-            <Search className="w-4 h-4 text-[#83D9D1] absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search aria-hidden="true" className="w-4 h-4 text-[#83D9D1] absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
+              aria-label="Buscar principio activo o función"
               placeholder="Buscar principio activo o función..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-transparent text-sm text-[#F2EADB] placeholder:text-[#7E92AF] pl-6 pr-3 py-1.5 border-b border-[#83D9D1]/28 focus:outline-none focus:border-[#83D9D1]"
+              className="w-full bg-transparent text-sm text-[#F2EADB] placeholder:text-[#A9BACF] pl-6 pr-3 py-1.5 border-b border-[#83D9D1]/28 focus:outline-none focus:border-[#83D9D1]"
             />
           </div>
 
@@ -364,7 +381,7 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
                     <div className="flex items-center gap-3">
                       <EraMedallion eraId={era.id} size={36} visited={isVisited} active={eraCompleted} />
                       <div>
-                        <div className="text-[11px] font-mono text-[#9FB3CA]">{era.period}</div>
+                        <div className="text-xs font-mono text-[#B6C5D8]">{era.period}</div>
                         <h3 className="font-serif font-bold text-base sm:text-lg text-[#FAF3E3]">
                           {era.name}
                         </h3>
@@ -378,7 +395,7 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
                             ? 'text-[#6BBF9B]'
                             : isVisited || testedInEra > 0
                               ? 'text-[#83D9D1]'
-                              : 'text-[#8DA2BD]'
+                              : 'text-[#B6C5D8]'
                         }
                       >
                         {eraCompleted
@@ -415,12 +432,12 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
                         >
                           <span className="text-[#E6EEF7] truncate">{tr.name}</span>
                           <span
-                            className={`font-mono text-[11px] shrink-0 ${
+                            className={`font-mono text-xs shrink-0 ${
                               tested
                                 ? 'text-[#6BBF9B]'
                                 : isVisited
                                   ? 'text-[#83D9D1]'
-                                  : 'text-[#7F93AD]'
+                                  : 'text-[#A9BACF]'
                             }`}
                           >
                             {statusLabel}
@@ -431,7 +448,7 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
                   </div>
 
                   {/* Era Quiz, Badge & Reward Status Row */}
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-[11px] text-[#C6D4E5]">
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-xs text-[#C6D4E5]">
                     <span>
                       Cuestionario:{' '}
                       <strong className={quizPassed ? 'text-[#6BBF9B]' : 'text-[#EBD08F]'}>
@@ -442,13 +459,13 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
                     </span>
                     <span>
                       Insignia {era.badgeName}:{' '}
-                      <strong className={badgeEarned ? 'text-[#6BBF9B]' : 'text-[#8DA2BD]'}>
+                      <strong className={badgeEarned ? 'text-[#6BBF9B]' : 'text-[#B6C5D8]'}>
                         {badgeEarned ? 'Obtenida' : 'Pendiente'}
                       </strong>
                     </span>
                     <span>
                       Recompensa ({era.mission.rewardTitle}):{' '}
-                      <strong className={rewardEarned ? 'text-[#D4AC62]' : 'text-[#8DA2BD]'}>
+                      <strong className={rewardEarned ? 'text-[#D4AC62]' : 'text-[#B6C5D8]'}>
                         {rewardEarned ? 'Conseguida' : 'Pendiente'}
                       </strong>
                     </span>
@@ -463,13 +480,13 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {MODERN_MYTHS.map((myth) => {
               const isFlipped = flippedMythIds.includes(myth.id);
-              const isMythTested = testedMythSet.has(myth.id);
+              const isMythTested = testedMythSet.has(myth.id) || investigatedMythSet.has(myth.id);
               const isReplacementApplied = replacementMythSet.has(myth.id);
               const mythStatus =
                 isMythTested && isReplacementApplied
                   ? 'Completado'
                   : isMythTested
-                    ? 'Experimentado'
+                    ? 'Analizada'
                     : 'Pendiente';
 
               return (
@@ -482,30 +499,30 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
                     <article className="w-full h-full backface-hidden rounded-2xl bg-[#162238]/95 border border-[#D98583]/38 shadow-lg p-5 flex flex-col justify-between text-[#F2EADB]">
                       <div className="space-y-3">
                         <div className="flex items-center justify-between gap-2 text-xs pb-2.5 border-b border-[#D98583]/22">
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#D98583] shrink-0">
-                            <AlertTriangle className="w-3.5 h-3.5" />
-                            <span>Mito casero</span>
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#83D9D1] shrink-0">
+                            <AlertTriangle aria-hidden="true" className="w-3.5 h-3.5 text-[#E39C9A]" />
+                            <span>{myth.creatorHandle} · {myth.likesCount.replace(' me gusta', '')}</span>
                           </span>
                           <div className="flex items-center gap-2 min-w-0">
                             <span
-                              className={`inline-flex items-center gap-1 text-[11px] font-semibold shrink-0 ${
+                              className={`inline-flex items-center gap-1 text-xs font-semibold shrink-0 ${
                                 mythStatus === 'Completado'
                                   ? 'text-[#6BBF9B]'
-                                  : mythStatus === 'Experimentado'
+                                  : mythStatus === 'Analizada'
                                     ? 'text-[#83D9D1]'
-                                    : 'text-[#8DA2BD]'
+                                    : 'text-[#B6C5D8]'
                               }`}
                             >
                               {mythStatus !== 'Pendiente' ? (
-                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5" />
                               ) : (
-                                <Clock className="w-3.5 h-3.5" />
+                                <Clock aria-hidden="true" className="w-3.5 h-3.5" />
                               )}
                               <span>{mythStatus}</span>
                             </span>
                             {isReplacementApplied && (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#83D9D1] shrink-0">
-                                <ShieldCheck className="w-3.5 h-3.5" />
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#83D9D1] shrink-0">
+                                <ShieldCheck aria-hidden="true" className="w-3.5 h-3.5" />
                                 <span>Alternativa</span>
                               </span>
                             )}
@@ -513,27 +530,28 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
                         </div>
 
                         <h3 className="font-serif font-bold text-base sm:text-lg text-[#FAF3E3] leading-snug">
-                          {myth.title}
+                          {myth.viralTitle}
                         </h3>
 
                         <blockquote className="font-serif italic text-xs sm:text-[13px] text-[#D8E3F0] leading-relaxed">
                           &ldquo;{myth.claim}&rdquo;
                         </blockquote>
 
-                        <p className="pt-2 border-t border-[#D98583]/18 text-xs text-[#F2D5D4] leading-relaxed">
-                          <strong className="text-[#D98583]">Efecto real en piel:</strong>{' '}
-                          {myth.reactionDescription}
+                        <p className="pt-2 border-t border-[#D98583]/18 text-xs text-[#EBD08F] leading-relaxed">
+                          <strong className="text-[#D4AC62]">Origen ({myth.historicalOrigin.era}):</strong>{' '}
+                          {myth.historicalOrigin.summary}
                         </p>
                       </div>
 
                       <div className="pt-3 mt-3 border-t border-[#83D9D1]/18 flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-[#B9ACDF] truncate">{myth.ingredient}</span>
+                        <span className="text-xs text-[#B9ACDF] truncate">{myth.ingredient}</span>
                         <button
                           type="button"
+                          aria-expanded={isFlipped}
                           onClick={() => toggleMythFlip(myth.id)}
                           className="dt-btn-primary py-2 px-4 rounded-full text-xs font-serif font-bold flex items-center gap-1.5 min-h-[38px] shrink-0"
                         >
-                          <RotateCw className="w-3.5 h-3.5" />
+                          <RotateCw aria-hidden="true" className="w-3.5 h-3.5" />
                           <span>Ver veredicto</span>
                         </button>
                       </div>
@@ -543,15 +561,16 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between pb-2.5 border-b border-[#5D7E96]/22">
                           <span className="font-serif font-bold text-xs sm:text-sm text-[#1E543E] flex items-center gap-1.5">
-                            <ShieldCheck className="w-4 h-4 text-[#2E6E58]" />
+                            <ShieldCheck aria-hidden="true" className="w-4 h-4 text-[#2E6E58]" />
                             <span>Sustituto dermatológico</span>
                           </span>
                           <button
                             type="button"
+                            aria-expanded={isFlipped}
                             onClick={() => toggleMythFlip(myth.id)}
                             className="text-xs font-semibold text-[#29475A] hover:text-[#17243A] flex items-center gap-1"
                           >
-                            <RotateCw className="w-3 h-3" />
+                            <RotateCw aria-hidden="true" className="w-3 h-3" />
                             <span>Frente</span>
                           </button>
                         </div>
@@ -564,7 +583,7 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
                           <div className="flex items-center justify-between gap-2 font-serif font-bold text-[#1D543D]">
                             <span>Reemplazo seguro: {myth.safeReplacement.ingredient}</span>
                             {isReplacementApplied && (
-                              <span className="text-[10px] font-sans font-semibold text-[#175B49]">
+                              <span className="text-xs font-sans font-semibold text-[#175B49]">
                                 ✓ Aplicada
                               </span>
                             )}
@@ -608,26 +627,26 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                   <div>
-                    <div className="text-[#9DB2CA]">Épocas completadas</div>
+                    <div className="text-[#B6C5D8]">Épocas completadas</div>
                     <div className="font-mono text-base font-bold text-[#FAF3E3]">
                       {campaignProgress.completedErasCount}/{HISTORICAL_ERAS.length}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[#9DB2CA]">Misiones históricas</div>
+                    <div className="text-[#B6C5D8]">Misiones históricas</div>
                     <div className="font-mono text-base font-bold text-[#83D9D1]">
                       {campaignProgress.completedMissionsCount}/{HISTORICAL_ERAS.length}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[#9DB2CA]">Mitos y alternativas</div>
+                    <div className="text-[#B6C5D8]">Tendencias y alternativas</div>
                     <div className="font-mono text-base font-bold text-[#6BBF9B]">
                       {campaignProgress.mythsTestedCount}/{campaignProgress.totalMythsCount} ·{' '}
                       {campaignProgress.mythsReplacementsCount}/{campaignProgress.totalMythsCount}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[#9DB2CA]">Activos experimentados</div>
+                    <div className="text-[#B6C5D8]">Activos experimentados</div>
                     <div className="font-mono text-base font-bold text-[#B9ACDF]">
                       {campaignProgress.experimentedIngredientsCount}/{campaignProgress.totalIngredientsCount}
                     </div>
@@ -654,10 +673,11 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
                       className="flex items-start gap-3 pb-3 border-b border-[#83D9D1]/12 text-xs"
                     >
                       <span
+                        aria-hidden="true"
                         className={`w-10 h-10 rounded-full border flex items-center justify-center text-lg shrink-0 ${
                           earned
                             ? 'bg-[#1C3352] border-[#D4AC62]'
-                            : 'bg-[#101A2C] border-[#384E6D]/70 grayscale opacity-45'
+                            : 'bg-[#101A2C] border-[#384E6D]/70 grayscale opacity-55'
                         }`}
                       >
                         {badge.icon}
@@ -668,18 +688,18 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
                             {badge.name}
                           </span>
                           <span
-                            className={`text-[11px] font-semibold shrink-0 flex items-center gap-1 ${
-                              earned ? 'text-[#6BBF9B]' : 'text-[#8DA2BD]'
+                            className={`text-xs font-semibold shrink-0 flex items-center gap-1 ${
+                              earned ? 'text-[#6BBF9B]' : 'text-[#B6C5D8]'
                             }`}
                           >
                             {earned ? (
                               <>
-                                <CheckCircle2 className="w-3 h-3" />
+                                <CheckCircle2 aria-hidden="true" className="w-3 h-3" />
                                 <span>Obtenida</span>
                               </>
                             ) : (
                               <>
-                                <Lock className="w-3 h-3" />
+                                <Lock aria-hidden="true" className="w-3 h-3" />
                                 <span>Pendiente</span>
                               </>
                             )}
@@ -705,7 +725,7 @@ export const GrimoireCollectionModal: React.FC<GrimoireCollectionModalProps> = (
                   <div key={q.id} className="py-2.5 flex items-center justify-between gap-3">
                     <div>
                       <div className="font-serif font-bold text-[#FAF3E3]">{q.title}</div>
-                      <div className="text-[11px] text-[#9FB2CA]">Sello asociado: {q.badgeName}</div>
+                      <div className="text-xs text-[#B6C5D8]">Sello asociado: {q.badgeName}</div>
                     </div>
                     <span
                       className={`font-mono font-semibold shrink-0 ${

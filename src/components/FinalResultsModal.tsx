@@ -23,6 +23,7 @@ import { soundFx } from '../utils/audio';
 import { SkinEvolutionState } from '../utils/skinEvolution';
 import { CampaignProgressSummary } from '../utils/campaignProgress';
 import { HISTORICAL_ERAS, SkinState } from '../data/skincareData';
+import { usePrefersReducedMotion } from '../utils/usePrefersReducedMotion';
 
 interface FinalResultsModalProps {
   score: number;
@@ -54,6 +55,7 @@ export const FinalResultsModal: React.FC<FinalResultsModalProps> = ({
   const isCompleted = Boolean(campaignProgress?.isCampaignCompleted);
   const initialSkin = evolutionState?.initialSnapshot.skinState;
   const currentSkin = skinState;
+  const reducedMotion = usePrefersReducedMotion();
 
   return (
     <AlchemicalModalShell
@@ -125,10 +127,12 @@ export const FinalResultsModal: React.FC<FinalResultsModalProps> = ({
             <AlquimioAvatar mood="celebrating" size="md" />
           ) : (
             <div className="relative shrink-0 w-16 h-16 flex items-center justify-center">
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 rounded-full bg-radial from-[#83D9D1]/40 via-[#B9ACDF]/28 to-transparent blur-sm animate-softAura"
-              />
+              {!reducedMotion && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full bg-radial from-[#83D9D1]/40 via-[#B9ACDF]/28 to-transparent blur-sm animate-softAura"
+                />
+              )}
               <div className="relative w-14 h-14 rounded-full bg-[#101A2C] border-2 border-[#D4AC62] flex items-center justify-center text-2xl shadow-inner">
                 🏆
               </div>
@@ -136,7 +140,7 @@ export const FinalResultsModal: React.FC<FinalResultsModalProps> = ({
           )}
 
           <div>
-            <div className="text-[11px] font-mono text-[#83D9D1] uppercase tracking-wider">
+            <div className="text-xs font-mono text-[#83D9D1] uppercase tracking-wider">
               {isCompleted
                 ? 'Proclamación Final del Maestro Alquimio'
                 : 'Balance del Maestro Alquimio'}
@@ -163,7 +167,7 @@ export const FinalResultsModal: React.FC<FinalResultsModalProps> = ({
           {campaignProgress && (
             <>
               <div>
-                <div className="text-[11px] text-[#9EB4CC]">Campaña</div>
+                <div className="text-xs text-[#B6C7DA]">Campaña</div>
                 <div className="font-mono tabular-nums text-xl font-bold text-[#D4AC62]">
                   {campaignProgress.percent}%
                 </div>
@@ -173,7 +177,7 @@ export const FinalResultsModal: React.FC<FinalResultsModalProps> = ({
           )}
 
           <div>
-            <div className="text-[11px] text-[#9EB4CC]">Puntaje</div>
+            <div className="text-xs text-[#B6C7DA]">Puntaje</div>
             <div className="font-mono tabular-nums text-xl font-bold text-[#83D9D1] flex items-center gap-1">
               <Sparkles className="w-4 h-4 shrink-0" />
               <span>{score}</span>
@@ -183,7 +187,7 @@ export const FinalResultsModal: React.FC<FinalResultsModalProps> = ({
           <div className="h-9 w-px bg-[#83D9D1]/20" aria-hidden="true" />
 
           <div>
-            <div className="text-[11px] text-[#9EB4CC]">Salud piel</div>
+            <div className="text-xs text-[#B6C7DA]">Salud piel</div>
             <div className="font-mono tabular-nums text-xl font-bold text-[#6BBF9B] flex items-center gap-1">
               <HeartPulse className="w-4 h-4 shrink-0" />
               <span>{skinHealth}%</span>
@@ -193,7 +197,7 @@ export const FinalResultsModal: React.FC<FinalResultsModalProps> = ({
           <div className="h-9 w-px bg-[#83D9D1]/20" aria-hidden="true" />
 
           <div>
-            <div className="text-[11px] text-[#9EB4CC]">Sellos</div>
+            <div className="text-xs text-[#B6C7DA]">Sellos</div>
             <div className="font-mono tabular-nums text-xl font-bold text-[#D4AC62] flex items-center gap-1">
               <Award className="w-4 h-4 shrink-0" />
               <span>
@@ -230,7 +234,7 @@ export const FinalResultsModal: React.FC<FinalResultsModalProps> = ({
               </div>
             </div>
             <div>
-              <div className="text-[#9DB2CA]">Mitos y alternativas</div>
+              <div className="text-[#9DB2CA]">Tendencias y alternativas</div>
               <div className="font-mono font-bold text-[#6BBF9B]">
                 {campaignProgress.mythsTestedCount}/{campaignProgress.totalMythsCount} ·{' '}
                 {campaignProgress.mythsReplacementsCount}/{campaignProgress.totalMythsCount}
@@ -266,7 +270,7 @@ export const FinalResultsModal: React.FC<FinalResultsModalProps> = ({
                 <div
                   key={b.id}
                   className={`flex items-center gap-2.5 text-xs ${
-                    isEarned ? 'text-[#FAF3E3]' : 'text-[#7387A3] opacity-70'
+                    isEarned ? 'text-[#FAF3E3]' : 'text-[#A9BACF]'
                   }`}
                   title={b.name}
                 >
@@ -280,7 +284,7 @@ export const FinalResultsModal: React.FC<FinalResultsModalProps> = ({
                     {b.icon}
                   </span>
                   <span className="font-medium truncate flex-1">{b.name}</span>
-                  {!isEarned && <Lock className="w-3 h-3 shrink-0 opacity-65" />}
+                  {!isEarned && <Lock className="w-3 h-3 shrink-0 text-[#A9BACF]" />}
                 </div>
               );
             })}
@@ -291,7 +295,7 @@ export const FinalResultsModal: React.FC<FinalResultsModalProps> = ({
               <div className="font-serif font-bold text-[#D4AC62]">
                 Reliquias históricas reunidas ({unlockedRewards.length}/{HISTORICAL_ERAS.length})
               </div>
-              <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[#D7E3F0]">
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#D7E3F0]">
                 {unlockedRewards.map((rw) => (
                   <span key={rw} className="inline-flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3 text-[#6BBF9B]" />
@@ -357,7 +361,7 @@ export const FinalResultsModal: React.FC<FinalResultsModalProps> = ({
                 {evolutionState.initialSnapshot.skinHealth}% salud piel
               </div>
               {initialSkin && (
-                <div className="text-[11px] font-mono text-[#B7C7DA] mt-0.5">
+                <div className="text-xs font-mono text-[#B7C7DA] mt-0.5">
                   Hidr. {initialSkin.hydration}% · Barrera {initialSkin.barrierHealth}% · Irrit. {initialSkin.irritation}%
                 </div>
               )}
@@ -370,7 +374,7 @@ export const FinalResultsModal: React.FC<FinalResultsModalProps> = ({
                   : 'Sin pruebas aún'}
               </div>
               {evolutionState.afterExperimentSnapshot && (
-                <div className="text-[11px] font-mono text-[#E8C5C4] mt-0.5">
+                <div className="text-xs font-mono text-[#E8C5C4] mt-0.5">
                   Hidr. {evolutionState.afterExperimentSnapshot.skinState.hydration}% · Barrera {evolutionState.afterExperimentSnapshot.skinState.barrierHealth}% · Irrit. {evolutionState.afterExperimentSnapshot.skinState.irritation}%
                 </div>
               )}
@@ -381,14 +385,14 @@ export const FinalResultsModal: React.FC<FinalResultsModalProps> = ({
                 {skinHealth}% salud piel
               </div>
               {currentSkin && (
-                <div className="text-[11px] font-mono text-[#BFE5D5] mt-0.5">
+                <div className="text-xs font-mono text-[#BFE5D5] mt-0.5">
                   Hidr. {currentSkin.hydration}% · Barrera {currentSkin.barrierHealth}% · Irrit. {currentSkin.irritation}%
                 </div>
               )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] font-mono text-[#C6D4E5]">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-mono text-[#C6D4E5]">
             <span>UV acumulado: <strong className="text-[#D4AC62]">{evolutionState.exposure.cumulativeUV}%</strong></span>
             <span>Tóxico acumulado: <strong className="text-[#D98583]">{evolutionState.exposure.toxicExposure}%</strong></span>
             <span>Barrera deteriorada: <strong className="text-[#E8B8A9]">{evolutionState.exposure.barrierDamage}%</strong></span>

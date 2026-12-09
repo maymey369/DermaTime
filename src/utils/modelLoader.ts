@@ -371,6 +371,17 @@ export type ModelKey = keyof typeof MODEL_REGISTRY;
 const gltfLoader = new GLTFLoader();
 const modelCache = new Map<string, THREE.Group>();
 const inFlightLoads = new Map<string, Promise<LoadModelResult>>();
+const failedLoadCache = new Map<string, number>(); // key -> timestamp
+const FAILURE_CACHE_DURATION_MS = 20000; // 20s cache for failures
+
+let loadedModelsCount = 0;
+const totalRegisteredModels = Object.keys(MODEL_REGISTRY).length;
+
+export function getModelLoadingProgress(): { loaded: number; total: number; percent: number } {
+  const loaded = modelCache.size + loadedModelsCount;
+  const percent = Math.min(100, Math.round((loaded / Math.max(1, totalRegisteredModels)) * 100));
+  return { loaded: Math.min(totalRegisteredModels, loaded), total: totalRegisteredModels, percent };
+}
 
 export interface LoadModelResult {
   scene: THREE.Group | null;
@@ -392,6 +403,11 @@ export async function loadModelWithDiagnostics(key: ModelKey): Promise<LoadModel
     return { scene: modelCache.get(key)!.clone(true), status: 'SUCCESS' };
   }
 
+  const failTime = failedLoadCache.get(key);
+  if (failTime && Date.now() - failTime < FAILURE_CACHE_DURATION_MS) {
+    return { scene: null, status: 'NOT_FOUND', errorMessage: 'Cached recent load failure' };
+  }
+
   const existingPromise = inFlightLoads.get(key);
   if (existingPromise) {
     const res = await existingPromise;
@@ -405,6 +421,7 @@ export async function loadModelWithDiagnostics(key: ModelKey): Promise<LoadModel
     try {
       const headRes = await fetch(entry.path, { method: 'GET' });
       if (!headRes.ok) {
+        failedLoadCache.set(key, Date.now());
         console.warn(
           `[ModelLoader] NOT_FOUND: '${key}' returned HTTP ${headRes.status} at ${entry.path}.`
         );
@@ -416,6 +433,7 @@ export async function loadModelWithDiagnostics(key: ModelKey): Promise<LoadModel
       }
       const contentType = headRes.headers.get('content-type') || '';
       if (contentType.includes('text/html')) {
+        failedLoadCache.set(key, Date.now());
         console.warn(
           `[ModelLoader] NOT_FOUND: '${key}' returned HTML fallback at ${entry.path}.`
         );
@@ -433,10 +451,13 @@ export async function loadModelWithDiagnostics(key: ModelKey): Promise<LoadModel
 
       if (gltf && gltf.scene) {
         modelCache.set(key, gltf.scene);
+        loadedModelsCount++;
+        failedLoadCache.delete(key);
         console.info(`[ModelLoader] SUCCESS: '${key}' cargado desde ${entry.path}`);
         return { scene: gltf.scene.clone(true), status: 'SUCCESS' };
       }
 
+      failedLoadCache.set(key, Date.now());
       console.warn(`[ModelLoader] PARSE_ERROR: '${key}' no contiene escena válida.`);
       return {
         scene: null,
@@ -444,6 +465,7 @@ export async function loadModelWithDiagnostics(key: ModelKey): Promise<LoadModel
         errorMessage: 'Invalid GLTF scene structure.',
       };
     } catch (error: any) {
+      failedLoadCache.set(key, Date.now());
       console.error(`[ModelLoader] PARSE_ERROR al cargar '${key}' (${entry.path}):`, error);
       return {
         scene: null,
@@ -527,18 +549,27 @@ export function normalizeAndPlaceModel(
 }
 
 /**
- * Properly disposes geometries, materials, and textures on unmount/cleanup.
+ * Properly disposes geometries, materials, and textures on unmount/cleanup,
+ * protecting shared resources (marked with .userData?.isShared).
  */
 export function disposeObjectResources(root: THREE.Object3D): void {
   root.traverse((child) => {
     if (child instanceof THREE.Mesh) {
-      if (child.geometry) child.geometry.dispose();
+      if (child.geometry && !child.geometry.userData?.isShared) {
+        child.geometry.dispose();
+      }
       const mats = Array.isArray(child.material) ? child.material : [child.material];
       mats.forEach((mat) => {
-        if (!mat) return;
+        if (!mat || mat.userData?.isShared) return;
         for (const key of Object.keys(mat)) {
           const val = (mat as any)[key];
-          if (val && typeof val === 'object' && val.isTexture && !val.userData?.isSharedTexture) {
+          if (
+            val &&
+            typeof val === 'object' &&
+            val.isTexture &&
+            !val.userData?.isSharedTexture &&
+            !val.userData?.isShared
+          ) {
             val.dispose();
           }
         }

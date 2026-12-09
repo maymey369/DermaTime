@@ -109,7 +109,7 @@ export interface AlchemistShelvesRig {
   setEra: (era: HistoricalEra, mode?: ShelfDisplayMode) => void;
   setMode: (mode: ShelfDisplayMode, era: HistoricalEra) => void;
   getActiveModelReports: () => ShelfModelReport[];
-  update: (timeSec: number, deltaSec: number) => void;
+  update: (timeSec: number, deltaSec: number, reducedMotion?: boolean) => void;
   dispose: () => void;
 }
 
@@ -2674,14 +2674,14 @@ export function buildAlchemistShelvesRig(options: BuildShelvesOptions): Alchemis
     });
   };
 
-  const update = (timeSec: number, deltaSec: number) => {
+  const update = (timeSec: number, deltaSec: number, reducedMotion = false) => {
     for (let i = 0; i < anchors.length; i++) {
       const a = anchors[i];
       const target = a.isSelected ? 1 : 0;
-      a.selectAnim = THREE.MathUtils.damp(a.selectAnim, target, 8.5, deltaSec);
+      a.selectAnim = reducedMotion ? target : THREE.MathUtils.damp(a.selectAnim, target, 8.5, deltaSec);
 
       if (a.selectAnim > 0.002 || a.isSelected) {
-        const hoverBob = Math.sin(timeSec * 2.8) * 0.004 * a.selectAnim;
+        const hoverBob = reducedMotion ? 0 : Math.sin(timeSec * 2.8) * 0.004 * a.selectAnim;
         a.visualGroup.position.x = a.selectAnim * 0.062;
         a.visualGroup.position.y = a.selectAnim * 0.072 + hoverBob;
         // Orient smoothly toward the player (+X/+Z) with gentle presentation tilt
@@ -2689,32 +2689,37 @@ export function buildAlchemistShelvesRig(options: BuildShelvesOptions): Alchemis
         a.visualGroup.rotation.y = a.selectAnim * 0.24;
 
         const ringMat = a.glowRing.material as THREE.MeshBasicMaterial;
-        ringMat.opacity = a.selectAnim * (0.48 + Math.sin(timeSec * 3.6) * 0.08);
+        ringMat.opacity = a.selectAnim * (reducedMotion ? 0.48 : 0.48 + Math.sin(timeSec * 3.6) * 0.08);
         const ringScale = 1 + a.selectAnim * 0.22;
         a.glowRing.scale.set(ringScale, ringScale, 1);
 
         if (a.liquidMesh) {
           const lMat = a.liquidMesh.material as THREE.MeshStandardMaterial;
-          lMat.emissiveIntensity = 0.22 + a.selectAnim * (0.36 + Math.sin(timeSec * 5.0) * 0.08);
-          a.liquidMesh.rotation.z = Math.sin(timeSec * 4.2) * 0.06 * a.selectAnim;
+          lMat.emissiveIntensity =
+            0.22 + a.selectAnim * (reducedMotion ? 0.36 : 0.36 + Math.sin(timeSec * 5.0) * 0.08);
+          a.liquidMesh.rotation.z = reducedMotion ? 0 : Math.sin(timeSec * 4.2) * 0.06 * a.selectAnim;
         }
 
         if (a.sparklePoints && a.sparkleSeeds) {
-          a.sparklePoints.visible = a.selectAnim > 0.08;
-          const pMat = a.sparklePoints.material as THREE.PointsMaterial;
-          pMat.opacity = a.selectAnim * 0.65;
-          const posAttr = a.sparklePoints.geometry.attributes.position as THREE.BufferAttribute;
-          const arr = posAttr.array as Float32Array;
-          for (let j = 0; j < a.sparkleSeeds.length; j++) {
-            a.sparkleSeeds[j] = (a.sparkleSeeds[j] + deltaSec * 0.45) % 1;
-            const life = a.sparkleSeeds[j];
-            const ang = timeSec * 1.4 + j * 1.35;
-            const rad = 0.048 + Math.sin(life * Math.PI) * 0.018;
-            arr[j * 3] = Math.cos(ang) * rad;
-            arr[j * 3 + 1] = 0.05 + life * 0.2;
-            arr[j * 3 + 2] = Math.sin(ang) * rad;
+          if (reducedMotion) {
+            a.sparklePoints.visible = false;
+          } else {
+            a.sparklePoints.visible = a.selectAnim > 0.08;
+            const pMat = a.sparklePoints.material as THREE.PointsMaterial;
+            pMat.opacity = a.selectAnim * 0.65;
+            const posAttr = a.sparklePoints.geometry.attributes.position as THREE.BufferAttribute;
+            const arr = posAttr.array as Float32Array;
+            for (let j = 0; j < a.sparkleSeeds.length; j++) {
+              a.sparkleSeeds[j] = (a.sparkleSeeds[j] + deltaSec * 0.45) % 1;
+              const life = a.sparkleSeeds[j];
+              const ang = timeSec * 1.4 + j * 1.35;
+              const rad = 0.048 + Math.sin(life * Math.PI) * 0.018;
+              arr[j * 3] = Math.cos(ang) * rad;
+              arr[j * 3 + 1] = 0.05 + life * 0.2;
+              arr[j * 3 + 2] = Math.sin(ang) * rad;
+            }
+            posAttr.needsUpdate = true;
           }
-          posAttr.needsUpdate = true;
         }
       } else {
         a.visualGroup.position.x = 0;

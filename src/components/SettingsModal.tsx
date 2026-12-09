@@ -128,7 +128,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
             <span>Efectos de sonido</span>
           </span>
-          <span className="font-mono text-[11px] text-[#83D9D1]">
+          <span className="font-mono text-xs text-[#83D9D1]">
             {muted ? 'Silenciado' : 'Activo'}
           </span>
         </button>

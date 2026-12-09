@@ -88,14 +88,14 @@ export const IngredientFlipCard: React.FC<IngredientFlipCardProps> = ({
                 </div>
 
                 <div className="min-w-0">
-                  <div className="text-[11px] font-semibold text-[#29475A] flex items-center gap-1 truncate">
+                  <div className="text-xs font-semibold text-[#29475A] flex items-center gap-1 truncate">
                     <span aria-hidden="true">{family.icon}</span>
                     <span className="truncate">{family.name}</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#455C70] mt-0.5">
-                    {ingredient.timing === 'AM' && <Sun className="w-3 h-3 text-[#C28D2D]" />}
-                    {ingredient.timing === 'PM' && <Moon className="w-3 h-3 text-[#705CB0]" />}
-                    {ingredient.timing === 'AM_PM' && <Sparkles className="w-3 h-3 text-[#2D7B91]" />}
+                  <div className="flex items-center gap-1.5 text-xs text-[#314A5E] mt-0.5">
+                    {ingredient.timing === 'AM' && <Sun className="w-3 h-3 text-[#9E6E14]" />}
+                    {ingredient.timing === 'PM' && <Moon className="w-3 h-3 text-[#574596]" />}
+                    {ingredient.timing === 'AM_PM' && <Sparkles className="w-3 h-3 text-[#216375]" />}
                     <span>{timingLabel}</span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono tabular-nums">Paso {ingredient.stepOrder}</span>
@@ -104,7 +104,7 @@ export const IngredientFlipCard: React.FC<IngredientFlipCardProps> = ({
               </div>
 
               <div className="flex flex-col items-end gap-0.5 shrink-0">
-                <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${levelTextColor}`}>
+                <span className={`inline-flex items-center gap-1 text-xs font-semibold ${levelTextColor}`}>
                   {ingredient.level === 'leve' ? (
                     <ShieldCheck className="w-3.5 h-3.5" />
                   ) : (
@@ -114,12 +114,12 @@ export const IngredientFlipCard: React.FC<IngredientFlipCardProps> = ({
                 </span>
                 {status && (
                   <span
-                    className={`text-[10px] font-mono font-bold ${
+                    className={`text-xs font-mono font-bold ${
                       status === 'experimentado'
                         ? 'text-[#175B49]'
                         : status === 'descubierto'
                           ? 'text-[#2B5972]'
-                          : 'text-[#6A7E92]'
+                          : 'text-[#314A5E]'
                     }`}
                   >
                     {status === 'experimentado'

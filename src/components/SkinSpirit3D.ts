@@ -25,7 +25,7 @@ export interface SkinSpiritRig {
   setLoupePointer: (ndcX: number, ndcY: number) => void;
   setLookTarget: (worldPos: THREE.Vector3 | null) => void;
   setEraLighting: (eraId: string) => void;
-  update: (timeSec: number, deltaSec: number) => void;
+  update: (timeSec: number, deltaSec: number, reducedMotion?: boolean) => void;
   dispose: () => void;
 }
 
@@ -1066,8 +1066,9 @@ export function createSkinSpiritRig(options: SpiritRigOptions): SkinSpiritRig {
     bodyMaterial.needsUpdate = true;
   };
 
-  const update = (timeSec: number, deltaSec: number) => {
-    spiritShaderUniforms.uTime.value = timeSec;
+  const update = (timeSec: number, deltaSec: number, reducedMotion = false) => {
+    const animTime = reducedMotion ? 0 : timeSec;
+    spiritShaderUniforms.uTime.value = animTime;
 
     if (moodOverrideTimer > 0) {
       moodOverrideTimer -= deltaSec;
@@ -1084,31 +1085,41 @@ export function createSkinSpiritRig(options: SpiritRigOptions): SkinSpiritRig {
       }
     }
 
-    bounceImpulse = Math.max(0, bounceImpulse - deltaSec * 1.7);
-    burstIntensity = Math.max(0, burstIntensity - deltaSec * 0.75);
+    bounceImpulse = reducedMotion ? 0 : Math.max(0, bounceImpulse - deltaSec * 1.7);
+    burstIntensity = reducedMotion ? 0 : Math.max(0, burstIntensity - deltaSec * 0.75);
 
-    eraGlowScale = THREE.MathUtils.damp(eraGlowScale, targetEraGlowScale, 4.0, deltaSec);
+    eraGlowScale = reducedMotion
+      ? targetEraGlowScale
+      : THREE.MathUtils.damp(eraGlowScale, targetEraGlowScale, 4.0, deltaSec);
     // Glow intensity gently dims when worried and shimmers brighter on celebration
     const moodGlowTarget =
       (activeMood === 'worried'
         ? 0.52
         : activeMood === 'happy'
           ? 1.38 + burstIntensity * 0.45
-          : 0.95 + Math.sin(timeSec * 1.8) * 0.1) * eraGlowScale;
-    currentGlowFactor = THREE.MathUtils.damp(currentGlowFactor, moodGlowTarget, 4.2, deltaSec);
+          : 0.95 + Math.sin(animTime * 1.8) * 0.1) * eraGlowScale;
+    currentGlowFactor = reducedMotion
+      ? moodGlowTarget
+      : THREE.MathUtils.damp(currentGlowFactor, moodGlowTarget, 4.2, deltaSec);
     spiritShaderUniforms.uGlowBoost.value = currentGlowFactor;
 
     spiritPointLight.intensity = (isLowQuality ? 0.15 : 0.22) * currentGlowFactor;
     causticPoolMat.opacity = THREE.MathUtils.clamp(0.2 * currentGlowFactor, 0.06, 0.36);
 
     // Analysis scale transition
-    analysisFactor = THREE.MathUtils.damp(analysisFactor, isAnalysisMode ? 1 : 0, 5.5, deltaSec);
+    analysisFactor = reducedMotion
+      ? isAnalysisMode
+        ? 1
+        : 0
+      : THREE.MathUtils.damp(analysisFactor, isAnalysisMode ? 1 : 0, 5.5, deltaSec);
     const modeScale = 1.0 + analysisFactor * 0.14;
 
     // Gentle floating hover & soft squash-stretch breathing
-    const floatY = Math.sin(timeSec * 1.85) * 0.025 + Math.sin(bounceImpulse * Math.PI) * 0.048;
-    const breathe = Math.sin(timeSec * 2.35) * 0.024;
-    const happySquash = Math.sin(bounceImpulse * Math.PI * 2) * 0.042;
+    const floatY = reducedMotion
+      ? 0
+      : Math.sin(animTime * 1.85) * 0.025 + Math.sin(bounceImpulse * Math.PI) * 0.048;
+    const breathe = reducedMotion ? 0 : Math.sin(animTime * 2.35) * 0.024;
+    const happySquash = reducedMotion ? 0 : Math.sin(bounceImpulse * Math.PI * 2) * 0.042;
 
     bodyPivot.position.y = floatY;
     const sy = modeScale * (1 + breathe + happySquash);
@@ -1116,19 +1127,17 @@ export function createSkinSpiritRig(options: SpiritRigOptions): SkinSpiritRig {
     bodyPivot.scale.set(sxz, sy, sxz);
 
     // Soft playful head-tilt & smooth attentive gaze toward selected shelf ingredient
-    lookTargetBlend = THREE.MathUtils.damp(
-      lookTargetBlend,
-      hasLookTarget && !isAnalysisMode ? 1 : 0,
-      5.5,
-      deltaSec
-    );
+    const desiredLookBlend = hasLookTarget && !isAnalysisMode ? 1 : 0;
+    lookTargetBlend = reducedMotion
+      ? desiredLookBlend
+      : THREE.MathUtils.damp(lookTargetBlend, desiredLookBlend, 5.5, deltaSec);
 
-    const idleYaw = Math.sin(timeSec * 0.7) * 0.12;
-    const idlePitch = Math.cos(timeSec * 1.3) * 0.036;
+    const idleYaw = reducedMotion ? 0 : Math.sin(animTime * 0.7) * 0.12;
+    const idlePitch = reducedMotion ? 0 : Math.cos(animTime * 1.3) * 0.036;
     let desiredYaw = idleYaw;
     let desiredPitch = idlePitch;
-    let targetEyeOffsetX = Math.sin(timeSec * 0.85) * 0.0045;
-    let targetEyeOffsetY = Math.cos(timeSec * 1.15) * 0.0025;
+    let targetEyeOffsetX = reducedMotion ? 0 : Math.sin(animTime * 0.85) * 0.0045;
+    let targetEyeOffsetY = reducedMotion ? 0 : Math.cos(animTime * 1.15) * 0.0025;
 
     if (lookTargetBlend > 0.005) {
       rootGroup.getWorldPosition(_spiritWorldPos);
@@ -1148,36 +1157,47 @@ export function createSkinSpiritRig(options: SpiritRigOptions): SkinSpiritRig {
       targetEyeOffsetY = THREE.MathUtils.lerp(targetEyeOffsetY, gazeEyeY, lookTargetBlend);
     }
 
-    currentHeadYaw = THREE.MathUtils.damp(currentHeadYaw, desiredYaw, 6.5, deltaSec);
-    currentHeadPitch = THREE.MathUtils.damp(currentHeadPitch, desiredPitch, 6.5, deltaSec);
-    currentEyeTargetX = THREE.MathUtils.damp(currentEyeTargetX, targetEyeOffsetX, 7.5, deltaSec);
-    currentEyeTargetY = THREE.MathUtils.damp(currentEyeTargetY, targetEyeOffsetY, 7.5, deltaSec);
+    if (reducedMotion) {
+      currentHeadYaw = desiredYaw;
+      currentHeadPitch = desiredPitch;
+      currentEyeTargetX = targetEyeOffsetX;
+      currentEyeTargetY = targetEyeOffsetY;
+    } else {
+      currentHeadYaw = THREE.MathUtils.damp(currentHeadYaw, desiredYaw, 6.5, deltaSec);
+      currentHeadPitch = THREE.MathUtils.damp(currentHeadPitch, desiredPitch, 6.5, deltaSec);
+      currentEyeTargetX = THREE.MathUtils.damp(currentEyeTargetX, targetEyeOffsetX, 7.5, deltaSec);
+      currentEyeTargetY = THREE.MathUtils.damp(currentEyeTargetY, targetEyeOffsetY, 7.5, deltaSec);
+    }
 
-    const tiltZ = Math.sin(timeSec * 1.05) * 0.048 + currentHeadYaw * 0.06;
+    const tiltZ = (reducedMotion ? 0 : Math.sin(animTime * 1.05) * 0.048) + currentHeadYaw * 0.06;
     bodyPivot.rotation.z = tiltZ;
     bodyPivot.rotation.y = currentHeadYaw;
     bodyPivot.rotation.x = currentHeadPitch;
 
     // Subtle organic secondary motion on crown tip and side nubs
-    crownTip.rotation.z = -0.32 - tiltZ * 1.4 + Math.sin(timeSec * 2.35 - 0.5) * 0.06;
+    crownTip.rotation.z = -0.32 - tiltZ * 1.4 + (reducedMotion ? 0 : Math.sin(animTime * 2.35 - 0.5) * 0.06);
     sideNubs.forEach(({ mesh, side }) => {
-      mesh.rotation.z = side * -0.45 + Math.sin(timeSec * 2.35 - 0.4) * 0.08 * side;
+      mesh.rotation.z = side * -0.45 + (reducedMotion ? 0 : Math.sin(animTime * 2.35 - 0.4) * 0.08 * side);
     });
 
     shadowDiscMat.opacity = THREE.MathUtils.clamp(0.26 - floatY * 1.5, 0.12, 0.34);
     shadowDisc.scale.setScalar(1.0 - floatY * 2.0);
-    causticPool.scale.setScalar(1.0 + Math.sin(timeSec * 1.85) * 0.06 + burstIntensity * 0.18);
+    causticPool.scale.setScalar(1.0 + (reducedMotion ? 0 : Math.sin(animTime * 1.85) * 0.06) + burstIntensity * 0.18);
 
     // Natural blinking & idle/attentive eye tracking
-    blinkTimer += deltaSec;
-    if (blinkProgress < 0 && blinkTimer >= nextBlinkDelay) {
-      blinkProgress = 0;
-      blinkTimer = 0;
-      nextBlinkDelay = 3.2 + Math.random() * 2.2;
+    if (!reducedMotion) {
+      blinkTimer += deltaSec;
+      if (blinkProgress < 0 && blinkTimer >= nextBlinkDelay) {
+        blinkProgress = 0;
+        blinkTimer = 0;
+        nextBlinkDelay = 3.2 + Math.random() * 2.2;
+      }
+    } else {
+      blinkProgress = -1;
     }
 
     let lidCloseAmount = 0;
-    if (blinkProgress >= 0) {
+    if (blinkProgress >= 0 && !reducedMotion) {
       blinkProgress += deltaSec / 0.17;
       if (blinkProgress >= 1) {
         blinkProgress = -1;
@@ -1204,50 +1224,58 @@ export function createSkinSpiritRig(options: SpiritRigOptions): SkinSpiritRig {
 
     // Orbiting magical dewdrop motes
     motes.forEach((m) => {
-      const ang = timeSec * m.speed + m.phase;
+      const ang = animTime * m.speed + m.phase;
       const rad = m.radius + burstIntensity * 0.08;
       m.mesh.position.set(
         Math.cos(ang) * rad,
-        m.baseY + Math.sin(timeSec * 2.0 + m.phase) * m.bobAmp + burstIntensity * 0.04,
+        m.baseY + (reducedMotion ? 0 : Math.sin(animTime * 2.0 + m.phase) * m.bobAmp) + burstIntensity * 0.04,
         Math.sin(ang) * rad * 0.88
       );
       const mMat = m.mesh.material as THREE.MeshStandardMaterial;
-      mMat.emissiveIntensity = (0.72 + Math.sin(timeSec * 3.0 + m.phase) * 0.18) * currentGlowFactor;
+      mMat.emissiveIntensity = (0.72 + (reducedMotion ? 0 : Math.sin(animTime * 3.0 + m.phase) * 0.18)) * currentGlowFactor;
     });
 
     // Rising ice-blue / lavender / pearlescent sparkle particles
-    const posArray = sparkleGeom.attributes.position.array as Float32Array;
-    for (let i = 0; i < sparkleCount; i++) {
-      const meta = sparkleMeta[i];
-      meta.life += deltaSec * (meta.speedY + burstIntensity * 0.55);
-      if (meta.life > 1.0) meta.life -= 1.0;
+    sparklePoints.visible = !reducedMotion;
+    if (!reducedMotion) {
+      const posArray = sparkleGeom.attributes.position.array as Float32Array;
+      for (let i = 0; i < sparkleCount; i++) {
+        const meta = sparkleMeta[i];
+        meta.life += deltaSec * (meta.speedY + burstIntensity * 0.55);
+        if (meta.life > 1.0) meta.life -= 1.0;
 
-      meta.angle += deltaSec * (meta.speedOrbit + burstIntensity * 0.9);
-      const radialExpand = meta.radius + Math.sin(meta.life * Math.PI) * 0.06 + burstIntensity * 0.14 * meta.burstOffset;
-      posArray[i * 3] = Math.cos(meta.angle) * radialExpand;
-      posArray[i * 3 + 1] = -0.2 + meta.life * 0.62;
-      posArray[i * 3 + 2] = Math.sin(meta.angle) * radialExpand * 0.9;
+        meta.angle += deltaSec * (meta.speedOrbit + burstIntensity * 0.9);
+        const radialExpand = meta.radius + Math.sin(meta.life * Math.PI) * 0.06 + burstIntensity * 0.14 * meta.burstOffset;
+        posArray[i * 3] = Math.cos(meta.angle) * radialExpand;
+        posArray[i * 3 + 1] = -0.2 + meta.life * 0.62;
+        posArray[i * 3 + 2] = Math.sin(meta.angle) * radialExpand * 0.9;
+      }
+      sparkleGeom.attributes.position.needsUpdate = true;
+      sparkleMat.opacity = THREE.MathUtils.clamp(0.62 * currentGlowFactor, 0.22, 0.88);
+      sparkleMat.size = (isLowQuality ? 0.026 : 0.032) * (1 + burstIntensity * 0.3);
     }
-    sparkleGeom.attributes.position.needsUpdate = true;
-    sparkleMat.opacity = THREE.MathUtils.clamp(0.62 * currentGlowFactor, 0.22, 0.88);
-    sparkleMat.size = (isLowQuality ? 0.026 : 0.032) * (1 + burstIntensity * 0.3);
 
     // 3D Magnifying Glass (Lupa) in Analysis Perspective
     if (analysisFactor > 0.02) {
       loupeGroup.visible = true;
       loupeGroup.scale.setScalar(analysisFactor);
 
-      const idleSweepX = Math.sin(timeSec * 0.75) * 0.025;
-      const idleSweepY = Math.cos(timeSec * 1.05) * 0.018;
+      const idleSweepX = reducedMotion ? 0 : Math.sin(animTime * 0.75) * 0.025;
+      const idleSweepY = reducedMotion ? 0 : Math.cos(animTime * 1.05) * 0.018;
 
-      loupeCurrentX = THREE.MathUtils.damp(loupeCurrentX, loupeTargetX + idleSweepX, 6.0, deltaSec);
-      loupeCurrentY = THREE.MathUtils.damp(loupeCurrentY, loupeTargetY + idleSweepY, 6.0, deltaSec);
+      if (reducedMotion) {
+        loupeCurrentX = loupeTargetX;
+        loupeCurrentY = loupeTargetY;
+      } else {
+        loupeCurrentX = THREE.MathUtils.damp(loupeCurrentX, loupeTargetX + idleSweepX, 6.0, deltaSec);
+        loupeCurrentY = THREE.MathUtils.damp(loupeCurrentY, loupeTargetY + idleSweepY, 6.0, deltaSec);
+      }
 
       const curveZ = 0.305 - (loupeCurrentX * loupeCurrentX + loupeCurrentY * loupeCurrentY) * 0.45;
       loupeGroup.position.set(loupeCurrentX, loupeCurrentY + floatY * 0.5, curveZ);
       loupeGroup.rotation.y = loupeCurrentX * 1.35;
       loupeGroup.rotation.x = -loupeCurrentY * 1.1;
-      reticleRing.rotation.z = timeSec * 0.5;
+      reticleRing.rotation.z = animTime * 0.5;
     } else {
       loupeGroup.visible = false;
       loupeGroup.scale.setScalar(0.0001);

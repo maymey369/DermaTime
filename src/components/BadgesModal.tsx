@@ -60,11 +60,11 @@ export const ALL_BADGES: BadgeItem[] = [
   },
   {
     id: 'cazador_mitos',
-    name: 'Cazador de Mitos',
+    name: 'Detector de Tendencias',
     icon: '🛡️',
-    category: 'Mitos',
-    description: 'Desmentiste los trucos caseros de limón, pasta dental y bicarbonato.',
-    howToUnlock: 'Pon a prueba los mitos virales y aprueba el quiz de mitos.',
+    category: 'Tendencias',
+    description: 'Investigaste retos virales de cocina y elegiste alternativas seguras con criterio científico.',
+    howToUnlock: 'Analiza todas las tendencias virales y aprueba el Mini Quiz de Detector de Tendencias.',
   },
   {
     id: 'maestro_formulador',
@@ -156,18 +156,18 @@ export const BadgesModal: React.FC<BadgesModalProps> = ({ unlockedBadgeIds, onCl
 
               {/* Unboxed Engraved Caption */}
               <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span className={isUnlocked ? 'text-[#D4AC62] font-semibold' : 'text-[#7387A3]'}>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className={isUnlocked ? 'text-[#EBD08F] font-semibold' : 'text-[#A9BACF]'}>
                     {b.category}
                   </span>
-                  <span aria-hidden="true" className="text-[#566C89]">·</span>
+                  <span aria-hidden="true" className="text-[#8EA2BC]">·</span>
                   {isUnlocked ? (
                     <span className="inline-flex items-center gap-1 font-semibold text-[#83D9D1]">
                       <CheckCircle2 className="w-3 h-3" />
                       <span>Conseguida</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-[#7B8FA8]">
+                    <span className="inline-flex items-center gap-1 text-[#A9BACF]">
                       <Lock className="w-3 h-3" />
                       <span>Por despertar</span>
                     </span>
@@ -176,7 +176,7 @@ export const BadgesModal: React.FC<BadgesModalProps> = ({ unlockedBadgeIds, onCl
 
                 <h3
                   className={`font-serif font-bold text-base leading-snug ${
-                    isUnlocked ? 'text-[#FAF3E3]' : 'text-[#9CB0CA]'
+                    isUnlocked ? 'text-[#FAF3E3]' : 'text-[#BAC9DC]'
                   }`}
                 >
                   {b.name}
@@ -184,7 +184,7 @@ export const BadgesModal: React.FC<BadgesModalProps> = ({ unlockedBadgeIds, onCl
 
                 <p
                   className={`text-xs leading-relaxed ${
-                    isUnlocked ? 'text-[#D6E1EE]' : 'text-[#7F93AE]'
+                    isUnlocked ? 'text-[#D6E1EE]' : 'text-[#B4C3D6]'
                   }`}
                 >
                   {isUnlocked ? b.description : b.howToUnlock}

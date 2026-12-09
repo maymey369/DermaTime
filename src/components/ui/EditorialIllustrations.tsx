@@ -271,7 +271,7 @@ export const SkinImpactDiagram: React.FC<SkinImpactDiagramProps> = ({
 
           return (
             <div key={row.key} className="space-y-1">
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-xs">
                 <span className={`font-medium ${labelText}`}>{row.label}</span>
                 <span className={`font-mono tabular-nums font-semibold ${valueText}`}>
                   {sign} · {row.isBeneficial ? 'Mejora' : 'Estrés'}
@@ -330,7 +330,7 @@ export const EraArchiveSeal: React.FC<EraArchiveSealProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 border border-dashed rounded-md text-[10px] font-mono uppercase tracking-wider opacity-85 ${toneClass} ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 border border-dashed rounded-md text-xs font-mono uppercase tracking-wider opacity-95 ${toneClass} ${className}`}
     >
       <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
         {isModern || isSiglo20 ? (
@@ -393,16 +393,16 @@ export const FormulationArchitectureDiagram: React.FC<FormulationArchitectureDia
             <span>{material}</span>
           </span>
           {idx < materialsUsed.length - 1 && (
-            <span aria-hidden="true" className="text-[11px] font-mono text-[#29475A]/55">
+            <span aria-hidden="true" className="text-xs font-mono text-[#29475A]">
               +
             </span>
           )}
         </React.Fragment>
       ))}
-      <span aria-hidden="true" className="text-xs font-mono text-[#29475A]/65 px-0.5">
+      <span aria-hidden="true" className="text-xs font-mono text-[#29475A] px-0.5">
         →
       </span>
-      <span className={`inline-flex items-center gap-1.5 font-serif font-bold text-[11px] ${outcomeTone}`}>
+      <span className={`inline-flex items-center gap-1.5 font-serif font-bold text-xs ${outcomeTone}`}>
         <span
           aria-hidden="true"
           className={`w-2 h-2 rounded-full ${isHarmful ? 'bg-[#C96A68]' : 'bg-[#3D7F63]'}`}

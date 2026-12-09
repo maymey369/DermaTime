@@ -15,6 +15,7 @@ import {
   Compass,
 } from 'lucide-react';
 import { AlchemicalModalShell } from './ui/AlchemicalModalShell';
+import { usePrefersReducedMotion } from '../utils/usePrefersReducedMotion';
 
 interface TutorialModalProps {
   onFinish: () => void;
@@ -22,6 +23,7 @@ interface TutorialModalProps {
 
 export const TutorialModal: React.FC<TutorialModalProps> = ({ onFinish }) => {
   const [currentStep, setCurrentStep] = useState<number>(0);
+  const reducedMotion = usePrefersReducedMotion();
 
   const steps = [
     {
@@ -31,10 +33,10 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ onFinish }) => {
       highlight: 'Usa las cámaras de Panorámica, Estantes, Caldero y Rostro en la barra superior.',
     },
     {
-      title: '2. Viaja por 5 Épocas y Caza Mitos',
+      title: '2. Viaja por 5 Épocas y Detecta Tendencias',
       icon: <Sparkles className="w-8 h-8 text-[#D4AC62]" />,
-      desc: 'Abre el Astrolabio para recorrer del Antiguo Egipto a la Actualidad y simular preparados históricos. En modo Mitos, analiza trucos caseros como limón o bicarbonato y descubre su alternativa segura.',
-      highlight: 'Cada práctica documenta creencias de la época frente a evidencia dermatológica actual.',
+      desc: 'Abre el Astrolabio para recorrer del Antiguo Egipto a la Actualidad y simular preparados históricos. En Detector de Tendencias, duda e investiga vídeos virales paso a paso y elige su alternativa segura.',
+      highlight: 'Descubre cómo las modas virales repiten trucos antiguos sin evidencia dermatológica.',
     },
     {
       title: '3. Formula con Criterio Científico',
@@ -114,10 +116,12 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ onFinish }) => {
 
         <div className="text-center space-y-3.5 py-1">
           <div className="relative w-20 h-20 mx-auto flex items-center justify-center">
-            <span
-              aria-hidden="true"
-              className="absolute inset-0 rounded-full bg-radial from-[#83D9D1]/32 via-[#B9ACDF]/22 to-transparent blur-sm animate-softAura"
-            />
+            {!reducedMotion && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 rounded-full bg-radial from-[#83D9D1]/32 via-[#B9ACDF]/22 to-transparent blur-sm animate-softAura"
+              />
+            )}
             <div className="relative w-16 h-16 rounded-full bg-[#132035] border border-[#D4AC62]/60 flex items-center justify-center shadow-lg">
               {steps[currentStep].icon}
             </div>

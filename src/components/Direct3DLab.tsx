@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useRef, useCallback, useState } from 'react';
+import React, { useEffect, useRef, useCallback, useState, useId } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -52,7 +52,20 @@ import {
   EraArchiveSeal,
   FormulationArchitectureDiagram,
 } from './ui/EditorialIllustrations';
-import { Atom, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { AlquimioAvatar } from './AlquimioAvatar';
+import { usePrefersReducedMotion } from '../utils/usePrefersReducedMotion';
+import { useAccessibleModal } from '../utils/useAccessibleModal';
+import {
+  Atom,
+  BookOpen,
+  Compass,
+  FlaskConical,
+  HelpCircle,
+  Settings,
+  ShieldCheck,
+  AlertTriangle,
+  Smartphone,
+} from 'lucide-react';
 
 const _destCamPos = new THREE.Vector3();
 const _prevClearColor = new THREE.Color();
@@ -126,6 +139,7 @@ interface Direct3DLabProps {
   selectedFamily: ChemicalFamilyId;
   selectedIngredientId?: string | null;
   selectedTreatmentId?: string | null;
+  testedTreatmentIds?: string[];
   onSelectIngredient?: (ingredient: RoutineIngredient) => void;
   onSelectIngredientId?: (ingredientId: string | null) => void;
   onSelectTreatmentId?: (treatmentId: string | null) => void;
@@ -141,6 +155,14 @@ interface Direct3DLabProps {
   onAddIngredientToCauldron?: (ingredient: RoutineIngredient) => void;
   onRemoveIngredientFromCauldron?: (ingredientId: string) => void;
   cauldronIngredientIds?: string[];
+  onOpenGrimoire?: () => void;
+  onOpenTimeline?: () => void;
+  onOpenEraQuiz?: () => void;
+  onOpenRoutineBuilder?: () => void;
+  onOpenRoutineQuiz?: () => void;
+  onOpenTrendDetector?: () => void;
+  onOpenSettings?: () => void;
+  onWebGLUnavailableChange?: (unavailable: boolean) => void;
   className?: string;
 }
 
@@ -152,11 +174,15 @@ interface InteractiveEntry {
 }
 
 const MYTH_TO_MODEL: ModelKey[] = [
+  'potionGreen',       // Jugo de limón
   'potionRed',         // Tomate
-  'herbBundle',        // Crema de arroz
-  'potionGreen',       // Limón
-  'magicCrystal',      // Bicarbonato
   'poisonSkullBottle', // Pasta dental
+  'magicCrystal',      // Bicarbonato
+  'herbBundle',        // Crema de arroz
+  'crateHerbs',        // Exfoliante azúcar y café
+  'mushroomRed',       // Ajo crudo
+  'potionBlue',        // Vinagre de manzana
+  'flaskRound',        // Pegamento peel-off
 ];
 
 const TOTAL_CATALOG_MODELS = Object.keys(MODEL_REGISTRY).length;
@@ -184,6 +210,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
   selectedFamily,
   selectedIngredientId = null,
   selectedTreatmentId = null,
+  testedTreatmentIds = [],
   onSelectIngredient,
   onSelectIngredientId,
   onSelectTreatmentId,
@@ -199,11 +226,24 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
   onAddIngredientToCauldron,
   onRemoveIngredientFromCauldron,
   cauldronIngredientIds = [],
+  onOpenGrimoire,
+  onOpenTimeline,
+  onOpenEraQuiz,
+  onOpenRoutineBuilder,
+  onOpenRoutineQuiz,
+  onOpenTrendDetector,
+  onOpenSettings,
+  onWebGLUnavailableChange,
   className = '',
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const floatingLabelRef = useRef<HTMLDivElement | null>(null);
   const hoveredSlotIdRef = useRef<string | null>(null);
+  const [webglUnavailable, setWebglUnavailable] = useState<boolean>(false);
+  const [sceneRebuildKey, setSceneRebuildKey] = useState<number>(0);
+  const reducedMotion = usePrefersReducedMotion();
+  const reducedMotionRef = useRef<boolean>(reducedMotion);
+  reducedMotionRef.current = reducedMotion;
 
   // Latest props stored in refs so Three.js scene is NEVER rebuilt on state changes
   const callbacksRef = useRef({
@@ -219,6 +259,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
     onPerspectiveChange,
     onFamilyChange,
     onTapCauldron,
+    onWebGLUnavailableChange,
   });
   callbacksRef.current = {
     onSelectIngredient,
@@ -233,6 +274,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
     onPerspectiveChange,
     onFamilyChange,
     onTapCauldron,
+    onWebGLUnavailableChange,
   };
 
   const skinStateRef = useRef<SkinState>(skinState);
@@ -314,6 +356,16 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
   const [briefHistoricalCard, setBriefHistoricalCard] = useState<ShelfInteractivePayload | null>(null);
   const briefHistoricalCardRef = useRef<ShelfInteractivePayload | null>(null);
   briefHistoricalCardRef.current = briefHistoricalCard;
+  const historicalDossierPanelRef = useRef<HTMLDivElement | null>(null);
+  const historicalDossierTitleId = useId();
+  useAccessibleModal({
+    isOpen: Boolean(briefHistoricalCard && briefHistoricalCard.treatment),
+    onClose: () => {
+      soundFx.playClick();
+      setBriefHistoricalCard(null);
+    },
+    containerRef: historicalDossierPanelRef,
+  });
   const prevSyncedIngredientIdRef = useRef<string | null>(selectedIngredientId);
   const prevSyncedTreatmentIdRef = useRef<string | null>(selectedTreatmentId);
   const lastDirectShelfTapIdRef = useRef<string | null>(null);
@@ -2559,14 +2611,39 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
       window.innerWidth < 768 ||
       (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
 
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: graphicsQuality !== 'baja',
+        powerPreference: 'high-performance',
+        alpha: false,
+      });
+      if (!renderer.getContext()) {
+        renderer.dispose();
+        throw new Error('WebGL context unavailable');
+      }
+    } catch {
+      sceneRef.current = null;
+      cameraRef.current = null;
+      rendererRef.current = null;
+      setWebglUnavailable(true);
+      callbacksRef.current.onWebGLUnavailableChange?.(true);
+      return;
+    }
+
+    setWebglUnavailable(false);
+    callbacksRef.current.onWebGLUnavailableChange?.(false);
+
+    const glContext = renderer.getContext();
     const isSoftwareGl = (() => {
-      const gl = document.createElement('canvas').getContext('webgl2');
-      if (!gl) return true;
-      const ext = gl.getExtension('WEBGL_debug_renderer_info');
-      const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-      const gpu = String(gl.getParameter(param));
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-      return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      try {
+        const ext = glContext.getExtension('WEBGL_debug_renderer_info');
+        const param = ext ? ext.UNMASKED_RENDERER_WEBGL : glContext.RENDERER;
+        const gpu = String(glContext.getParameter(param) ?? '');
+        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      } catch {
+        return false;
+      }
     })();
 
     const scene = new THREE.Scene();
@@ -2582,11 +2659,6 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
     camera.position.copy(currentCamPosRef.current);
     cameraRef.current = camera;
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: graphicsQuality !== 'baja' && !isSoftwareGl,
-      powerPreference: 'high-performance',
-      alpha: false,
-    });
     renderer.setSize(width, height);
     const targetPixelRatio =
       graphicsQuality === 'baja' || isSoftwareGl
@@ -2957,10 +3029,16 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
     mythAnchorsGroupRef.current = mythAnchorsGroup;
     tableTopItemsGroup.add(mythAnchorsGroup);
 
+    const mythColors = [
+      0xfacc15, 0xf87171, 0xfef08a, 0x38bdf8, 0xe2e8f0,
+      0xc084fc, 0xfb923c, 0x4ade80, 0x94a3b8,
+    ];
     const mythAnchorsToLoad: { anchor: THREE.Group; fallbackProp: THREE.Mesh; key: ModelKey }[] = [];
     MODERN_MYTHS.forEach((myth, idx) => {
-      const mx = 0.24 + idx * 0.14;
-      const mz = 0.34 + (idx % 2) * 0.05;
+      const isSecondRow = idx >= 5;
+      const col = isSecondRow ? idx - 5 : idx;
+      const mx = isSecondRow ? 0.075 + col * 0.23 : -0.04 + col * 0.23;
+      const mz = isSecondRow ? 0.43 : 0.29;
 
       const mythAnchor = new THREE.Group();
       mythAnchor.position.set(mx, 0, mz);
@@ -2968,7 +3046,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
       const fallbackProp = new THREE.Mesh(
         new THREE.CylinderGeometry(0.032, 0.038, 0.1, 12),
         new THREE.MeshStandardMaterial({
-          color: idx === 0 ? 0xfacc15 : idx === 1 ? 0xf87171 : idx === 2 ? 0xfef08a : idx === 3 ? 0x38bdf8 : 0xc084fc,
+          color: mythColors[idx % mythColors.length],
           roughness: 0.35,
         })
       );
@@ -3177,23 +3255,45 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
       renderer.compile(scene, camera);
     }
 
-    // Animation Loop (paced via afterDraw on software WebGL per Three.js guideline)
+    // Animation Loop (paced via afterDraw on software WebGL; pauses on webglcontextlost or document.hidden)
     let animationFrameId = 0;
     let timeoutId = 0;
     let isDisposed = false;
+    let isContextLost = false;
+    let isFrameScheduled = false;
     let lastTime = performance.now();
+
+    const pauseRenderLoop = () => {
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = 0;
+      }
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = 0;
+      }
+      isFrameScheduled = false;
+    };
 
     const afterDraw = (cb: () => void) => {
       const gl = renderer.getContext() as WebGL2RenderingContext;
       const sync = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       if (!sync) {
-        timeoutId = window.setTimeout(cb, 80);
+        timeoutId = window.setTimeout(() => {
+          timeoutId = 0;
+          cb();
+        }, 80);
         return;
       }
       gl.flush();
       const poll = () => {
-        if (isDisposed) {
-          gl.deleteSync(sync);
+        if (isDisposed || isContextLost || document.hidden) {
+          try {
+            gl.deleteSync(sync);
+          } catch {
+            // ignore sync deletion errors after context loss
+          }
+          isFrameScheduled = false;
           return;
         }
         const status = gl.getSyncParameter(sync, gl.SYNC_STATUS);
@@ -3201,29 +3301,57 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
           timeoutId = window.setTimeout(poll, 5);
         } else {
           gl.deleteSync(sync);
-          timeoutId = window.setTimeout(cb, 80);
+          timeoutId = window.setTimeout(() => {
+            timeoutId = 0;
+            cb();
+          }, 80);
         }
       };
       timeoutId = window.setTimeout(poll, 5);
     };
 
+    const scheduleNextFrame = () => {
+      if (isDisposed || isContextLost || document.hidden || isFrameScheduled) return;
+      isFrameScheduled = true;
+      if (isSoftwareGl) {
+        afterDraw(() => {
+          isFrameScheduled = false;
+          if (!isDisposed && !isContextLost && !document.hidden) {
+            isFrameScheduled = true;
+            animationFrameId = requestAnimationFrame(renderLoop);
+          }
+        });
+      } else {
+        animationFrameId = requestAnimationFrame(renderLoop);
+      }
+    };
+
+    const resumeRenderLoop = () => {
+      if (isDisposed || isContextLost || document.hidden || isFrameScheduled) return;
+      lastTime = performance.now();
+      isFrameScheduled = true;
+      animationFrameId = requestAnimationFrame(renderLoop);
+    };
+
     const renderLoop = () => {
-      if (isDisposed) return;
+      isFrameScheduled = false;
+      if (isDisposed || isContextLost || document.hidden) return;
 
       const now = performance.now();
       const delta = Math.min(0.08, (now - lastTime) / 1000);
       lastTime = now;
       const t = now * 0.001;
+      const isReduced = reducedMotionRef.current;
 
       if (skinSpiritRigRef.current) {
-        skinSpiritRigRef.current.update(t, delta);
+        skinSpiritRigRef.current.update(t, delta, isReduced);
       }
 
       if (shelvesRigRef.current) {
-        shelvesRigRef.current.update(t, delta);
+        shelvesRigRef.current.update(t, delta, isReduced);
       }
 
-      if (astrolabeGroupRef.current) {
+      if (astrolabeGroupRef.current && !isReduced) {
         astrolabeGroupRef.current.rotation.z = t * 0.25;
       }
 
@@ -3232,29 +3360,35 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
       if (torchLightRef.current) {
         torchLightRef.current.intensity = isElectricEra
           ? 0.96
-          : 1.05 + Math.sin(t * 11.5) * 0.1 + Math.cos(t * 7.2) * 0.06;
+          : isReduced
+            ? 1.05
+            : 1.05 + Math.sin(t * 11.5) * 0.1 + Math.cos(t * 7.2) * 0.06;
       }
       if (candleFlameRef.current) {
-        candleFlameRef.current.scale.set(
-          0.75 + Math.sin(t * 13) * 0.06,
-          1.45 + Math.cos(t * 17) * 0.14,
-          0.75 + Math.sin(t * 13) * 0.06
-        );
+        if (isReduced) {
+          candleFlameRef.current.scale.set(0.75, 1.45, 0.75);
+        } else {
+          candleFlameRef.current.scale.set(
+            0.75 + Math.sin(t * 13) * 0.06,
+            1.45 + Math.cos(t * 17) * 0.14,
+            0.75 + Math.sin(t * 13) * 0.06
+          );
+        }
       }
 
       if (shelfAccentLightRef.current) {
         const shelfTarget = activePerspectiveRef.current === 'ingredientes' ? 1.05 : 0.58;
-        shelfAccentLightRef.current.intensity = THREE.MathUtils.damp(
-          shelfAccentLightRef.current.intensity,
-          shelfTarget,
-          4.0,
-          delta
-        );
+        shelfAccentLightRef.current.intensity = isReduced
+          ? shelfTarget
+          : THREE.MathUtils.damp(shelfAccentLightRef.current.intensity, shelfTarget, 4.0, delta);
       }
 
       if (dustPointsRef.current) {
-        dustPointsRef.current.rotation.y = t * 0.016;
-        dustPointsRef.current.position.y = Math.sin(t * 0.45) * 0.08;
+        dustPointsRef.current.visible = !isReduced;
+        if (!isReduced) {
+          dustPointsRef.current.rotation.y = t * 0.016;
+          dustPointsRef.current.position.y = Math.sin(t * 0.45) * 0.08;
+        }
       }
 
       const cam = cameraRef.current;
@@ -3265,25 +3399,35 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
         const minZ = activePerspectiveRef.current === 'ingredientes' ? -0.25 : 0.8;
         _destCamPos.z = THREE.MathUtils.clamp(_destCamPos.z + orbitOffsetRef.current.z, minZ, 4.6);
 
-        currentCamPosRef.current.x = THREE.MathUtils.damp(currentCamPosRef.current.x, _destCamPos.x, 5.2, delta);
-        currentCamPosRef.current.y = THREE.MathUtils.damp(currentCamPosRef.current.y, _destCamPos.y, 5.2, delta);
-        currentCamPosRef.current.z = THREE.MathUtils.damp(currentCamPosRef.current.z, _destCamPos.z, 5.2, delta);
+        if (isReduced) {
+          currentCamPosRef.current.copy(_destCamPos);
+          currentLookAtRef.current.copy(targetLookAtRef.current);
+        } else {
+          currentCamPosRef.current.x = THREE.MathUtils.damp(currentCamPosRef.current.x, _destCamPos.x, 5.2, delta);
+          currentCamPosRef.current.y = THREE.MathUtils.damp(currentCamPosRef.current.y, _destCamPos.y, 5.2, delta);
+          currentCamPosRef.current.z = THREE.MathUtils.damp(currentCamPosRef.current.z, _destCamPos.z, 5.2, delta);
+          currentLookAtRef.current.x = THREE.MathUtils.damp(currentLookAtRef.current.x, targetLookAtRef.current.x, 5.2, delta);
+          currentLookAtRef.current.y = THREE.MathUtils.damp(currentLookAtRef.current.y, targetLookAtRef.current.y, 5.2, delta);
+          currentLookAtRef.current.z = THREE.MathUtils.damp(currentLookAtRef.current.z, targetLookAtRef.current.z, 5.2, delta);
+        }
         cam.position.copy(currentCamPosRef.current);
-
-        currentLookAtRef.current.x = THREE.MathUtils.damp(currentLookAtRef.current.x, targetLookAtRef.current.x, 5.2, delta);
-        currentLookAtRef.current.y = THREE.MathUtils.damp(currentLookAtRef.current.y, targetLookAtRef.current.y, 5.2, delta);
-        currentLookAtRef.current.z = THREE.MathUtils.damp(currentLookAtRef.current.z, targetLookAtRef.current.z, 5.2, delta);
         cam.lookAt(currentLookAtRef.current);
       }
 
-      liquidCurrentColorRef.current.lerp(liquidTargetColorRef.current, delta * 3.5);
+      if (isReduced) {
+        liquidCurrentColorRef.current.copy(liquidTargetColorRef.current);
+      } else {
+        liquidCurrentColorRef.current.lerp(liquidTargetColorRef.current, delta * 3.5);
+      }
       const isMixingActive = isMixingDangerRef.current || isMixingSuccessRef.current;
       if (liquidMeshRef.current) {
         const mat = liquidMeshRef.current.material as THREE.MeshStandardMaterial;
         mat.color.copy(liquidCurrentColorRef.current);
         mat.emissive.copy(liquidCurrentColorRef.current);
         mat.emissiveIntensity = isMixingDangerRef.current
-          ? 1.05 + Math.sin(t * 24) * 0.25
+          ? isReduced
+            ? 1.05
+            : 1.05 + Math.sin(t * 24) * 0.25
           : isMixingSuccessRef.current
             ? 0.95
             : activePerspectiveRef.current === 'experimentacion'
@@ -3292,22 +3436,25 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
       }
 
       if (cauldronSparklesRef.current) {
-        const arr = cauldronSparklesRef.current.geometry.attributes.position.array as Float32Array;
-        const speedMult = isMixingActive ? 1.85 : 0.65;
-        const baseY = cauldronBubbleBaseYRef.current;
-        for (let i = 0; i < cauldronBubbleCount; i++) {
-          cBubbleSeeds[i] = (cBubbleSeeds[i] + delta * 0.42 * speedMult) % 1;
-          const life = cBubbleSeeds[i];
-          const ang = t * 1.1 + i * 1.7;
-          const spread = 0.03 + life * 0.075;
-          arr[i * 3] = Math.cos(ang) * spread;
-          arr[i * 3 + 1] = baseY + life * (isMixingActive ? 0.36 : 0.22);
-          arr[i * 3 + 2] = Math.sin(ang) * spread;
+        cauldronSparklesRef.current.visible = !isReduced;
+        if (!isReduced) {
+          const arr = cauldronSparklesRef.current.geometry.attributes.position.array as Float32Array;
+          const speedMult = isMixingActive ? 1.85 : 0.65;
+          const baseY = cauldronBubbleBaseYRef.current;
+          for (let i = 0; i < cauldronBubbleCount; i++) {
+            cBubbleSeeds[i] = (cBubbleSeeds[i] + delta * 0.42 * speedMult) % 1;
+            const life = cBubbleSeeds[i];
+            const ang = t * 1.1 + i * 1.7;
+            const spread = 0.03 + life * 0.075;
+            arr[i * 3] = Math.cos(ang) * spread;
+            arr[i * 3 + 1] = baseY + life * (isMixingActive ? 0.36 : 0.22);
+            arr[i * 3 + 2] = Math.sin(ang) * spread;
+          }
+          cauldronSparklesRef.current.geometry.attributes.position.needsUpdate = true;
+          const cbMat = cauldronSparklesRef.current.material as THREE.PointsMaterial;
+          cbMat.color.copy(liquidCurrentColorRef.current);
+          cbMat.opacity = isMixingActive ? 0.78 : 0.45;
         }
-        cauldronSparklesRef.current.geometry.attributes.position.needsUpdate = true;
-        const cbMat = cauldronSparklesRef.current.material as THREE.PointsMaterial;
-        cbMat.color.copy(liquidCurrentColorRef.current);
-        cbMat.opacity = isMixingActive ? 0.78 : 0.45;
       }
 
       if (flaskPointLightRef.current) {
@@ -3317,16 +3464,18 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
           : activePerspectiveRef.current === 'experimentacion'
             ? 0.95
             : 0.68;
-        flaskPointLightRef.current.intensity = THREE.MathUtils.damp(
-          flaskPointLightRef.current.intensity,
-          flaskTargetIntensity,
-          4.5,
-          delta
-        );
+        flaskPointLightRef.current.intensity = isReduced
+          ? flaskTargetIntensity
+          : THREE.MathUtils.damp(
+              flaskPointLightRef.current.intensity,
+              flaskTargetIntensity,
+              4.5,
+              delta
+            );
       }
 
       if (cauldronGroupRef.current) {
-        if (isMixingDangerRef.current) {
+        if (isMixingDangerRef.current && !isReduced) {
           const shakeX = Math.sin(t * 50) * 0.022;
           cauldronGroupRef.current.position.set(-0.55 + shakeX, 0, 0.04);
         } else {
@@ -3434,14 +3583,33 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
         }
       }
 
-      if (isSoftwareGl) {
-        afterDraw(renderLoop);
-      } else {
-        animationFrameId = requestAnimationFrame(renderLoop);
-      }
+      scheduleNextFrame();
     };
 
-    animationFrameId = requestAnimationFrame(renderLoop);
+    resumeRenderLoop();
+
+    const canvasEl = renderer.domElement;
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      isContextLost = true;
+      pauseRenderLoop();
+    };
+    const handleContextRestored = () => {
+      if (isDisposed) return;
+      isContextLost = false;
+      setSceneRebuildKey((prev) => prev + 1);
+    };
+    canvasEl.addEventListener('webglcontextlost', handleContextLost);
+    canvasEl.addEventListener('webglcontextrestored', handleContextRestored);
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        pauseRenderLoop();
+      } else {
+        resumeRenderLoop();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     const handleResize = () => {
       if (!container || !rendererRef.current || !cameraRef.current) return;
@@ -3491,8 +3659,10 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
 
     return () => {
       isDisposed = true;
-      cancelAnimationFrame(animationFrameId);
-      clearTimeout(timeoutId);
+      pauseRenderLoop();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      canvasEl.removeEventListener('webglcontextlost', handleContextLost);
+      canvasEl.removeEventListener('webglcontextrestored', handleContextRestored);
       resizeObserver?.disconnect();
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('orientationchange', handleResize);
@@ -3506,6 +3676,33 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
       sharedTexturesRef.current = {};
       lightShaftMaterialsRef.current.forEach((m) => m.dispose());
       lightShaftMaterialsRef.current = [];
+      wallMatsRef.current = [];
+      beamMeshesRef.current = [];
+      beamMatRef.current = null;
+      floorMatRef.current = null;
+      alchemyTableObjRef.current = null;
+      fallbackTableRef.current = null;
+      mythAnchorsGroupRef.current = null;
+      cauldronGroupRef.current = null;
+      cauldronVesselGroupRef.current = null;
+      liquidMeshRef.current = null;
+      flaskPointLightRef.current = null;
+      torchLightRef.current = null;
+      sunLightRef.current = null;
+      hemiLightRef.current = null;
+      shelfAccentLightRef.current = null;
+      dustPointsRef.current = null;
+      cauldronSparklesRef.current = null;
+      candleFlameRef.current = null;
+      headPedestalGroupRef.current = null;
+      tableTopItemsGroupRef.current = null;
+      tableTopEraPropsRef.current = null;
+      eraPropsGroupRef.current = null;
+      roomWallsGroupRef.current = null;
+      tableGroupRef.current = null;
+      shelvesGroupRef.current = null;
+      astrolabeGroupRef.current = null;
+      interactiveObjectsRef.current = [];
       darkMeshMaterial.dispose();
       darkenedMaterials.clear();
       hiddenForBloomPass.length = 0;
@@ -3517,9 +3714,11 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
       if (finalComposer) finalComposer.dispose();
       disposeObjectResources(scene);
       if (rendererRef.current) rendererRef.current.dispose();
+      rendererRef.current = null;
+      cameraRef.current = null;
       sceneRef.current = null;
     };
-  }, [applyEraEnvironment, buildShelvesAndBottles, graphicsQuality, recomputeModelDiagnostics]);
+  }, [applyEraEnvironment, buildShelvesAndBottles, graphicsQuality, recomputeModelDiagnostics, sceneRebuildKey]);
 
   // Reactive Skin State & Evolution Updates (NO scene rebuild)
   useEffect(() => {
@@ -3858,6 +4057,33 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
     orbitOffsetRef.current.z = Math.max(-1.0, Math.min(1.0, orbitOffsetRef.current.z + e.deltaY * 0.0012));
   };
 
+  const handleCanvasKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const stepXY = 0.14;
+    const stepZ = 0.18;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      orbitOffsetRef.current.x = Math.max(-1.1, orbitOffsetRef.current.x - stepXY);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      orbitOffsetRef.current.x = Math.min(1.1, orbitOffsetRef.current.x + stepXY);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      orbitOffsetRef.current.y = Math.min(0.45, orbitOffsetRef.current.y + stepXY);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      orbitOffsetRef.current.y = Math.max(-0.45, orbitOffsetRef.current.y - stepXY);
+    } else if (e.key === '+' || e.key === '=') {
+      e.preventDefault();
+      orbitOffsetRef.current.z = Math.max(-1.0, orbitOffsetRef.current.z - stepZ);
+    } else if (e.key === '-' || e.key === '_') {
+      e.preventDefault();
+      orbitOffsetRef.current.z = Math.min(1.0, orbitOffsetRef.current.z + stepZ);
+    } else if (e.key === '0' || e.key === 'Home') {
+      e.preventDefault();
+      orbitOffsetRef.current = { x: 0, y: 0, z: 0 };
+    }
+  };
+
   const selectedIng = selectedShelfItem?.ingredient;
   const selectedFamMeta = selectedIng ? CHEMICAL_FAMILIES[selectedIng.family] : null;
   const selectedTr = selectedShelfItem?.treatment;
@@ -3866,17 +4092,159 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
     <div className={`relative w-full h-full select-none overflow-hidden ${className}`}>
       <div
         ref={mountRef}
-        className="w-full h-full touch-none cursor-grab active:cursor-grabbing"
+        tabIndex={webglUnavailable ? -1 : 0}
+        role="region"
+        aria-label="Laboratorio 3D interactivo. Usa las flechas para orbitar, más o menos para acercar o alejar y 0 para centrar."
+        className={
+          webglUnavailable
+            ? 'hidden'
+            : 'w-full h-full touch-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#83D9D1]'
+        }
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
         onPointerLeave={handlePointerCancel}
         onWheel={handleWheel}
+        onKeyDown={handleCanvasKeyDown}
       />
 
+      {webglUnavailable && (
+        <div
+          data-testid="webgl-fallback-screen"
+          className="w-full h-full bg-[#0B1424] dt-night-surface text-[#F2EADB] flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+        >
+          <section className="w-full max-w-lg rounded-2xl dt-apothecary-wood border border-[#D4AC62]/55 shadow-[0_28px_75px_rgba(4,9,20,0.85)] p-5 sm:p-7 space-y-5">
+            <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+              <AlquimioAvatar mood="friendly" size="lg" />
+              <div className="space-y-1.5 min-w-0">
+                <p className="text-xs font-serif uppercase tracking-[0.18em] text-[#EBD08F]">
+                  Modo 2D de Respaldo · {currentEra.name}
+                </p>
+                <h2 className="font-serif font-bold text-lg sm:text-xl text-[#FAF3E3] leading-snug">
+                  Tu dispositivo no puede mostrar el laboratorio 3D
+                </h2>
+                <p className="text-xs sm:text-sm text-[#D1DCEB] leading-relaxed">
+                  Tu navegador o GPU no admite gráficos WebGL en este momento, pero puedes seguir aprendiendo y avanzando en los modos 2D del laboratorio.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {onOpenGrimoire && (
+                <button
+                  type="button"
+                  data-testid="fallback-open-grimoire"
+                  onClick={() => {
+                    soundFx.playClick();
+                    onOpenGrimoire();
+                  }}
+                  className="dt-btn-primary py-3 px-4 rounded-xl text-xs sm:text-sm font-serif font-bold flex items-center justify-center gap-2 min-h-[44px]"
+                >
+                  <BookOpen className="w-4 h-4" aria-hidden="true" />
+                  <span>Grimorio</span>
+                </button>
+              )}
+
+              {onOpenRoutineBuilder && (
+                <button
+                  type="button"
+                  data-testid="fallback-open-routine-builder"
+                  onClick={() => {
+                    soundFx.playClick();
+                    onOpenRoutineBuilder();
+                  }}
+                  className="dt-btn-secondary-dark py-3 px-4 rounded-xl text-xs sm:text-sm font-serif font-bold flex items-center justify-center gap-2 min-h-[44px]"
+                >
+                  <FlaskConical className="w-4 h-4 text-[#83D9D1]" aria-hidden="true" />
+                  <span>Constructor AM/PM</span>
+                </button>
+              )}
+
+              {onOpenTimeline && (
+                <button
+                  type="button"
+                  data-testid="fallback-open-timeline"
+                  onClick={() => {
+                    soundFx.playClick();
+                    onOpenTimeline();
+                  }}
+                  className="dt-btn-secondary-dark py-3 px-4 rounded-xl text-xs sm:text-sm font-serif font-bold flex items-center justify-center gap-2 min-h-[44px]"
+                >
+                  <Compass className="w-4 h-4 text-[#83D9D1]" aria-hidden="true" />
+                  <span>Línea de tiempo</span>
+                </button>
+              )}
+
+              {onOpenEraQuiz && (
+                <button
+                  type="button"
+                  data-testid="fallback-open-era-quiz"
+                  onClick={() => {
+                    soundFx.playClick();
+                    onOpenEraQuiz();
+                  }}
+                  className="dt-btn-secondary-dark py-3 px-4 rounded-xl text-xs sm:text-sm font-serif font-bold flex items-center justify-center gap-2 min-h-[44px]"
+                >
+                  <HelpCircle className="w-4 h-4 text-[#EBD08F]" aria-hidden="true" />
+                  <span>Quiz: {currentEra.name}</span>
+                </button>
+              )}
+
+              {onOpenRoutineQuiz && (
+                <button
+                  type="button"
+                  data-testid="fallback-open-routine-quiz"
+                  onClick={() => {
+                    soundFx.playClick();
+                    onOpenRoutineQuiz();
+                  }}
+                  className="dt-btn-secondary-dark py-3 px-4 rounded-xl text-xs sm:text-sm font-serif font-bold flex items-center justify-center gap-2 min-h-[44px]"
+                >
+                  <HelpCircle className="w-4 h-4 text-[#6BBF9B]" aria-hidden="true" />
+                  <span>Quiz de Formulación</span>
+                </button>
+              )}
+
+              {onOpenTrendDetector && (
+                <button
+                  type="button"
+                  data-testid="fallback-open-trend-detector"
+                  onClick={() => {
+                    soundFx.playClick();
+                    onOpenTrendDetector();
+                  }}
+                  className="dt-btn-secondary-dark py-3 px-4 rounded-xl text-xs sm:text-sm font-serif font-bold flex items-center justify-center gap-2 min-h-[44px]"
+                >
+                  <Smartphone className="w-4 h-4 text-[#83D9D1]" aria-hidden="true" />
+                  <span>Detector de Tendencias</span>
+                </button>
+              )}
+            </div>
+
+            {onOpenSettings && (
+              <div className="pt-2 border-t border-[#83D9D1]/20 flex items-center justify-between gap-2 text-xs text-[#A9BCD4]">
+                <span>Progreso guardado en este dispositivo.</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundFx.playClick();
+                    onOpenSettings();
+                  }}
+                  className="dt-btn-secondary-dark py-1.5 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 min-h-[34px]"
+                >
+                  <Settings className="w-3.5 h-3.5 text-[#EBD08F]" aria-hidden="true" />
+                  <span>Menú</span>
+                </button>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
       {/* Compact Contextual Educational Card clamped inside safe viewport zone (only in shelf/panoramic views) */}
-      {selectedShelfItem &&
+      {!webglUnavailable &&
+        selectedShelfItem &&
         activePerspective !== 'experimentacion' &&
         activePerspective !== 'analisis' && (
         <div
@@ -3891,7 +4259,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
             <div className="min-w-0 flex-1">
               {selectedIng && selectedFamMeta && (
                 <>
-                  <div className="flex items-center justify-between gap-1.5 text-[11px]">
+                  <div className="flex items-center justify-between gap-1.5 text-xs">
                     <div className="flex items-center gap-1.5 font-semibold text-[#83D9D1] leading-tight min-w-0">
                       <span
                         className="inline-block w-2 h-2 rounded-full shrink-0"
@@ -3902,7 +4270,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                       </span>
                     </div>
                     <span
-                      className={`shrink-0 text-[10px] font-semibold ${
+                      className={`shrink-0 text-xs font-semibold ${
                         selectedIng.level === 'leve'
                           ? 'text-[#6BBF9B]'
                           : selectedIng.level === 'moderada'
@@ -3925,13 +4293,13 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
 
               {selectedTr && (
                 <>
-                  <div className="flex items-center justify-between gap-1.5 text-[11px]">
+                  <div className="flex items-center justify-between gap-1.5 text-xs">
                     <div className="font-semibold text-[#EBD08F] leading-tight truncate">
                       {selectedShelfItem.eraName} · {selectedShelfItem.eraPeriod}
                     </div>
                     <span
-                      className={`shrink-0 text-[10px] font-semibold ${
-                        selectedTr.isHarmful ? 'text-[#D98583]' : 'text-[#6BBF9B]'
+                      className={`shrink-0 text-xs font-semibold ${
+                        selectedTr.isHarmful ? 'text-[#E39C9A]' : 'text-[#6BBF9B]'
                       }`}
                     >
                       {selectedTr.isHarmful ? 'Riesgo histórico' : 'Uso compatible'}
@@ -3945,7 +4313,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
 
               {selectedShelfItem.kind === 'shelf_prop' && (
                 <>
-                  <div className="text-[11px] font-semibold text-[#83D9D1] leading-tight">
+                  <div className="text-xs font-semibold text-[#83D9D1] leading-tight">
                     Utensilio de laboratorio
                   </div>
                   <p className="text-[13px] font-serif font-bold text-[#F2EADB] leading-snug mt-1 break-words">
@@ -3968,7 +4336,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                 callbacksRef.current.onSelectIngredientId?.(null);
                 callbacksRef.current.onSelectTreatmentId?.(null);
               }}
-              className="text-[#B9ACDF] hover:text-[#F2EADB] text-xs font-bold leading-none p-1 shrink-0"
+              className="text-[#C8BFE6] hover:text-[#F2EADB] text-xs font-bold leading-none p-1 shrink-0"
               title="Deseleccionar"
               aria-label="Cerrar tarjeta rápida"
             >
@@ -3977,7 +4345,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
           </div>
 
           {selectedIng && (
-            <div className="mt-2 pt-2 border-t border-[#83D9D1]/25 space-y-1.5 text-[11px] leading-snug">
+            <div className="mt-2 pt-2 border-t border-[#83D9D1]/25 space-y-1.5 text-xs leading-snug">
               <p className="text-[#E8EEF5] line-clamp-2">
                 <strong className="text-[#EBD08F]">Función:</strong> {selectedIng.whatItDoes}
               </p>
@@ -3985,7 +4353,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                 <strong className="text-[#83D9D1]">Piel ideal:</strong> {selectedIng.recommendedSkinTypes.join(' · ')}
               </p>
               <p className="text-[#F0B8B6] line-clamp-2">
-                <strong className="text-[#D98583]">Precaución ({selectedIng.timing === 'AM_PM' ? 'AM/PM' : selectedIng.timing}):</strong>{' '}
+                <strong className="text-[#E39C9A]">Precaución ({selectedIng.timing === 'AM_PM' ? 'AM/PM' : selectedIng.timing}):</strong>{' '}
                 {selectedIng.incompatibleWith}
                 {selectedIng.requiresSunscreenNextDay ? ' · Requiere SPF de día.' : ''}
               </p>
@@ -4002,7 +4370,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                           onAddIngredientToCauldron(selectedIng);
                         }
                       }}
-                      className={`w-full py-1.5 px-2.5 rounded-lg text-[11px] font-serif font-bold min-h-[34px] transition-colors ${
+                      className={`w-full py-1.5 px-2.5 rounded-lg text-xs font-serif font-bold min-h-[34px] transition-colors ${
                         inCauldron
                           ? 'bg-[#175B49]/90 hover:bg-[#8C3736] text-[#F2EADB] border border-[#6BBF9B]/55'
                           : 'dt-btn-primary'
@@ -4018,7 +4386,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                     soundFx.playClick();
                     callbacksRef.current.onExplainIngredient?.(selectedIng);
                   }}
-                  className="dt-btn-secondary-dark flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-serif font-bold min-h-[34px]"
+                  className="dt-btn-secondary-dark flex-1 py-1.5 px-2.5 rounded-lg text-xs font-serif font-bold min-h-[34px]"
                 >
                   Alquimio
                 </button>
@@ -4028,7 +4396,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                     soundFx.playClick();
                     callbacksRef.current.onInspectIngredient(selectedIng);
                   }}
-                  className="dt-btn-secondary-dark py-1.5 px-3 rounded-lg text-[11px] font-semibold min-h-[34px]"
+                  className="dt-btn-secondary-dark py-1.5 px-3 rounded-lg text-xs font-semibold min-h-[34px]"
                 >
                   Ficha
                 </button>
@@ -4037,17 +4405,20 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
           )}
 
           {selectedTr && (
-            <div className="mt-2 pt-2 border-t border-[#83D9D1]/25 space-y-1.5 text-[11px] leading-snug">
+            <div className="mt-2 pt-2 border-t border-[#83D9D1]/25 space-y-1.5 text-xs leading-snug">
               <p className="text-[#E8EEF5] line-clamp-2">
                 <strong className="text-[#EBD08F]">Materiales:</strong> {selectedTr.materialsUsed.join(', ')}
               </p>
-              <p className="text-[#BBE9E4] line-clamp-2">
-                <strong className="text-[#83D9D1]">Uso atribuido:</strong> {selectedTr.attributedUse}
+              <p className="text-[#BBE9E4] line-clamp-3">
+                <strong className="text-[#83D9D1]">En la época:</strong> {selectedTr.attributedUse}
               </p>
-              {selectedTr.isHarmful && selectedTr.dangerDetail && (
-                <p className="text-[#F0B8B6] line-clamp-2">
-                  <strong className="text-[#D98583]">Riesgo:</strong> {selectedTr.dangerDetail}
-                </p>
+              {testedTreatmentIds.includes(selectedTr.id) && (
+                <div className="mt-1 pt-1.5 border-t border-[#83D9D1]/20 text-[#E5F4F8] leading-snug">
+                  <strong className="text-[#83D9D1] font-serif block mb-0.5">
+                    El Maestro Alquimio te explica
+                  </strong>
+                  <p className="line-clamp-4">{selectedTr.maestroNote}</p>
+                </div>
               )}
               <div className="flex items-center gap-2 pt-1">
                 {callbacksRef.current.onApplyHistoricalTreatment && (
@@ -4057,13 +4428,9 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                       soundFx.playGlassChime();
                       callbacksRef.current.onApplyHistoricalTreatment?.(selectedTr);
                     }}
-                    className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-serif font-bold min-h-[34px] transition-colors ${
-                      selectedTr.isHarmful
-                        ? 'bg-gradient-to-b from-[#B25351] to-[#8C3736] hover:brightness-110 text-[#FFF4F3] border border-[#D98583]/60'
-                        : 'dt-btn-primary'
-                    }`}
+                    className="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-serif font-bold min-h-[34px] transition-colors dt-btn-primary"
                   >
-                    {selectedTr.isHarmful ? 'Simular riesgo' : 'Simular en piel'}
+                    {testedTreatmentIds.includes(selectedTr.id) ? 'Simular otra vez' : 'Simular en piel'}
                   </button>
                 )}
                 <button
@@ -4072,7 +4439,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                     soundFx.playClick();
                     setBriefHistoricalCard(selectedShelfItem);
                   }}
-                  className="dt-btn-secondary-dark py-1.5 px-3 rounded-lg text-[11px] font-semibold min-h-[34px]"
+                  className="dt-btn-secondary-dark py-1.5 px-3 rounded-lg text-xs font-semibold min-h-[34px]"
                 >
                   Ficha
                 </button>
@@ -4121,26 +4488,31 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
             }}
             role="dialog"
             aria-modal="true"
-            aria-label={tr.name}
+            aria-labelledby={historicalDossierTitleId}
           >
             <div
-              className={`relative w-full max-w-2xl max-h-[89vh] max-h-[89dvh] flex flex-col overflow-hidden rounded-2xl border border-[#83D9D1]/30 shadow-[0_30px_80px_rgba(4,9,20,0.78)] animate-fadeIn ${eraTheme.sheetClass} ${eraTheme.bodyColorClass}`}
+              ref={historicalDossierPanelRef}
+              tabIndex={-1}
+              className={`relative w-full max-w-2xl max-h-[89vh] max-h-[89dvh] flex flex-col overflow-hidden rounded-2xl border border-[#83D9D1]/30 shadow-[0_30px_80px_rgba(4,9,20,0.78)] animate-fadeIn focus:outline-none ${eraTheme.sheetClass} ${eraTheme.bodyColorClass}`}
               onClick={(e) => e.stopPropagation()}
             >
               <header className="relative z-20 shrink-0 flex items-center justify-between gap-3 px-5 sm:px-7 py-3.5 bg-gradient-to-r from-[#111B2E]/96 via-[#17243A]/96 to-[#1F374C]/96 border-b border-[#83D9D1]/22 text-[#F2EADB]">
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   {isModernDossier ? (
                     <div className="w-9 h-9 rounded-full bg-[#1C2E49]/85 border border-[#83D9D1]/40 flex items-center justify-center text-[#83D9D1] shrink-0">
-                      <Atom className="w-5 h-5" />
+                      <Atom className="w-5 h-5" aria-hidden="true" />
                     </div>
                   ) : (
                     <EraMedallion eraId={currentEra.id} size={36} visited active className="shrink-0" />
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-mono text-[#83D9D1] truncate">
+                    <p className="text-xs font-mono text-[#83D9D1] truncate">
                       {eraTheme.eraTag} · {isModernDossier ? 'Actualidad' : briefHistoricalCard.eraName} ({briefHistoricalCard.eraPeriod})
                     </p>
-                    <h4 className="font-serif font-bold text-base sm:text-lg text-[#F7F0DF] leading-snug mt-0.5 truncate">
+                    <h4
+                      id={historicalDossierTitleId}
+                      className="font-serif font-bold text-base sm:text-lg text-[#F7F0DF] leading-snug mt-0.5 truncate"
+                    >
                       Expediente · {tr.name}
                     </h4>
                   </div>
@@ -4163,9 +4535,9 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                 {/* Editorial Title & Illustrated Specimen */}
                 <div className={`pb-5 border-b ${eraTheme.headerStripClass} flex items-start justify-between gap-4`}>
                   <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono opacity-85">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono opacity-90">
                       <EraArchiveSeal eraId={currentEra.id} isHarmful={tr.isHarmful} />
-                      <span aria-hidden="true" className="opacity-45">·</span>
+                      <span aria-hidden="true" className="opacity-65">·</span>
                       <span className="tabular-nums">{briefHistoricalCard.eraPeriod}</span>
                     </div>
 
@@ -4200,7 +4572,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
 
                 {/* Flowing Editorial Sections (Negative-space rhythm — minimal lines) */}
                 <div className="space-y-6 mt-6">
-                  {Object.keys(tr.deltaState).length > 0 && (
+                  {testedTreatmentIds.includes(tr.id) && Object.keys(tr.deltaState).length > 0 && (
                     <section className="space-y-2.5">
                       <h5 className={eraTheme.labelClass}>
                         Impacto fisiológico observado
@@ -4243,22 +4615,35 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                     </blockquote>
                   </section>
 
-                  <section className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-7">
-                    <div>
-                      <h5 className={`${eraTheme.labelClass} mb-1.5`}>Evidencia científica</h5>
-                      <p className="text-[#163242] leading-relaxed">{tr.explanation}</p>
-                    </div>
-                    <div className="sm:border-l sm:border-current/12 sm:pl-6">
-                      <h5 className={`${eraTheme.labelClass} mb-1.5`}>Riesgos</h5>
-                      {tr.dangerDetail ? (
-                        <p className="text-[#782424] font-medium leading-relaxed">{tr.dangerDetail}</p>
-                      ) : (
-                        <p className="text-[#1E4D39] leading-relaxed">
-                          Sin toxicidad severa documentada bajo la formulación descrita; evalúa tolerancia individual.
+                  {testedTreatmentIds.includes(tr.id) ? (
+                    <section className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-7">
+                      <div>
+                        <h5 className={`${eraTheme.labelClass} mb-1.5`}>
+                          El Maestro Alquimio te explica
+                        </h5>
+                        <p className="text-[#163242] leading-relaxed font-medium">
+                          {tr.maestroNote}
                         </p>
-                      )}
-                    </div>
-                  </section>
+                      </div>
+                      <div className="sm:border-l sm:border-current/12 sm:pl-6">
+                        <h5 className={`${eraTheme.labelClass} mb-1.5`}>Qué nota la piel</h5>
+                        {tr.dangerDetail ? (
+                          <p className="text-[#782424] font-medium leading-relaxed">{tr.dangerDetail}</p>
+                        ) : (
+                          <p className="text-[#1E4D39] leading-relaxed">
+                            No provoca daños graves si se aplica como se indica; observa siempre cómo responde tu piel.
+                          </p>
+                        )}
+                      </div>
+                    </section>
+                  ) : (
+                    <section className="border-l-2 border-[#83D9D1]/60 pl-3.5 py-1">
+                      <h5 className={`${eraTheme.labelClass} mb-1`}>El Maestro Alquimio te explica</h5>
+                      <p className="text-xs sm:text-[13px] opacity-85 leading-relaxed">
+                        Simula primero esta práctica en la piel para descubrir qué le ocurre realmente y recibir la explicación guiada del Maestro Alquimio.
+                      </p>
+                    </section>
+                  )}
 
                   <section className="border-l-2 border-[#D4AC62]/50 pl-3.5 py-0.5">
                     <h5 className={`${eraTheme.labelClass} mb-1`}>Marginalia · Precauciones de archivo</h5>
@@ -4303,14 +4688,16 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
       })()}
 
       {/* Scenario-accurate GLB diagnostic badge (desktop lg+ only so tablet/mobile bottom HUD stays clear) */}
+      {!webglUnavailable && (
       <div className="hidden lg:flex flex-col items-end gap-1 absolute bottom-2 right-2 z-20 pointer-events-auto">
         {showDiagDetails && (
-          <div className="w-72 rounded-xl dt-hud-glass border border-[#83D9D1]/40 p-3 text-[11px] text-[#E8EEF5] shadow-2xl space-y-1">
+          <div className="w-72 rounded-xl dt-hud-glass border border-[#83D9D1]/40 p-3 text-xs text-[#E8EEF5] shadow-2xl space-y-1">
             <div className="flex items-center justify-between font-serif font-bold text-[#83D9D1] border-b border-[#83D9D1]/25 pb-1">
               <span>Diagnóstico GLB · {currentEra.name}</span>
               <button
                 type="button"
                 onClick={() => setShowDiagDetails(false)}
+                aria-label="Cerrar diagnóstico de modelos 3D"
                 className="text-[#C8D4E3] hover:text-white px-1"
               >
                 ✕
@@ -4326,23 +4713,25 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
               <strong>Fallback:</strong> {modelDiag.fallbackCount}
               {modelDiag.fallbackKeys.length > 0 ? ` (${modelDiag.fallbackKeys.join(', ')})` : ''}
             </p>
-            <p className={`font-mono tabular-nums ${modelDiag.errorCount > 0 ? 'text-[#D98583]' : 'text-[#6BBF9B]'}`}>
+            <p className={`font-mono tabular-nums ${modelDiag.errorCount > 0 ? 'text-[#E39C9A]' : 'text-[#6BBF9B]'}`}>
               <strong>Errores:</strong> {modelDiag.errorCount}
             </p>
             {modelDiag.errorDetails.length > 0 && (
-              <p className="text-[10px] text-[#D98583] break-words">{modelDiag.errorDetails.join(' · ')}</p>
+              <p className="text-xs text-[#E39C9A] break-words">{modelDiag.errorDetails.join(' · ')}</p>
             )}
           </div>
         )}
         <button
           type="button"
           onClick={() => setShowDiagDetails((prev) => !prev)}
-          className="px-2.5 py-1 rounded-lg dt-hud-glass border border-[#83D9D1]/35 hover:border-[#D4AC62]/65 text-[10px] text-[#D2DCE8] font-mono tabular-nums transition-colors"
+          aria-expanded={showDiagDetails}
+          className="px-2.5 py-1 rounded-lg dt-hud-glass border border-[#83D9D1]/35 hover:border-[#D4AC62]/65 text-xs text-[#D2DCE8] font-mono tabular-nums transition-colors"
           title="Ver detalle de catálogo, carga en escena, fallbacks y errores"
         >
           Catálogo: {modelDiag.catalogTotal} · Escena: {modelDiag.loadedCount} · Fallback: {modelDiag.fallbackCount} · Errores: {modelDiag.errorCount}
         </button>
       </div>
+      )}
     </div>
   );
 };

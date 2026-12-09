@@ -3,29 +3,58 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles } from 'lucide-react';
+import { usePrefersReducedMotion } from '../utils/usePrefersReducedMotion';
+import { getModelLoadingProgress } from '../utils/modelLoader';
 
 interface LoadingScreenProps {
   onLoaded: () => void;
 }
 
 export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onLoaded }) => {
-  const [progress, setProgress] = useState<number>(10);
+  const [progress, setProgress] = useState<number>(15);
+  const reducedMotion = usePrefersReducedMotion();
+  const loadedCalledRef = useRef<boolean>(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
+      const stats = getModelLoadingProgress();
+      // Smoothly blend real model progress with a fallback minimum
       setProgress((prev) => {
-        if (prev >= 100) {
+        const next = Math.max(prev, stats.percent);
+        if (next >= 100 && !loadedCalledRef.current) {
+          loadedCalledRef.current = true;
           clearInterval(interval);
-          setTimeout(onLoaded, 260);
+          if (timerRef.current) clearTimeout(timerRef.current);
+          timerRef.current = setTimeout(() => {
+            onLoaded();
+          }, 240);
           return 100;
         }
-        return prev + Math.floor(Math.random() * 20) + 12;
+        return Math.min(99, next + 3);
       });
-    }, 150);
+    }, 120);
 
-    return () => clearInterval(interval);
+    // Safety fallback timer so loading screen never hangs indefinitely if assets take a moment
+    const safetyTimer = setTimeout(() => {
+      if (!loadedCalledRef.current) {
+        loadedCalledRef.current = true;
+        clearInterval(interval);
+        setProgress(100);
+        if (timerRef.current) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => {
+          onLoaded();
+        }, 200);
+      }
+    }, 4500);
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(safetyTimer);
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
   }, [onLoaded]);
 
   const pct = Math.min(100, progress);
@@ -39,7 +68,9 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onLoaded }) => {
 
       {/* Alchemical & Spirit Flask SVG */}
       <div className="relative w-28 h-36 mb-4 flex items-center justify-center">
-        <div className="absolute inset-3 rounded-full border border-[#83D9D1]/20 animate-softAura pointer-events-none" />
+        {!reducedMotion && (
+          <div className="absolute inset-3 rounded-full border border-[#83D9D1]/20 animate-softAura pointer-events-none" />
+        )}
         <svg viewBox="0 0 100 130" className="w-full h-full drop-shadow-[0_14px_26px_rgba(0,0,0,0.55)]" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <clipPath id="flaskClip">
@@ -82,7 +113,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onLoaded }) => {
         <span>DermaTime</span>
       </h1>
       <p className="text-xs text-[#C6D2E1] mb-4">
-        Preparando el laboratorio de la piel...
+        Cargando recursos 3D del laboratorio ({pct}%)...
       </p>
 
       <div className="w-52 bg-[#0D1627] h-2 rounded-full border border-[#83D9D1]/35 overflow-hidden mb-1.5 shadow-inner">
@@ -94,7 +125,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onLoaded }) => {
           }}
         />
       </div>
-      <span className="text-[11px] text-[#83D9D1] font-mono tabular-nums font-semibold">
+      <span className="text-xs text-[#83D9D1] font-mono tabular-nums font-semibold">
         {pct}%
       </span>
     </div>

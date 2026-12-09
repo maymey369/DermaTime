@@ -5,6 +5,7 @@
 
 import {
   HISTORICAL_ERAS,
+  ERA_QUIZ_QUESTION_COUNT,
   DETAILED_INGREDIENTS,
   MODERN_MYTHS,
   SkinState,
@@ -78,6 +79,7 @@ export interface ComputeCampaignInput {
   discoveredIngredientIds: string[];
   appliedIngredientIds: string[];
   testedMythIds: string[];
+  investigatedMythIds?: string[];
   appliedMythReplacementIds: string[];
   unlockedBadgeIds: string[];
   skinState: SkinState;
@@ -101,6 +103,10 @@ export function computeCampaignProgress(input: ComputeCampaignInput): CampaignPr
 
   const validMythIds = new Set(MODERN_MYTHS.map((m) => m.id));
   const testedMythSet = new Set(input.testedMythIds.filter((id) => validMythIds.has(id)));
+  const investigatedMythSet = new Set(
+    (input.investigatedMythIds ?? []).filter((id) => validMythIds.has(id))
+  );
+  const analyzedMythSet = new Set([...testedMythSet, ...investigatedMythSet]);
   const replacementMythSet = new Set(
     input.appliedMythReplacementIds.filter((id) => validMythIds.has(id))
   );
@@ -139,7 +145,7 @@ export function computeCampaignProgress(input: ComputeCampaignInput): CampaignPr
       missionCompleted,
       quizPassed,
       quizBestScore: quizRecord ? quizRecord.bestScore : null,
-      quizTotalQuestions: quizRecord?.totalQuestions ?? era.quiz.length,
+      quizTotalQuestions: quizRecord?.totalQuestions ?? ERA_QUIZ_QUESTION_COUNT,
       badgeUnlocked,
       rewardUnlocked,
       eraCompleted,
@@ -153,7 +159,7 @@ export function computeCampaignProgress(input: ComputeCampaignInput): CampaignPr
   const testedTreatmentsCount = eras.reduce((acc, e) => acc + e.testedTreatmentsCount, 0);
   const totalTreatmentsCount = eras.reduce((acc, e) => acc + e.totalTreatmentsCount, 0);
 
-  const mythsTestedCount = testedMythSet.size;
+  const mythsTestedCount = analyzedMythSet.size;
   const mythsReplacementsCount = replacementMythSet.size;
   const totalMythsCount = MODERN_MYTHS.length;
   const mythsQuizPassed =
@@ -169,8 +175,6 @@ export function computeCampaignProgress(input: ComputeCampaignInput): CampaignPr
   const validBadgeIds = new Set(ALL_BADGES.map((b) => b.id));
   const unlockedBadgesCount = Array.from(badgeSet).filter((id) => validBadgeIds.has(id)).length;
 
-  // Real progress units =
-  // 20 historical experiments + 5 historical quizzes + 6 myths tested + 6 safe replacements + 1 myths quiz + 1 routine mastery = 39 steps
   const totalUnits =
     totalTreatmentsCount +
     HISTORICAL_ERAS.length +
@@ -204,11 +208,11 @@ export function computeCampaignProgress(input: ComputeCampaignInput): CampaignPr
     }
   } else if (!mythsChallengeCompleted) {
     if (mythsTestedCount < totalMythsCount) {
-      nextPendingObjective = `Modo Mitos: analiza los remedios caseros (${mythsTestedCount}/${totalMythsCount} probados).`;
+      nextPendingObjective = `Detector de Tendencias: investiga o prueba las tendencias virales (${mythsTestedCount}/${totalMythsCount} analizadas).`;
     } else if (mythsReplacementsCount < totalMythsCount) {
-      nextPendingObjective = `Modo Mitos: aplica las alternativas seguras (${mythsReplacementsCount}/${totalMythsCount}).`;
+      nextPendingObjective = `Detector de Tendencias: elige las alternativas seguras (${mythsReplacementsCount}/${totalMythsCount}).`;
     } else {
-      nextPendingObjective = 'Modo Mitos: aprueba el Mini Quiz de Cazador de Mitos.';
+      nextPendingObjective = 'Detector de Tendencias: aprueba el Mini Quiz de Cazador de Tendencias.';
     }
   } else if (!routineChallengeCompleted) {
     nextPendingObjective =

@@ -110,15 +110,24 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
   .animate-fadeIn,
   .animate-backdropIn,
   .animate-softAura,
   .animate-spiritSparkle,
   .animate-spin,
-  .animate-pulse {
+  .animate-pulse,
+  .animate-bounce,
+  .animate-ping {
     animation: none !important;
   }
-  * {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

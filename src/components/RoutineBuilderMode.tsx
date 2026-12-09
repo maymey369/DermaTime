@@ -234,7 +234,7 @@ const AlchemicalSelect: React.FC<AlchemicalSelectProps> = ({
       <label
         id={`${id}-label`}
         htmlFor={id}
-        className="text-[11px] font-serif font-bold text-[#EBD08F] block mb-1 tracking-wide"
+        className="text-xs font-serif font-bold text-[#EBD08F] block mb-1 tracking-wide"
       >
         {label}
       </label>
@@ -364,6 +364,8 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
   const [isMentorExpanded, setIsMentorExpanded] = useState<boolean>(false);
   const [isConsultingMentor, setIsConsultingMentor] = useState<boolean>(false);
   const [mentorSpeech, setMentorSpeech] = useState<string | null>(null);
+  const [mentorSource, setMentorSource] = useState<'ia' | 'local' | null>(null);
+  const [mentorError, setMentorError] = useState<string | null>(null);
   const [mentorMood, setMentorMood] = useState<'friendly' | 'warning' | 'celebrating' | 'thinking'>('friendly');
 
   // Explicit mix step preview + applied feedback tracking
@@ -416,6 +418,8 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
 
     const nextIds = routinesByTiming[nextTiming];
     const check = evaluateRoutineCompatibility(nextIds, nextTiming);
+    setMentorSource(null);
+    setMentorError(null);
     if (check.conflicts.length > 0) {
       setMentorMood('warning');
       setMentorSpeech(
@@ -457,6 +461,8 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
 
     // Check conflicts & moderate cautions strictly within the active timing routine
     const check = evaluateRoutineCompatibility(nextList, timing);
+    setMentorSource(null);
+    setMentorError(null);
     if (check.conflicts.length > 0) {
       setMentorMood('warning');
       setMentorSpeech(
@@ -493,6 +499,8 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
     }));
 
     const check = evaluateRoutineCompatibility(nextList, timing);
+    setMentorSource(null);
+    setMentorError(null);
     if (check.conflicts.length > 0) {
       setMentorMood('warning');
       setMentorSpeech(
@@ -515,6 +523,8 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
 
     if (selectedIngredients.length === 0) {
       setMentorMood('friendly');
+      setMentorSource(null);
+      setMentorError(null);
       setMentorSpeech(
         `⚗️ Tu matraz de ${timing === 'AM' ? 'Mañana (AM)' : 'Noche (PM)'} está vacío. Agrega ingredientes desde los estantes para analizar esta rutina.`
       );
@@ -522,6 +532,8 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
     }
 
     setIsConsultingMentor(true);
+    setMentorError(null);
+    setMentorSource(null);
     setMentorMood('thinking');
 
     const selectedIngNames = selectedIngredients.map((i) => i.name);
@@ -538,17 +550,29 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
         }),
       });
 
-      if (!response.ok) throw new Error('Servidor no disponible');
+      const data = await response.json().catch(() => null);
 
-      const data = await response.json();
-      if (data.advice) {
-        setMentorSpeech(data.advice);
-        setMentorMood(hasConflicts ? 'warning' : 'celebrating');
-      } else {
-        throw new Error('Sin respuesta');
+      if (response.status === 400 || response.status === 429) {
+        const fallbackMsg =
+          response.status === 429
+            ? 'Demasiadas consultas al Maestro Alquimio. Espera unos segundos e inténtalo de nuevo.'
+            : 'Revisa los ingredientes seleccionados antes de consultar al Maestro Alquimio.';
+        setMentorError(typeof data?.message === 'string' && data.message ? data.message : fallbackMsg);
+        setMentorMood('warning');
+        return;
       }
+
+      if (response.ok && data?.success === true && typeof data?.advice === 'string' && data.advice.trim()) {
+        setMentorSpeech(data.advice.trim());
+        setMentorSource(data.source === 'local' ? 'local' : 'ia');
+        setMentorMood(hasConflicts ? 'warning' : 'celebrating');
+        return;
+      }
+
+      throw new Error('Fallback local');
     } catch {
       // Local fallback strictly reflecting active timing compatibility
+      setMentorSource('local');
       if (hasConflicts) {
         const c = compatibilityResult.conflicts[0];
         const extraWarnings =
@@ -582,7 +606,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
         setMentorMood('friendly');
       } else {
         setMentorSpeech(
-          `✨ ¡BENDICIÓN ALQUÍMICA!: Tu pócima de ${timing} para piel ${skinType} está en perfecto equilibrio molecular. ¡Aplica la fórmula al rostro para ver su esplendor!`
+          `✨ ¡BENDICIÓN ALQUÍMICA!: Tu pócima de ${timing} para piel ${skinType} está en equilibrio seguro en el juego. ¡Aplica la fórmula al rostro para ver el resultado!`
         );
         setMentorMood('celebrating');
       }
@@ -705,8 +729,9 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
               onClick={onOpenGrimoire}
               className="dt-btn-secondary-dark py-1 px-2.5 sm:px-3 rounded-xl text-xs font-serif font-bold flex items-center gap-1.5 min-h-[34px]"
               title="Abrir Grimorio de Tarjetas"
+              aria-label="Abrir Grimorio de Tarjetas"
             >
-              <BookOpen className="w-3.5 h-3.5 text-[#EBD08F]" />
+              <BookOpen className="w-3.5 h-3.5 text-[#EBD08F]" aria-hidden="true" />
               <span className="hidden sm:inline">Grimorio</span>
             </button>
           </div>
@@ -793,7 +818,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
                     data-testid={`builder-chip-${ing.id}`}
                     className="flex items-center gap-1.5 bg-[#15253E] text-[#F5EDE0] border border-[#83D9D1]/40 px-2.5 py-1 rounded-xl text-xs font-medium shadow-xs"
                   >
-                    <span className="text-[10px] font-mono bg-[#D4AC62]/25 text-[#EBD08F] rounded px-1 tabular-nums">
+                    <span className="text-xs font-mono bg-[#D4AC62]/25 text-[#EBD08F] rounded px-1 tabular-nums">
                       {idx + 1}
                     </span>
                     <span aria-hidden="true">{fam.icon}</span>
@@ -878,7 +903,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
               {compatibilityResult.conflicts.map((conflict, idx) => (
                 <div key={`${conflict.ingredients.join('-')}-${idx}`} className="space-y-0.5">
                   <p className="leading-snug">{conflict.reason}</p>
-                  <p className="text-[11px] text-[#7B1E1E] font-semibold leading-snug">
+                  <p className="text-xs text-[#7B1E1E] font-semibold leading-snug">
                     Alternativa segura: {conflict.alternativeSolution}
                   </p>
                 </div>
@@ -898,7 +923,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
               {compatibilityResult.moderateCautions.map((caution, idx) => (
                 <div key={`${caution.ingredients.join('-')}-${idx}`} className="space-y-0.5">
                   <p className="leading-snug">{caution.reason}</p>
-                  <p className="text-[11px] text-[#6B3E09] font-semibold leading-snug">
+                  <p className="text-xs text-[#6B3E09] font-semibold leading-snug">
                     Alternativa sugerida: {caution.alternativeSolution}
                   </p>
                 </div>
@@ -951,7 +976,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
                 Maestro Alquimio · {mentorSpeech ? mentorSpeech.split('\n')[0] : 'Consultar consejo y compatibilidad'}
               </span>
             </span>
-            <span className="text-[11px] font-sans font-bold text-[#EBD08F] shrink-0">
+            <span className="text-xs font-sans font-bold text-[#EBD08F] shrink-0">
               {isMentorExpanded ? 'Ocultar ▲' : 'Consultar ▼'}
             </span>
           </button>
@@ -960,6 +985,8 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
             <div className="p-2.5 pt-0">
               <MaestroAlquimioDialog
                 currentSpeech={mentorSpeech}
+                speechSource={mentorSource}
+                consultingError={mentorError}
                 mood={mentorMood}
                 onConsultMixing={handleConsultMentor}
                 isConsulting={isConsultingMentor}

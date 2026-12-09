@@ -46,7 +46,7 @@ const MetricBar: React.FC<{
 
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between text-[11px]">
+      <div className="flex items-center justify-between text-xs">
         <span className="text-[#D4E0EE] font-medium">{label}</span>
         <span className="font-mono tabular-nums font-semibold text-[#FAF3E3]">{value}%</span>
       </div>
@@ -56,7 +56,7 @@ const MetricBar: React.FC<{
           style={{ width: `${Math.max(2, Math.min(100, value))}%` }}
         />
       </div>
-      {hint && <p className="text-[10px] text-[#9EB4CC] leading-snug">{hint}</p>}
+      {hint && <p className="text-xs text-[#B6C7DA] leading-snug">{hint}</p>}
     </div>
   );
 };
@@ -89,8 +89,8 @@ const MilestoneColumn: React.FC<{
           {snapshot.skinHealth}%
         </span>
       </div>
-      <div className="text-[10px] font-mono text-[#9EB4CC]">{eraName}</div>
-      <div className="space-y-1.5 text-[11px]">
+      <div className="text-xs font-mono text-[#B6C7DA]">{eraName}</div>
+      <div className="space-y-1.5 text-xs">
         <div className="flex justify-between text-[#D4E0EE]">
           <span>Hidratación</span>
           <span className="font-mono tabular-nums text-[#83D9D1]">{snapshot.skinState.hydration}%</span>
@@ -161,7 +161,7 @@ export const SkinEvolutionModal: React.FC<SkinEvolutionModalProps> = ({
             <Sparkles className="w-4 h-4 text-[#83D9D1]" />
             <span>Comparativa de evolución en tu partida</span>
           </h3>
-          <span className="text-[11px] font-mono text-[#83D9D1]">
+          <span className="text-xs font-mono text-[#83D9D1]">
             Salud actual: {currentSnapshot.skinHealth}%
           </span>
         </div>
@@ -247,7 +247,7 @@ export const SkinEvolutionModal: React.FC<SkinEvolutionModalProps> = ({
               <div className="font-serif font-bold text-[#FAF3E3]">
                 Prevención UV activa: <span className="font-mono text-[#83D9D1]">{uvShieldStrength}%</span>
               </div>
-              <p className="text-[11px] text-[#B9C8DA] leading-snug mt-0.5">
+              <p className="text-xs text-[#C4D3E3] leading-snug mt-0.5">
                 {uvShieldStrength > 0
                   ? 'El fotoprotector activo reduce futuras acumulaciones de radiación UV sin borrar el historial previo.'
                   : 'Sin filtro UV activo: nuevas exposiciones solares o fotosensibilizantes se acumularán directamente.'}
@@ -281,19 +281,19 @@ export const SkinEvolutionModal: React.FC<SkinEvolutionModalProps> = ({
               >
                 <div className="flex items-center gap-1.5">
                   <EraMedallion eraId={era.id} size={18} visited={tested > 0} active={era.id === currentEraId} />
-                  <span className="font-serif font-bold text-[11px] text-[#FAF3E3] truncate">
+                  <span className="font-serif font-bold text-xs text-[#FAF3E3] truncate">
                     {era.name}
                   </span>
                 </div>
                 {tested > 0 ? (
-                  <div className="text-[10px] font-mono text-[#C8D8E8] space-y-0.5">
+                  <div className="text-xs font-mono text-[#C8D8E8] space-y-0.5">
                     <div>Prácticas: {tested}</div>
-                    {rec.uvGain > 0 && <div className="text-[#D4AC62]">+{rec.uvGain} UV</div>}
+                    {rec.uvGain > 0 && <div className="text-[#EBD08F]">+{rec.uvGain} UV</div>}
                     {rec.toxicGain > 0 && <div className="text-[#D98583]">+{rec.toxicGain} Tóx.</div>}
                     {rec.careGain > 0 && <div className="text-[#6BBF9B]">+{rec.careGain} Cuid.</div>}
                   </div>
                 ) : (
-                  <div className="text-[10px] text-[#8DA2BD]">Sin pruebas aún</div>
+                  <div className="text-xs text-[#A9BACF]">Sin pruebas aún</div>
                 )}
               </div>
             );
@@ -301,7 +301,7 @@ export const SkinEvolutionModal: React.FC<SkinEvolutionModalProps> = ({
         </div>
       </section>
 
-      <p className="pt-2 border-t border-[#83D9D1]/16 text-[11px] text-[#9DB0C7] italic flex items-center justify-center gap-1.5 text-center">
+      <p className="pt-2 border-t border-[#83D9D1]/16 text-xs text-[#B6C7DA] italic flex items-center justify-center gap-1.5 text-center">
         <AlertTriangle className="w-3.5 h-3.5 text-[#D4AC62] shrink-0" />
         <span>
           Simulación educativa sobre exposición acumulada y barrera cutánea; no constituye diagnóstico clínico ni equivalencia con edad biológica real.
