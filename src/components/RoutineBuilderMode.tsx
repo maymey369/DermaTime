@@ -15,6 +15,7 @@ import {
 import { IngredientShelvesDrawer } from './IngredientShelvesDrawer';
 import { MaestroAlquimioDialog } from './MaestroAlquimioDialog';
 import { FlipCardModal } from './FlipCardModal';
+import { buildRoutineApplicationPayload } from '../utils/routineFormulation';
 import { soundFx } from '../utils/audio';
 import {
   Sparkles,
@@ -124,6 +125,7 @@ export function sanitizeRoutineDraft(raw: unknown): RoutineBuilderDraft {
 }
 
 interface RoutineBuilderModeProps {
+  draft?: RoutineBuilderDraft;
   initialDraft?: RoutineBuilderDraft;
   onDraftChange?: (draft: RoutineBuilderDraft) => void;
   onApplyRoutine: (
@@ -138,57 +140,59 @@ interface RoutineBuilderModeProps {
   onStartRoutineQuiz: () => void;
   onOpenGrimoire: () => void;
   hasUnlockedBadge: boolean;
+  lastMixSummary?: { text: string; isHarmful: boolean; isCaution: boolean } | null;
+  onCloseToLab?: () => void;
   className?: string;
 }
 
 export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
+  draft,
   initialDraft,
   onDraftChange,
   onApplyRoutine,
   onUpdateFlaskState,
   onStartRoutineQuiz,
   onOpenGrimoire,
-  hasUnlockedBadge,
+  hasUnlockedBadge: _hasUnlockedBadge,
+  lastMixSummary = null,
+  onCloseToLab,
   className = '',
 }) => {
-  const [resolvedInitial] = useState<RoutineBuilderDraft>(() =>
-    sanitizeRoutineDraft(initialDraft)
+  const [localDraft, setLocalDraft] = useState<RoutineBuilderDraft>(() =>
+    sanitizeRoutineDraft(draft ?? initialDraft)
   );
-
-  // Skin Profile
-  const [skinType, setSkinType] = useState<RoutineSkinType>(resolvedInitial.skinType);
-  const [concern, setConcern] = useState<string>(resolvedInitial.concern);
-  const [timing, setTiming] = useState<'AM' | 'PM'>(resolvedInitial.timing);
-
-  // Selected Ingredients separated independently for AM and PM routines
-  const [routinesByTiming, setRoutinesByTiming] = useState<{ AM: string[]; PM: string[] }>(
-    () => ({
-      AM: [...resolvedInitial.routinesByTiming.AM],
-      PM: [...resolvedInitial.routinesByTiming.PM],
-    })
-  );
+  const activeDraft = draft ?? localDraft;
+  const { skinType, concern, timing, routinesByTiming } = activeDraft;
   const selectedIngredientIds = routinesByTiming[timing];
 
-  // Sync independent AM/PM drafts & skin profile back to persisted parent state
-  useEffect(() => {
-    onDraftChange?.({
-      skinType,
-      concern,
-      timing,
-      routinesByTiming: {
-        AM: [...routinesByTiming.AM],
-        PM: [...routinesByTiming.PM],
-      },
-    });
-  }, [skinType, concern, timing, routinesByTiming, onDraftChange]);
+  const updateDraft = (updater: (prev: RoutineBuilderDraft) => RoutineBuilderDraft) => {
+    const next = updater(activeDraft);
+    if (!draft) {
+      setLocalDraft(next);
+    }
+    onDraftChange?.(next);
+  };
 
   // Card inspect modal
   const [inspectingIngredient, setInspectingIngredient] = useState<RoutineIngredient | null>(null);
 
-  // Mentor state
+  // Mentor state (collapsible inside scroll workspace so it never blocks Matraz/Actions)
+  const [isMentorExpanded, setIsMentorExpanded] = useState<boolean>(false);
   const [isConsultingMentor, setIsConsultingMentor] = useState<boolean>(false);
   const [mentorSpeech, setMentorSpeech] = useState<string | null>(null);
   const [mentorMood, setMentorMood] = useState<'friendly' | 'warning' | 'celebrating' | 'thinking'>('friendly');
+
+  // Explicit mix step preview + applied feedback tracking
+  const [mixedState, setMixedState] = useState<{
+    formulaKey: string;
+    liquidColor: string;
+    isHarmful: boolean;
+    isCaution: boolean;
+    summary: string;
+  } | null>(null);
+  const [appliedFormulaKey, setAppliedFormulaKey] = useState<string | null>(null);
+
+  const currentFormulaKey = `${timing}:${[...selectedIngredientIds].sort().join(',')}`;
 
   // Evaluate compatibility strictly for the active timing routine
   const compatibilityResult = evaluateRoutineCompatibility(selectedIngredientIds, timing);
@@ -214,7 +218,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
   // Sync flask state with 3D scene
   useEffect(() => {
     onUpdateFlaskState(
-      currentLiquidColor,
+      hasConflicts ? '#EF4444' : currentLiquidColor,
       hasConflicts,
       selectedIngredients.length >= 2 && !hasConflicts && !hasModerateCautions
     );
@@ -224,7 +228,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
   const handleSwitchTiming = (nextTiming: 'AM' | 'PM') => {
     if (nextTiming === timing) return;
     soundFx.playClick();
-    setTiming(nextTiming);
+    updateDraft((prev) => ({ ...prev, timing: nextTiming }));
 
     const nextIds = routinesByTiming[nextTiming];
     const check = evaluateRoutineCompatibility(nextIds, nextTiming);
@@ -259,9 +263,12 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
 
     soundFx.playClick();
     const nextList = [...currentIds, ing.id];
-    setRoutinesByTiming((prev) => ({
+    updateDraft((prev) => ({
       ...prev,
-      [timing]: nextList,
+      routinesByTiming: {
+        ...prev.routinesByTiming,
+        [timing]: nextList,
+      },
     }));
 
     // Check conflicts & moderate cautions strictly within the active timing routine
@@ -293,9 +300,12 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
   const handleRemoveIngredient = (id: string) => {
     soundFx.playClick();
     const nextList = routinesByTiming[timing].filter((item) => item !== id);
-    setRoutinesByTiming((prev) => ({
+    updateDraft((prev) => ({
       ...prev,
-      [timing]: nextList,
+      routinesByTiming: {
+        ...prev.routinesByTiming,
+        [timing]: nextList,
+      },
     }));
 
     const check = evaluateRoutineCompatibility(nextList, timing);
@@ -397,86 +407,75 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
     }
   };
 
-  // Test Active Routine on 3D Skin
+  // Execute Mix in Flask (previews real formulation outcome & updates 3D cauldron state before/independently of skin apply)
+  const handleExecuteMix = () => {
+    if (selectedIngredients.length === 0) return;
+    const payload = buildRoutineApplicationPayload(selectedIngredientIds, timing);
+    const activeColor = payload.hasConflicts ? '#EF4444' : payload.currentLiquidColor;
+
+    if (payload.hasConflicts) {
+      soundFx.playWarning();
+      setMentorMood('warning');
+    } else if (payload.hasModerateCautions) {
+      soundFx.playClick();
+      setMentorMood('friendly');
+    } else {
+      soundFx.playLiquidPour();
+      setMentorMood('celebrating');
+    }
+
+    onUpdateFlaskState(
+      activeColor,
+      payload.hasConflicts,
+      !payload.hasConflicts && !payload.hasModerateCautions
+    );
+
+    const summary = payload.hasConflicts
+      ? `Mezcla ${timing} preparada con incompatibilidad severa: ${payload.compatibilityResult.conflicts[0].reason}`
+      : payload.hasModerateCautions
+        ? `Mezcla ${timing} preparada con precaución moderada (efecto irritativo leve y reversible).`
+        : `Mezcla ${timing} homogénea y compatible (${selectedIngredients.length} activos). Lista para aplicar al rostro 3D.`;
+
+    setMixedState({
+      formulaKey: currentFormulaKey,
+      liquidColor: activeColor,
+      isHarmful: payload.hasConflicts,
+      isCaution: !payload.hasConflicts && payload.hasModerateCautions,
+      summary,
+    });
+  };
+
+  // Test Active Routine on 3D Skin (using single shared formulation engine)
   const handleApplyToSkin = () => {
     if (selectedIngredients.length === 0) return;
+    const payload = buildRoutineApplicationPayload(selectedIngredientIds, timing);
 
-    let deltaHydration = 0;
-    let deltaIrritation = 0;
-    let deltaBlemishes = 0;
-    let deltaHyperpigmentation = 0;
-    let deltaBarrier = 0;
-    let deltaOil = 0;
-
-    selectedIngredients.forEach((ing) => {
-      if (ing.deltaBenefit.hydration) deltaHydration += ing.deltaBenefit.hydration;
-      if (ing.deltaBenefit.irritation) deltaIrritation += ing.deltaBenefit.irritation;
-      if (ing.deltaBenefit.blemishes) deltaBlemishes += ing.deltaBenefit.blemishes;
-      if (ing.deltaBenefit.hyperpigmentation) deltaHyperpigmentation += ing.deltaBenefit.hyperpigmentation;
-      if (ing.deltaBenefit.barrierHealth) deltaBarrier += ing.deltaBenefit.barrierHealth;
-      if (ing.deltaBenefit.oiliness) deltaOil += ing.deltaBenefit.oiliness;
-    });
-
-    const baseReward = 140;
-
-    if (hasConflicts) {
-      deltaIrritation += 50;
-      deltaBarrier -= 40;
-      // Severe incompatibility penalty
-      const scoreGain = Math.min(-10, compatibilityResult.scoreAdjustment);
+    if (payload.hasConflicts) {
       soundFx.playWarning();
-      onApplyRoutine(
-        {
-          irritation: deltaIrritation,
-          barrierHealth: deltaBarrier,
-          hydration: deltaHydration,
-        },
-        true,
-        scoreGain,
-        'irritation',
-        currentLiquidColor,
-        { timing, ingredientIds: selectedIngredientIds }
-      );
+    } else if (payload.hasModerateCautions) {
+      soundFx.playClick();
     } else {
-      // Moderate cautions apply a proportional, reduced, and reversible effect instead of the severe +50/-40 penalty
-      if (hasModerateCautions) {
-        const moderateCount = compatibilityResult.moderateCautions.length;
-        deltaIrritation += Math.min(20, 10 * moderateCount);
-        deltaBarrier -= Math.min(14, 8 * moderateCount);
-      }
-
-      // Apply UV pigment simulation effect in AM without SPF; score deduction comes strictly once from scoreAdjustment
-      if (timing === 'AM' && !selectedIngredients.some((i) => i.family === 'filtros')) {
-        deltaHyperpigmentation += 20;
-      }
-      const scoreGain = Math.max(0, baseReward + compatibilityResult.scoreAdjustment);
-      if (hasModerateCautions) {
-        soundFx.playClick();
-      } else {
-        soundFx.playSuccess();
-      }
-      onApplyRoutine(
-        {
-          hydration: deltaHydration,
-          barrierHealth: deltaBarrier,
-          irritation: Math.max(-25, deltaIrritation),
-          blemishes: deltaBlemishes,
-          hyperpigmentation: deltaHyperpigmentation,
-          oiliness: deltaOil,
-        },
-        false,
-        scoreGain,
-        'water',
-        currentLiquidColor,
-        { timing, ingredientIds: selectedIngredientIds }
-      );
+      soundFx.playSuccess();
     }
+
+    setAppliedFormulaKey(currentFormulaKey);
+    onApplyRoutine(
+      payload.delta,
+      payload.isHarmful,
+      payload.scoreGain,
+      payload.particleType,
+      payload.hasConflicts ? '#EF4444' : payload.currentLiquidColor,
+      payload.routineMeta
+    );
   };
+
+  const isCurrentMixed = mixedState?.formulaKey === currentFormulaKey;
+  const showAppliedBanner = Boolean(lastMixSummary && appliedFormulaKey === currentFormulaKey);
 
   return (
     <div className={`flex flex-col h-full bg-[#FAF7F2] select-none ${className}`}>
       {/* 1. Header Banner with Profile Selector */}
-      <div className="bg-[#1C130B] text-amber-100 p-3 shrink-0 border-b border-amber-600/60">
+      <div className="bg-[#1C130B] text-amber-100 p-2.5 sm:p-3 shrink-0 border-b border-amber-600/60">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-1.5 text-xs font-serif font-black text-amber-300">
             <Layers className="w-3.5 h-3.5 text-amber-400" />
@@ -487,6 +486,8 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
             {/* AM / PM Selector */}
             <div className="flex items-center bg-white/10 rounded-lg p-0.5 border border-amber-400/30">
               <button
+                type="button"
+                data-testid="builder-timing-am"
                 onClick={() => handleSwitchTiming('AM')}
                 className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition-all ${
                   timing === 'AM'
@@ -498,6 +499,8 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
                 AM (Día)
               </button>
               <button
+                type="button"
+                data-testid="builder-timing-pm"
                 onClick={() => handleSwitchTiming('PM')}
                 className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition-all ${
                   timing === 'PM'
@@ -530,7 +533,12 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
             </label>
             <select
               value={skinType}
-              onChange={(e) => setSkinType(e.target.value as RoutineSkinType)}
+              onChange={(e) =>
+                updateDraft((prev) => ({
+                  ...prev,
+                  skinType: e.target.value as RoutineSkinType,
+                }))
+              }
               className="w-full bg-[#2A1D13] text-amber-100 rounded-lg px-2 py-1.5 border border-amber-500/40 text-xs font-medium focus:outline-none"
             >
               <option value="Mixta">Mixta (Zona T grasa / Mejillas secas)</option>
@@ -546,7 +554,12 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
             </label>
             <select
               value={concern}
-              onChange={(e) => setConcern(e.target.value)}
+              onChange={(e) =>
+                updateDraft((prev) => ({
+                  ...prev,
+                  concern: e.target.value,
+                }))
+              }
               className="w-full bg-[#2A1D13] text-amber-100 rounded-lg px-2 py-1.5 border border-amber-500/40 text-xs font-medium focus:outline-none"
             >
               <option value="Acné y poros">Acné activo y comedones</option>
@@ -558,37 +571,35 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
         </div>
       </div>
 
-      {/* 2. Interactive Maestro Alquimio Dialog */}
-      <div className="p-2.5 shrink-0">
-        <MaestroAlquimioDialog
-          currentSpeech={mentorSpeech}
-          mood={mentorMood}
-          onConsultMixing={handleConsultMentor}
-          isConsulting={isConsultingMentor}
-        />
-      </div>
-
-      {/* 3. Main Workspace: Matraz Slotting Sequence + Ingredient Shelves */}
-      <div className="flex-1 overflow-y-auto px-2.5 pb-2.5 space-y-2.5">
+      {/* 2 & 3. Scrollable Main Workspace: Matraz Slotting + Ingredient Shelves + Collapsible Maestro Alquimio */}
+      <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
         {/* The Active Matraz Slotting Area */}
-        <div className="p-3 bg-white rounded-2xl border-2 border-amber-300/80 shadow-xs">
+        <div
+          data-testid="builder-matraz"
+          className="p-3 bg-white rounded-2xl border-2 border-amber-300/80 shadow-xs"
+        >
           <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-serif font-black text-amber-950 uppercase tracking-wide mb-1.5">
             <span className="flex items-center gap-1.5">
+              <span
+                className="w-3 h-3 rounded-full border border-amber-900/30 shrink-0"
+                style={{ backgroundColor: hasConflicts ? '#EF4444' : currentLiquidColor }}
+                title="Color activo de la pócima en el caldero"
+              />
               <FlaskConical className="w-4 h-4 text-[#0EA5E9]" />
               <span>Contenido del Matraz ({selectedIngredients.length}/6 activos)</span>
             </span>
             {hasConflicts ? (
-              <span className="text-rose-600 flex items-center gap-1 text-[11px] font-bold">
+              <span data-testid="builder-status" className="text-rose-600 flex items-center gap-1 text-[11px] font-bold">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 Incompatible
               </span>
             ) : hasModerateCautions ? (
-              <span className="text-amber-700 flex items-center gap-1 text-[11px] font-bold">
+              <span data-testid="builder-status" className="text-amber-700 flex items-center gap-1 text-[11px] font-bold">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 Precaución
               </span>
             ) : selectedIngredients.length >= 2 ? (
-              <span className="text-emerald-700 flex items-center gap-1 text-[11px] font-bold">
+              <span data-testid="builder-status" className="text-emerald-700 flex items-center gap-1 text-[11px] font-bold">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Estable
               </span>
@@ -606,15 +617,19 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
                 return (
                   <div
                     key={ing.id}
+                    data-testid={`builder-chip-${ing.id}`}
                     className="flex items-center gap-1.5 bg-[#0B2B4A] text-white px-2.5 py-1 rounded-xl text-xs font-medium shadow-2xs"
                   >
                     <span className="text-[10px] bg-white/20 rounded px-1">{idx + 1}</span>
                     <span>{fam.icon}</span>
                     <span className="font-semibold truncate max-w-[120px]">{ing.name}</span>
                     <button
+                      type="button"
+                      data-testid={`builder-chip-remove-${ing.id}`}
                       onClick={() => handleRemoveIngredient(ing.id)}
                       className="text-slate-300 hover:text-rose-300 p-0.5"
                       title="Quitar del matraz"
+                      aria-label={`Quitar ${ing.name}`}
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>
@@ -624,9 +639,63 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
             )}
           </div>
 
+          {/* Mix Preview Banner */}
+          {isCurrentMixed && mixedState && (
+            <div
+              data-testid="builder-mixed-banner"
+              className={`mt-2 p-2 rounded-xl border text-xs flex items-center gap-2 ${
+                mixedState.isHarmful
+                  ? 'bg-rose-50 border-rose-300 text-rose-900'
+                  : mixedState.isCaution
+                    ? 'bg-amber-50 border-amber-300 text-amber-900'
+                    : 'bg-sky-50 border-sky-300 text-sky-950'
+              }`}
+            >
+              <span
+                className="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"
+                style={{ backgroundColor: mixedState.liquidColor }}
+              />
+              <span className="font-medium leading-snug">{mixedState.summary}</span>
+            </div>
+          )}
+
+          {/* Applied Formula Confirmation + Jump to 3D View */}
+          {showAppliedBanner && lastMixSummary && (
+            <div
+              data-testid="builder-applied-banner"
+              className={`mt-2 p-2.5 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${
+                lastMixSummary.isHarmful
+                  ? 'bg-rose-50 border-rose-300 text-rose-950'
+                  : lastMixSummary.isCaution
+                    ? 'bg-amber-50 border-amber-300 text-amber-950'
+                    : 'bg-emerald-50 border-emerald-300 text-emerald-950'
+              }`}
+            >
+              <span className="font-semibold leading-snug flex-1 min-w-[180px]">
+                {lastMixSummary.text}
+              </span>
+              {onCloseToLab && (
+                <button
+                  type="button"
+                  data-testid="builder-observe-3d-btn"
+                  onClick={() => {
+                    soundFx.playClick();
+                    onCloseToLab();
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-[#0B2B4A] hover:bg-[#143B63] text-white text-[11px] font-serif font-bold shrink-0"
+                >
+                  Observar en Piel 3D →
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Incompatibility / Moderate Caution / Warning Alerts */}
           {hasConflicts && (
-            <div className="mt-2 p-2 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-950 space-y-1.5">
+            <div
+              data-testid="builder-severe-alert"
+              className="mt-2 p-2 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-950 space-y-1.5"
+            >
               <div className="font-bold text-rose-800 flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4 text-rose-600" />
                 Incompatibilidad severa detectada ({timing}):
@@ -643,7 +712,10 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
           )}
 
           {hasModerateCautions && (
-            <div className="mt-2 p-2 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-950 space-y-1.5">
+            <div
+              data-testid="builder-moderate-alert"
+              className="mt-2 p-2 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-950 space-y-1.5"
+            >
               <div className="font-bold text-amber-900 flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4 text-amber-600" />
                 Advertencia moderada · Orientación educativa ({timing}):
@@ -686,30 +758,81 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
           onRemoveIngredient={handleRemoveIngredient}
           onInspectCard={(ing) => setInspectingIngredient(ing)}
         />
+
+        {/* Non-blocking, collapsible Maestro Alquimio consultation drawer inside scroll area */}
+        <div className="rounded-2xl border border-amber-300/90 bg-amber-50/70 overflow-hidden">
+          <button
+            type="button"
+            data-testid="builder-mentor-toggle"
+            onClick={() => {
+              soundFx.playClick();
+              setIsMentorExpanded((prev) => !prev);
+            }}
+            className="w-full px-3 py-2 flex items-center justify-between gap-2 text-xs font-serif font-bold text-amber-950 hover:bg-amber-100/70 transition-colors"
+          >
+            <span className="flex items-center gap-1.5 truncate">
+              <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <span className="truncate">
+                Maestro Alquimio · {mentorSpeech ? mentorSpeech.split('\n')[0] : 'Consultar consejo y compatibilidad'}
+              </span>
+            </span>
+            <span className="text-[11px] font-sans font-bold text-amber-800 shrink-0">
+              {isMentorExpanded ? 'Ocultar ▲' : 'Consultar ▼'}
+            </span>
+          </button>
+
+          {isMentorExpanded && (
+            <div className="p-2 pt-0">
+              <MaestroAlquimioDialog
+                currentSpeech={mentorSpeech}
+                mood={mentorMood}
+                onConsultMixing={handleConsultMentor}
+                isConsulting={isConsultingMentor}
+              />
+            </div>
+          )}
+        </div>
       </div>
 
       {/* 4. Bottom Test Routine Action Bar */}
       <div className="p-2.5 sm:p-3 bg-white border-t border-amber-300/80 shrink-0 flex flex-wrap items-center justify-between gap-2 shadow-md">
         <button
+          type="button"
+          data-testid="builder-quiz-btn"
           onClick={onStartRoutineQuiz}
-          className="min-h-[40px] py-2 px-3 text-xs font-serif font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-xl border border-amber-300 flex items-center justify-center gap-1.5 transition-all flex-1 sm:flex-initial"
+          className="min-h-[40px] py-2 px-3 text-xs font-serif font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-xl border border-amber-300 flex items-center justify-center gap-1.5 transition-all"
         >
           <Award className="w-4 h-4 text-amber-700" />
           <span>Mini Quiz</span>
         </button>
 
-        <button
-          onClick={handleApplyToSkin}
-          disabled={selectedIngredients.length === 0}
-          className={`min-h-[40px] py-2 px-3 sm:px-4 rounded-xl text-xs font-serif font-black text-white shadow-sm flex items-center justify-center gap-1.5 transition-all flex-1 sm:flex-initial ${
-            hasConflicts
-              ? 'bg-rose-600 hover:bg-rose-700'
-              : 'bg-[#10B981] hover:bg-emerald-600'
-          }`}
-        >
-          <Sparkles className="w-4 h-4" />
-          <span>Aplicar Pócima al Rostro 3D</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial justify-end">
+          <button
+            type="button"
+            data-testid="builder-mix-btn"
+            onClick={handleExecuteMix}
+            disabled={selectedIngredients.length === 0}
+            className="min-h-[40px] py-2 px-3 rounded-xl text-xs font-serif font-bold bg-[#0B2B4A] hover:bg-[#143B63] disabled:opacity-45 text-white border border-sky-400/40 shadow-xs flex items-center justify-center gap-1.5 transition-all"
+          >
+            <FlaskConical className="w-4 h-4 text-sky-300" />
+            <span>Mezclar en Caldero</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="builder-apply-btn"
+            onClick={handleApplyToSkin}
+            disabled={selectedIngredients.length === 0}
+            className={`min-h-[40px] py-2 px-3 sm:px-4 rounded-xl text-xs font-serif font-black text-white shadow-sm flex items-center justify-center gap-1.5 transition-all disabled:opacity-45 ${
+              hasConflicts
+                ? 'bg-rose-600 hover:bg-rose-700'
+                : 'bg-[#10B981] hover:bg-emerald-600'
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Aplicar Pócima al Rostro 3D</span>
+          </button>
+        </div>
       </div>
 
       {/* 5. Flip Card Inspector Modal */}

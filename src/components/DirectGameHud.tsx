@@ -19,7 +19,9 @@ import {
   DETAILED_INGREDIENTS,
   MODERN_MYTHS,
   calculateSkinHealthScore,
+  evaluateRoutineCompatibility,
 } from '../data/skincareData';
+import { RoutineBuilderDraft } from './RoutineBuilderMode';
 import { SkinEvolutionState } from '../utils/skinEvolution';
 import { CampaignProgressSummary } from '../utils/campaignProgress';
 import { soundFx } from '../utils/audio';
@@ -43,7 +45,54 @@ import {
   CheckCircle2,
   ShieldCheck,
   Lock,
+  Sun,
+  Moon,
+  Plus,
+  Trash2,
+  AlertTriangle,
+  X,
 } from 'lucide-react';
+
+function getShortIngredientLabel(ing: RoutineIngredient): string {
+  switch (ing.id) {
+    case 'acido_glicolico':
+      return 'Glicólico';
+    case 'acido_salicilico':
+      return 'Salicílico';
+    case 'acido_lactico':
+      return 'Láctico';
+    case 'acido_azelaico':
+      return 'Azelaico';
+    case 'acido_hialuronico':
+      return 'Hialurónico';
+    case 'acido_ferulico':
+      return 'Ferúlico';
+    case 'vitamina_c':
+      return 'Vitamina C';
+    case 'vitamina_e':
+      return 'Vitamina E';
+    case 'filtro_uv_amplio':
+      return 'SPF 50+';
+    case 'filtro_mineral_zinc':
+      return 'Zinc SPF';
+    case 'peroxido_benzoilo':
+      return 'Peróxido';
+    case 'azufre_coloidal':
+      return 'Azufre';
+    case 'ceramidas_complejo':
+      return 'Ceramidas';
+    case 'niacinamida_5':
+      return 'Niacinamida';
+    case 'pantenol_b5':
+      return 'Pantenol';
+    case 'glicerina_pura':
+      return 'Glicerina';
+    case 'urea_purificada':
+      return 'Urea 5%';
+    default:
+      return ing.name.split('(')[0].trim();
+  }
+}
 
 interface DirectGameHudProps {
   skinState: SkinState;
@@ -61,6 +110,13 @@ interface DirectGameHudProps {
   onOpenTimeline?: () => void;
   onOpenEraQuiz?: () => void;
   onOpenRoutineBuilder?: () => void;
+  routineDraft?: RoutineBuilderDraft;
+  onSwitchCauldronTiming?: (timing: 'AM' | 'PM') => void;
+  onAddIngredientToCauldron?: (ing: RoutineIngredient) => void;
+  onRemoveIngredientFromCauldron?: (ingId: string) => void;
+  onClearCauldron?: () => void;
+  onMixCauldron?: () => void;
+  lastMixSummary?: { text: string; isHarmful: boolean; isCaution: boolean } | null;
   onTapMentor: () => void;
   onOpenSettings: () => void;
   selectedFamily: ChemicalFamilyId;
@@ -104,6 +160,13 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
   onOpenTimeline,
   onOpenEraQuiz,
   onOpenRoutineBuilder,
+  routineDraft,
+  onSwitchCauldronTiming,
+  onAddIngredientToCauldron,
+  onRemoveIngredientFromCauldron,
+  onClearCauldron,
+  onMixCauldron,
+  lastMixSummary = null,
   onTapMentor,
   onOpenSettings,
   selectedFamily,
@@ -122,8 +185,12 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
   onFamilyChange,
 }) => {
   const [showShelfSlots, setShowShelfSlots] = useState(false);
-  const [showShelfMentorBubble, setShowShelfMentorBubble] = useState(false);
+  const [showMentorBubble, setShowMentorBubble] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
+  const [showCauldronDetails, setShowCauldronDetails] = useState(true);
   const isShelfView = activePerspective === 'ingredientes';
+  const isCauldronView = activeMode === 'alquimia' && activePerspective === 'experimentacion';
   const isHistoryMode = activeMode === 'historia';
   const isMythsMode = activeMode === 'mitos';
   const canStartMythsQuiz = testedMythIds.length >= MODERN_MYTHS.length;
@@ -132,7 +199,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
 
   useEffect(() => {
     if (mentorExplainNonce > 0) {
-      setShowShelfMentorBubble(true);
+      setShowMentorBubble(true);
     }
   }, [mentorExplainNonce]);
 
@@ -153,6 +220,22 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
     ? DETAILED_INGREDIENTS.find((i) => i.id === selectedIngredientId) ?? null
     : null;
   const famMeta = CHEMICAL_FAMILIES[selectedFamily];
+
+  const cauldronTiming = routineDraft?.timing ?? 'AM';
+  const cauldronIngredientIds = routineDraft ? routineDraft.routinesByTiming[cauldronTiming] : [];
+  const cauldronIngredients = cauldronIngredientIds
+    .map((id) => DETAILED_INGREDIENTS.find((i) => i.id === id))
+    .filter(Boolean) as RoutineIngredient[];
+  const cauldronCompat = evaluateRoutineCompatibility(cauldronIngredientIds, cauldronTiming);
+  const cauldronHasConflicts = cauldronCompat.conflicts.length > 0;
+  const cauldronHasModerate = cauldronCompat.moderateCautions.length > 0;
+  const cauldronMissingAmSpf =
+    cauldronTiming === 'AM' &&
+    cauldronIngredients.length > 0 &&
+    !cauldronIngredients.some((i) => i.family === 'filtros');
+  const cauldronOtherWarnings = cauldronCompat.warnings.filter(
+    (w) => !w.startsWith('Falta fotoprotección SPF en tu rutina de día')
+  );
 
   const selectedTrMeta = selectedTreatmentId
     ? currentEra.treatments.find((t) => t.id === selectedTreatmentId) ?? null
@@ -343,16 +426,21 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
         </button>
       </nav>
 
-      {/* 2. MENTOR SPEECH NOTE (Translucent Astral & Skin Spirit Wisdom Note) */}
-      {isShelfView && !showShelfMentorBubble ? (
-        <div className="fixed bottom-20 left-2 sm:left-3 z-30 pointer-events-auto">
+      {/* 2. MENTOR SPEECH NOTE (Minimizable across ALL perspectives; anchored away from center cauldron & bottom dock) */}
+      {!showMentorBubble ? (
+        <div
+          className={`fixed z-30 pointer-events-auto ${
+            isShelfView ? 'bottom-20 left-2 sm:left-3' : 'top-24 left-2 sm:left-3'
+          }`}
+        >
           <button
             type="button"
             onClick={() => {
               soundFx.playClick();
-              setShowShelfMentorBubble(true);
+              setShowMentorBubble(true);
               onTapMentor();
             }}
+            data-testid="mentor-toggle-btn"
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl dt-hud-glass border border-[#B9ACDF]/55 hover:border-[#83D9D1] text-[#F2EADB] text-xs font-serif font-bold shadow-[0_8px_22px_rgba(6,12,24,0.55)] transition-all min-h-[36px]"
             title="Consejo del Maestro Alquimio"
           >
@@ -362,42 +450,42 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
         </div>
       ) : (
         <div
-          className={`fixed ${
+          data-testid="mentor-bubble"
+          className={`fixed z-30 pointer-events-auto animate-fadeIn ${
             isShelfView
               ? 'bottom-20 left-2 sm:left-3 max-w-[260px]'
-              : 'bottom-22 sm:bottom-28 left-2 sm:left-4 max-w-[calc(100vw-5.2rem)] sm:max-w-xs'
-          } z-30 pointer-events-auto animate-fadeIn`}
+              : 'top-24 left-2 sm:left-3 max-w-[min(285px,calc(100vw-4.4rem))]'
+          }`}
         >
           <div
             onClick={() => {
               soundFx.playClick();
               onTapMentor();
             }}
-            className="relative dt-hud-glass border border-[#B9ACDF]/48 ring-1 ring-inset ring-[#83D9D1]/20 rounded-xl p-2.5 sm:p-3 shadow-[0_14px_32px_rgba(5,10,22,0.58)] cursor-pointer hover:border-[#83D9D1]/75 transition-all"
+            className="relative dt-hud-glass border border-[#B9ACDF]/48 ring-1 ring-inset ring-[#83D9D1]/20 rounded-xl p-2.5 sm:p-3 shadow-[0_14px_32px_rgba(5,10,22,0.58)] cursor-pointer hover:border-[#83D9D1]/75 transition-all max-h-[30vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between gap-2 mb-1 text-[11px] font-serif font-bold text-[#EBD08F]">
               <div className="flex items-center gap-1.5 min-w-0">
                 <Sparkles className="w-3.5 h-3.5 text-[#83D9D1] shrink-0" />
                 <span className="truncate">Maestro Alquimio</span>
-                <span className="hidden xs:inline text-[10px] font-sans font-normal text-[#B9ACDF]/90 truncate">· Toca para consejo</span>
+                <span className="hidden sm:inline text-[10px] font-sans font-normal text-[#B9ACDF]/90 truncate">· Consejo</span>
               </div>
-              {isShelfView && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    soundFx.playClick();
-                    setShowShelfMentorBubble(false);
-                  }}
-                  className="text-[#C8D4E3] hover:text-[#F2EADB] font-bold px-1"
-                  title="Minimizar"
-                  aria-label="Minimizar nota"
-                >
-                  ✕
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  soundFx.playClick();
+                  setShowMentorBubble(false);
+                }}
+                data-testid="mentor-minimize-btn"
+                className="text-[#C8D4E3] hover:text-[#F2EADB] font-bold px-1.5 py-0.5 rounded hover:bg-white/10 shrink-0"
+                title="Minimizar nota de Maestro Alquimio"
+                aria-label="Minimizar nota"
+              >
+                ✕
+              </button>
             </div>
-            <p className="text-xs text-[#E8EEF5] leading-snug">
+            <p className="text-xs text-[#E8EEF5] leading-snug break-words">
               {mentorBubbleText ||
                 (isHistoryMode
                   ? `Época actual: ${currentEra.name}. Toca el astrolabio o los recipientes del estante para comparar práctica histórica y evidencia actual.`
@@ -410,14 +498,14 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
       )}
 
       {/* 3. CORNER MODE SWITCHER ICONS */}
-      <div className="fixed right-2 sm:right-3 bottom-22 sm:bottom-28 z-30 pointer-events-auto flex flex-col gap-1.5 sm:gap-2">
+      <div className="fixed right-2 sm:right-3 top-[86px] sm:top-24 lg:top-auto lg:bottom-28 z-30 pointer-events-auto flex flex-col gap-1 sm:gap-2">
         <button
           type="button"
           onClick={() => {
             soundFx.playClick();
             onModeChange('historia');
           }}
-          className={`p-2.5 sm:p-3 rounded-xl border transition-all shadow-xl flex items-center justify-center min-w-[42px] min-h-[42px] ${
+          className={`p-2 sm:p-2.5 lg:p-3 rounded-xl border transition-all shadow-xl flex items-center justify-center min-w-[36px] min-h-[36px] sm:min-w-[42px] sm:min-h-[42px] ${
             activeMode === 'historia'
               ? 'dt-btn-primary scale-105'
               : 'dt-hud-glass text-[#D6E0EC] border-[#B9ACDF]/40 hover:border-[#83D9D1]/75 hover:text-[#F2EADB]'
@@ -425,7 +513,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
           title="Modo Historia (5 Épocas y prácticas históricas)"
           aria-label="Modo Historia"
         >
-          <Clock className="w-5 h-5" />
+          <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
 
         <button
@@ -434,7 +522,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
             soundFx.playClick();
             onModeChange('alquimia');
           }}
-          className={`p-2.5 sm:p-3 rounded-xl border transition-all shadow-xl flex items-center justify-center min-w-[42px] min-h-[42px] ${
+          className={`p-2 sm:p-2.5 lg:p-3 rounded-xl border transition-all shadow-xl flex items-center justify-center min-w-[36px] min-h-[36px] sm:min-w-[42px] sm:min-h-[42px] ${
             activeMode === 'alquimia'
               ? 'dt-btn-primary scale-105'
               : 'dt-hud-glass text-[#D6E0EC] border-[#B9ACDF]/40 hover:border-[#83D9D1]/75 hover:text-[#F2EADB]'
@@ -442,7 +530,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
           title="Modo Alquimia (7 Familias químicas)"
           aria-label="Modo Alquimia"
         >
-          <FlaskConical className="w-5 h-5" />
+          <FlaskConical className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
 
         <button
@@ -451,7 +539,7 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
             soundFx.playClick();
             onModeChange('mitos');
           }}
-          className={`p-2.5 sm:p-3 rounded-xl border transition-all shadow-xl flex items-center justify-center min-w-[42px] min-h-[42px] ${
+          className={`p-2 sm:p-2.5 lg:p-3 rounded-xl border transition-all shadow-xl flex items-center justify-center min-w-[36px] min-h-[36px] sm:min-w-[42px] sm:min-h-[42px] ${
             activeMode === 'mitos'
               ? 'dt-btn-primary scale-105'
               : 'dt-hud-glass text-[#D6E0EC] border-[#B9ACDF]/40 hover:border-[#83D9D1]/75 hover:text-[#F2EADB]'
@@ -459,13 +547,21 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
           title="Modo Mitos (Analizar mitos sobre la mesa)"
           aria-label="Modo Mitos"
         >
-          <User className="w-5 h-5" />
+          <User className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
       </div>
 
-      {/* 4. BOTTOM HOTBAR */}
-      <footer className="fixed bottom-2 left-0 right-0 z-30 pointer-events-none px-3">
-        <div className={`${isShelfView && !showShelfSlots ? 'max-w-md' : 'max-w-lg'} mx-auto pointer-events-auto`}>
+      {/* 4. BOTTOM HOTBAR & INTEGRATED CAULDRON DOCK */}
+      <footer className="fixed bottom-2 left-0 right-0 z-30 pointer-events-none px-2 sm:px-3">
+        <div
+          className={`${
+            isCauldronView
+              ? 'max-w-2xl'
+              : isShelfView && !showShelfSlots
+                ? 'max-w-md'
+                : 'max-w-lg'
+          } mx-auto pointer-events-auto space-y-1.5`}
+        >
           {isHistoryMode ? (
             <>
               <div
@@ -634,133 +730,445 @@ export const DirectGameHud: React.FC<DirectGameHudProps> = ({
             </>
           ) : (
             <>
-              <div
-                className={`flex items-center justify-between dt-hud-glass border border-[#D4AC62]/50 px-2.5 sm:px-3 py-1.5 shadow-[0_12px_28px_rgba(5,10,22,0.58)] ${
-                  !isShelfView || showShelfSlots ? 'rounded-t-xl border-b-0' : 'rounded-xl'
-                }`}
-              >
-                <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-between">
-                  <button
-                    type="button"
-                    onClick={handlePrevFamily}
-                    className="text-[#83D9D1] hover:text-[#F2EADB] p-1 shrink-0"
-                    title="Familia anterior en estante"
-                    aria-label="Familia anterior"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-
-                  <div className="flex items-center gap-1.5 sm:gap-2 text-xs font-serif font-bold text-[#F2EADB] min-w-0">
-                    <span
-                      className="inline-block w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: famMeta.colorHex }}
-                    />
-                    <span className="shrink-0">{famMeta.icon}</span>
-                    <span className="truncate">{famMeta.name}</span>
-                    {selectedIngMeta && selectedIngMeta.family === selectedFamily && (
-                      <span className="hidden sm:inline-flex items-center gap-1 ml-1 text-[11px] font-sans font-medium text-[#83D9D1] truncate max-w-[130px]">
-                        · {selectedIngMeta.name.split('(')[0].trim()}
+              {/* DIRECT 3D CAULDRON FORMULATION DOCK (Only in Alquimia + Caldero perspective; powered by single evaluateRoutineCompatibility engine) */}
+              {isCauldronView && routineDraft && (
+                <section
+                  aria-label="Estación del Caldero de Formulación"
+                  data-testid="cauldron-dock"
+                  className="dt-hud-glass border border-[#83D9D1]/50 rounded-xl px-2 sm:px-3 py-1.5 sm:py-2 shadow-[0_14px_34px_rgba(4,9,20,0.68)] space-y-1 sm:space-y-1.5"
+                >
+                  {/* Row 1: Cauldron title, AM/PM switch, Compatibility status, Collapse toggle & Mix CTA */}
+                  <div className="flex items-center justify-between gap-1 sm:gap-1.5">
+                    <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
+                      <FlaskConical className="w-3.5 h-3.5 text-[#83D9D1] shrink-0" />
+                      <span className="font-serif font-bold text-[10px] sm:text-xs text-[#F2EADB] whitespace-nowrap">
+                        Caldero ({cauldronIngredients.length}/6)
                       </span>
-                    )}
-                  </div>
+                      {cauldronIngredients.length === 0 ? (
+                        <span className="text-[9px] sm:text-[10px] font-semibold text-[#94A3B8] whitespace-nowrap">
+                          · Vacío
+                        </span>
+                      ) : cauldronHasConflicts ? (
+                        <span
+                          data-testid="cauldron-status"
+                          className="text-[9px] sm:text-[10px] font-bold text-[#FCA5A5] flex items-center gap-0.5 whitespace-nowrap"
+                        >
+                          <AlertTriangle className="w-3 h-3 shrink-0" />
+                          <span className="sm:hidden">Severo</span>
+                          <span className="hidden sm:inline">Conflicto severo</span>
+                        </span>
+                      ) : cauldronHasModerate ? (
+                        <span
+                          data-testid="cauldron-status"
+                          className="text-[9px] sm:text-[10px] font-bold text-[#FCD34D] flex items-center gap-0.5 whitespace-nowrap"
+                        >
+                          <AlertTriangle className="w-3 h-3 shrink-0" />
+                          <span className="sm:hidden">Moderada</span>
+                          <span className="hidden sm:inline">Precaución moderada</span>
+                        </span>
+                      ) : cauldronMissingAmSpf || cauldronOtherWarnings.length > 0 ? (
+                        <span
+                          data-testid="cauldron-status"
+                          className="text-[9px] sm:text-[10px] font-bold text-[#FDE68A] whitespace-nowrap"
+                        >
+                          · Aviso {cauldronTiming}
+                        </span>
+                      ) : (
+                        <span
+                          data-testid="cauldron-status"
+                          className="text-[9px] sm:text-[10px] font-bold text-[#6BBF9B] flex items-center gap-0.5 whitespace-nowrap"
+                        >
+                          <CheckCircle2 className="w-3 h-3 shrink-0" />
+                          Compatible
+                        </span>
+                      )}
+                    </div>
 
-                  <button
-                    type="button"
-                    onClick={handleNextFamily}
-                    className="text-[#83D9D1] hover:text-[#F2EADB] p-1 shrink-0"
-                    title="Siguiente familia en estante"
-                    aria-label="Siguiente familia"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
+                    <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                      {/* Independent AM / PM Timing Switch */}
+                      <div className="flex items-center bg-[#091221]/85 rounded-lg p-0.5 border border-[#83D9D1]/30">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundFx.playClick();
+                            onSwitchCauldronTiming?.('AM');
+                          }}
+                          data-testid="cauldron-timing-am"
+                          className={`flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] font-bold transition-all min-h-[24px] sm:min-h-[26px] ${
+                            cauldronTiming === 'AM'
+                              ? 'bg-[#EBD08F] text-[#111B2E]'
+                              : 'text-[#C8D4E3] hover:text-white'
+                          }`}
+                        >
+                          <Sun className="w-3 h-3" />
+                          <span>AM</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundFx.playClick();
+                            onSwitchCauldronTiming?.('PM');
+                          }}
+                          data-testid="cauldron-timing-pm"
+                          className={`flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] font-bold transition-all min-h-[24px] sm:min-h-[26px] ${
+                            cauldronTiming === 'PM'
+                              ? 'bg-[#7C3AED] text-white'
+                              : 'text-[#C8D4E3] hover:text-white'
+                          }`}
+                        >
+                          <Moon className="w-3 h-3" />
+                          <span>PM</span>
+                        </button>
+                      </div>
 
-                {activeMode === 'alquimia' && onOpenRoutineBuilder && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundFx.playClick();
-                      onOpenRoutineBuilder();
-                    }}
-                    className="ml-1.5 sm:ml-2 dt-btn-primary px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-serif font-bold flex items-center gap-1 shrink-0 min-h-[32px]"
-                    title="Abrir Constructor de Rutinas AM y PM"
-                  >
-                    <FlaskConical className="w-3 h-3" />
-                    <span className="hidden xs:inline">Rutinas AM/PM</span>
-                    <span className="xs:hidden">Rutinas</span>
-                  </button>
-                )}
-
-                {isShelfView && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundFx.playClick();
-                      setShowShelfSlots((prev) => !prev);
-                    }}
-                    className="ml-2 pl-2 border-l border-[#83D9D1]/30 flex items-center gap-1 text-[11px] font-serif font-bold text-[#83D9D1] hover:text-[#F2EADB] shrink-0"
-                    title={showShelfSlots ? 'Ocultar accesos rápidos' : 'Mostrar accesos rápidos'}
-                  >
-                    <span>{showShelfSlots ? 'Ocultar' : 'Ranuras'}</span>
-                    {showShelfSlots ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
-                  </button>
-                )}
-              </div>
-
-              {isShelfView && !showShelfSlots && (
-                <p className="mt-1 text-center text-[11px] font-medium text-[#E8EEF5]/95 drop-shadow-[0_1px_3px_rgba(4,9,20,0.95)]">
-                  {selectedIngMeta
-                    ? `Seleccionado: ${selectedIngMeta.name} · Toca otro frasco o abre Ranuras`
-                    : 'Toca un frasco del estante · Mantén pulsado para ficha completa'}
-                </p>
-              )}
-
-              {(!isShelfView || showShelfSlots) && (
-                <div className="bg-[#0F1B2E]/92 backdrop-blur-md border border-[#D4AC62]/50 rounded-b-xl p-2 shadow-2xl grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2">
-                  {Array.from({ length: 6 }).map((_, idx) => {
-                    const ing = familyIngredients[idx];
-                    const isSelectedSlot = !!ing && ing.id === selectedIngredientId;
-
-                    return (
                       <button
                         type="button"
-                        key={idx}
-                        disabled={!ing}
                         onClick={() => {
-                          if (ing) {
-                            soundFx.playGlassChime();
-                            onSelectIngredientSlot(ing);
-                          }
+                          soundFx.playClick();
+                          setShowCauldronDetails((prev) => !prev);
                         }}
-                        className={`relative rounded-lg border flex flex-col items-center justify-center p-1.5 transition-all min-h-[48px] sm:min-h-[58px] ${
-                          isSelectedSlot
-                            ? 'bg-gradient-to-b from-[#29475A] to-[#1A3147] border-[#D4AC62] ring-1 ring-[#83D9D1]/65 shadow-md'
-                            : ing
-                              ? 'bg-[#17263E]/90 border-[#B9ACDF]/32 hover:border-[#83D9D1]/70'
-                              : 'bg-[#0C1525]/55 border-[#29475A]/35 opacity-45 cursor-default'
-                        }`}
-                        title={ing ? `${ing.name} - ${ing.whatItDoes}` : 'Ranura vacía'}
+                        className="px-1.5 py-0.5 sm:py-1 rounded-md bg-[#17263E]/80 border border-[#83D9D1]/25 text-[10px] font-semibold text-[#83D9D1] hover:text-[#F2EADB] flex items-center gap-0.5 min-h-[24px] sm:min-h-[26px]"
+                        title={showCauldronDetails ? 'Contraer caldero' : 'Expandir caldero'}
+                        aria-label={showCauldronDetails ? 'Contraer caldero' : 'Expandir caldero'}
                       >
-                        {ing ? (
-                          <>
-                            <div
-                              className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full shadow-xs mb-1 border border-white/50 shrink-0"
-                              style={{ backgroundColor: ing.liquidColor }}
-                            />
-                            <span className="text-[10px] sm:text-[11px] font-serif font-bold text-[#F2EADB] text-center leading-tight line-clamp-1 truncate w-full">
-                              {ing.name.split(' ')[0]}
-                            </span>
-                          </>
+                        <span className="hidden sm:inline">{showCauldronDetails ? 'Ocultar' : 'Detalle'}</span>
+                        {showCauldronDetails ? (
+                          <ChevronDown className="w-3 h-3" />
                         ) : (
-                          <span className="text-[10px] text-[#7890A8] font-mono tabular-nums">
-                            {idx + 1}
-                          </span>
+                          <ChevronUp className="w-3 h-3" />
                         )}
                       </button>
-                    );
-                  })}
-                </div>
+                    </div>
+                  </div>
+
+                  {/* Row 2 & 3: Active Cauldron Slots (1-6) + Live Validation (bounded scroll on compact/short screens) */}
+                  {showCauldronDetails && (
+                    <div className="space-y-1 max-h-[48px] sm:max-h-none [@media(max-height:680px)]:max-h-[48px] overflow-y-auto overscroll-contain pr-0.5">
+                      <div className="flex flex-wrap items-center gap-1">
+                        {Array.from({ length: 6 }).map((_, idx) => {
+                          const ing = cauldronIngredients[idx];
+                          if (!ing) {
+                            return (
+                              <span
+                                key={`empty-${idx}`}
+                                className="px-1.5 py-0.5 rounded-md border border-dashed border-[#83D9D1]/25 bg-[#091221]/45 text-[9px] sm:text-[10px] font-mono text-[#7890A8]"
+                              >
+                                {idx + 1}·libre
+                              </span>
+                            );
+                          }
+                          return (
+                            <span
+                              key={ing.id}
+                              data-testid={`cauldron-slot-${ing.id}`}
+                              className="inline-flex items-center gap-1 pl-1.5 pr-1 py-0.5 rounded-md bg-[#16304B] border border-[#83D9D1]/45 text-[10px] font-semibold text-[#F2EADB]"
+                            >
+                              <span
+                                className="w-2 h-2 rounded-full shrink-0 border border-white/50"
+                                style={{ backgroundColor: ing.liquidColor }}
+                              />
+                              <span className="truncate max-w-[78px] sm:max-w-[92px]">{getShortIngredientLabel(ing)}</span>
+                              <button
+                                type="button"
+                                onClick={() => onRemoveIngredientFromCauldron?.(ing.id)}
+                                data-testid={`cauldron-remove-${ing.id}`}
+                                className="text-[#CBD5E1] hover:text-[#FCA5A5] p-0.5 rounded"
+                                title={`Quitar ${ing.name} del caldero`}
+                                aria-label={`Quitar ${ing.name} del caldero`}
+                              >
+                                <X className="w-2.5 h-2.5" />
+                              </button>
+                            </span>
+                          );
+                        })}
+
+                        {cauldronIngredients.length > 0 && onClearCauldron && (
+                          <button
+                            type="button"
+                            onClick={onClearCauldron}
+                            data-testid="cauldron-clear-btn"
+                            className="ml-auto inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#1F2937]/75 hover:bg-[#7F1D1D]/70 border border-[#94A3B8]/30 text-[10px] text-[#E2E8F0]"
+                            title="Vaciar ingredientes de este horario"
+                          >
+                            <Trash2 className="w-2.5 h-2.5" />
+                            <span>Vaciar</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="text-[10px] sm:text-[11px] leading-snug">
+                        {cauldronHasConflicts ? (
+                          <div
+                            data-testid="cauldron-validation-msg"
+                            className="px-2 py-1 rounded-lg bg-[#7F1D1D]/55 border border-[#FCA5A5]/45 text-[#FEE2E2]"
+                          >
+                            <strong>Conflicto severo:</strong> {cauldronCompat.conflicts[0].reason}{' '}
+                            <span className="text-[#FDE68A]">
+                              💡 {cauldronCompat.conflicts[0].alternativeSolution}
+                            </span>
+                          </div>
+                        ) : cauldronHasModerate ? (
+                          <div
+                            data-testid="cauldron-validation-msg"
+                            className="px-2 py-1 rounded-lg bg-[#78350F]/55 border border-[#FCD34D]/45 text-[#FEF3C7]"
+                          >
+                            <strong>Precaución moderada:</strong> {cauldronCompat.moderateCautions[0].reason}{' '}
+                            <span className="text-[#BAE6FD]">
+                              💡 {cauldronCompat.moderateCautions[0].alternativeSolution}
+                            </span>
+                          </div>
+                        ) : cauldronMissingAmSpf ? (
+                          <div
+                            data-testid="cauldron-validation-msg"
+                            className="px-2 py-1 rounded-lg bg-[#78350F]/45 border border-[#FCD34D]/35 text-[#FEF3C7]"
+                          >
+                            <strong>Aviso AM:</strong> Falta fotoprotección SPF 50+ en tu fórmula de día.
+                          </div>
+                        ) : cauldronOtherWarnings.length > 0 ? (
+                          <div
+                            data-testid="cauldron-validation-msg"
+                            className="px-2 py-1 rounded-lg bg-[#1E3A5F]/65 border border-[#83D9D1]/35 text-[#E0F2FE]"
+                          >
+                            {cauldronOtherWarnings[0]}
+                          </div>
+                        ) : lastMixSummary ? (
+                          <div
+                            data-testid="cauldron-validation-msg"
+                            className={`px-2 py-1 rounded-lg border ${
+                              lastMixSummary.isHarmful
+                                ? 'bg-[#7F1D1D]/55 border-[#FCA5A5]/45 text-[#FEE2E2]'
+                                : lastMixSummary.isCaution
+                                  ? 'bg-[#78350F]/50 border-[#FCD34D]/40 text-[#FEF3C7]'
+                                  : 'bg-[#064E3B]/55 border-[#6EE7B7]/45 text-[#D1FAE5]'
+                            }`}
+                          >
+                            {lastMixSummary.text}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Row 4: Action Controls — Incorporate selected ingredient + Mix & Apply */}
+                  <div className="flex items-center justify-between gap-1.5 pt-0.5">
+                    {selectedIngMeta ? (
+                      (() => {
+                        const alreadyIn = cauldronIngredientIds.includes(selectedIngMeta.id);
+                        const isFull = cauldronIngredientIds.length >= 6 && !alreadyIn;
+                        return (
+                          <button
+                            type="button"
+                            disabled={isFull}
+                            onClick={() => {
+                              if (alreadyIn) {
+                                onRemoveIngredientFromCauldron?.(selectedIngMeta.id);
+                              } else {
+                                onAddIngredientToCauldron?.(selectedIngMeta);
+                              }
+                            }}
+                            data-testid="cauldron-incorporate-btn"
+                            className={`flex-1 min-w-0 py-1 sm:py-1.5 px-2 sm:px-2.5 rounded-lg text-[10px] sm:text-[11px] font-serif font-bold flex items-center justify-center gap-1 min-h-[30px] sm:min-h-[34px] transition-all ${
+                              alreadyIn
+                                ? 'bg-[#175B49]/90 hover:bg-[#8C3736] text-[#F2EADB] border border-[#6BBF9B]/55'
+                                : isFull
+                                  ? 'bg-[#1E293B] text-[#94A3B8] border border-[#475569] cursor-not-allowed'
+                                  : 'dt-btn-secondary-dark border-[#83D9D1]/65 text-[#F2EADB] hover:border-[#EBD08F]'
+                            }`}
+                          >
+                            <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                            <span className="truncate">
+                              {alreadyIn
+                                ? `Quitar ${getShortIngredientLabel(selectedIngMeta)}`
+                                : isFull
+                                  ? 'Caldero lleno (6/6)'
+                                  : `Incorporar ${getShortIngredientLabel(selectedIngMeta)}`}
+                            </span>
+                          </button>
+                        );
+                      })()
+                    ) : (
+                      <span className="text-[10px] sm:text-[11px] text-[#C8D4E3] italic truncate flex-1 min-w-0">
+                        Toca un activo abajo para incorporarlo
+                      </span>
+                    )}
+
+                    {onOpenRoutineBuilder && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundFx.playClick();
+                          onOpenRoutineBuilder();
+                        }}
+                        data-testid="cauldron-open-builder-btn"
+                        className="py-1 sm:py-1.5 px-2 sm:px-3 rounded-lg text-[10px] sm:text-[11px] font-serif font-bold flex items-center justify-center gap-1 min-h-[30px] sm:min-h-[34px] shrink-0 dt-btn-secondary-dark border-[#EBD08F]/45 text-[#F2EADB] hover:border-[#83D9D1]"
+                        title="Abrir Constructor de Rutinas AM y PM"
+                      >
+                        <FlaskConical className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-[#EBD08F]" />
+                        <span className="hidden md:inline">Constructor</span>
+                        <span className="md:hidden">Mesa</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={cauldronIngredients.length === 0}
+                      onClick={() => onMixCauldron?.()}
+                      data-testid="cauldron-mix-btn"
+                      className={`py-1 sm:py-1.5 px-2.5 sm:px-4 rounded-lg text-[10px] sm:text-[11px] font-serif font-bold flex items-center justify-center gap-1 sm:gap-1.5 min-h-[30px] sm:min-h-[34px] shrink-0 transition-all shadow-md ${
+                        cauldronIngredients.length === 0
+                          ? 'bg-[#1E293B]/80 text-[#64748B] border border-[#334155] cursor-not-allowed'
+                          : cauldronHasConflicts
+                            ? 'bg-gradient-to-b from-[#DC2626] to-[#991B1B] text-white border border-[#FCA5A5]/60 hover:brightness-110'
+                            : cauldronHasModerate
+                              ? 'bg-gradient-to-b from-[#D97706] to-[#B45309] text-white border border-[#FDE68A]/55 hover:brightness-110'
+                              : 'bg-gradient-to-b from-[#10B981] to-[#047857] text-white border border-[#6EE7B7]/60 hover:brightness-110'
+                      }`}
+                    >
+                      <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                      <span className="sm:hidden">Mezclar</span>
+                      <span className="hidden sm:inline">Mezclar y Aplicar</span>
+                    </button>
+                  </div>
+                </section>
               )}
+
+              <div>
+                <div
+                  className={`flex items-center justify-between dt-hud-glass border border-[#D4AC62]/50 px-2 sm:px-3 py-1 sm:py-1.5 shadow-[0_12px_28px_rgba(5,10,22,0.58)] ${
+                    !isShelfView || showShelfSlots ? 'rounded-t-xl border-b-0' : 'rounded-xl'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-between">
+                    <button
+                      type="button"
+                      onClick={handlePrevFamily}
+                      className="text-[#83D9D1] hover:text-[#F2EADB] p-1 shrink-0"
+                      title="Familia anterior en estante"
+                      aria-label="Familia anterior"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+
+                    <div className="flex items-center gap-1.5 sm:gap-2 text-xs font-serif font-bold text-[#F2EADB] min-w-0">
+                      <span
+                        className="inline-block w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: famMeta.colorHex }}
+                      />
+                      <span className="shrink-0">{famMeta.icon}</span>
+                      <span className="truncate">{famMeta.name}</span>
+                      {selectedIngMeta && selectedIngMeta.family === selectedFamily && (
+                        <span className="hidden sm:inline-flex items-center gap-1 ml-1 text-[11px] font-sans font-medium text-[#83D9D1] truncate max-w-[140px]">
+                          · {getShortIngredientLabel(selectedIngMeta)}
+                        </span>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleNextFamily}
+                      className="text-[#83D9D1] hover:text-[#F2EADB] p-1 shrink-0"
+                      title="Siguiente familia en estante"
+                      aria-label="Siguiente familia"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {activeMode === 'alquimia' && onOpenRoutineBuilder && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFx.playClick();
+                        onOpenRoutineBuilder();
+                      }}
+                      className="ml-1.5 sm:ml-2 dt-btn-primary px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-serif font-bold flex items-center gap-1 shrink-0 min-h-[28px] sm:min-h-[32px]"
+                      title="Abrir Constructor de Rutinas AM y PM"
+                    >
+                      <FlaskConical className="w-3 h-3" />
+                      <span className="hidden xs:inline">Rutinas AM/PM</span>
+                      <span className="xs:hidden">Rutinas</span>
+                    </button>
+                  )}
+
+                  {isShelfView && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFx.playClick();
+                        setShowShelfSlots((prev) => !prev);
+                      }}
+                      className="ml-2 pl-2 border-l border-[#83D9D1]/30 flex items-center gap-1 text-[11px] font-serif font-bold text-[#83D9D1] hover:text-[#F2EADB] shrink-0"
+                      title={showShelfSlots ? 'Ocultar accesos rápidos' : 'Mostrar accesos rápidos'}
+                    >
+                      <span>{showShelfSlots ? 'Ocultar' : 'Ranuras'}</span>
+                      {showShelfSlots ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
+                    </button>
+                  )}
+                </div>
+
+                {isShelfView && !showShelfSlots && (
+                  <p className="mt-1 text-center text-[11px] font-medium text-[#E8EEF5]/95 drop-shadow-[0_1px_3px_rgba(4,9,20,0.95)]">
+                    {selectedIngMeta
+                      ? `Seleccionado: ${selectedIngMeta.name} · Toca otro frasco o abre Ranuras`
+                      : 'Toca un frasco del estante · Mantén pulsado para ficha completa'}
+                  </p>
+                )}
+
+                {(!isShelfView || showShelfSlots) && (
+                  <div className="bg-[#0F1B2E]/92 backdrop-blur-md border border-[#D4AC62]/50 rounded-b-xl p-1 sm:p-2 shadow-2xl grid grid-cols-3 sm:grid-cols-6 gap-1 sm:gap-2">
+                    {Array.from({ length: 6 }).map((_, idx) => {
+                      const ing = familyIngredients[idx];
+                      const isSelectedSlot = !!ing && ing.id === selectedIngredientId;
+                      const isInCauldron = !!ing && cauldronIngredientIds.includes(ing.id);
+
+                      return (
+                        <button
+                          type="button"
+                          key={idx}
+                          disabled={!ing}
+                          data-testid={ing ? `ingredient-slot-${ing.id}` : undefined}
+                          onClick={() => {
+                            if (ing) {
+                              soundFx.playGlassChime();
+                              onSelectIngredientSlot(ing);
+                            }
+                          }}
+                          className={`relative rounded-lg border flex flex-col items-center justify-center p-0.5 sm:p-1.5 transition-all min-h-[32px] sm:min-h-[54px] ${
+                            isSelectedSlot
+                              ? 'bg-gradient-to-b from-[#29475A] to-[#1A3147] border-[#D4AC62] ring-1 ring-[#83D9D1]/65 shadow-md'
+                              : ing
+                                ? 'bg-[#17263E]/90 border-[#B9ACDF]/32 hover:border-[#83D9D1]/70'
+                                : 'bg-[#0C1525]/55 border-[#29475A]/35 opacity-45 cursor-default'
+                          }`}
+                          title={ing ? `${ing.name} - ${ing.whatItDoes}` : 'Ranura vacía'}
+                        >
+                          {ing ? (
+                            <>
+                              {isInCauldron && (
+                                <CheckCircle2
+                                  className="absolute top-1 right-1 w-3 h-3 text-[#6BBF9B]"
+                                  aria-label="En el caldero"
+                                />
+                              )}
+                              <div
+                                className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full shadow-xs mb-0.5 border border-white/50 shrink-0"
+                                style={{ backgroundColor: ing.liquidColor }}
+                              />
+                              <span className="text-[10px] sm:text-[11px] font-serif font-bold text-[#F2EADB] text-center leading-tight line-clamp-1 truncate w-full">
+                                {getShortIngredientLabel(ing)}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-[10px] text-[#7890A8] font-mono tabular-nums">
+                              {idx + 1}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </>
           )}
         </div>

@@ -23,10 +23,12 @@ import {
   sanitizeRoutineDraft,
   isCustomizedRoutineFormula,
 } from './components/RoutineBuilderMode';
+import { buildRoutineApplicationPayload } from './utils/routineFormulation';
 import { SkinEvolutionModal } from './components/SkinEvolutionModal';
 import {
   SkinState,
   calculateSkinHealthScore,
+  evaluateRoutineCompatibility,
   HistoricalEra,
   HistoricalTreatment,
   HISTORICAL_ERAS,
@@ -288,6 +290,12 @@ export default function App() {
   const [flaskLiquidColor, setFlaskLiquidColor] = useState<string>('#0EA5E9');
   const [isFlaskDanger, setIsFlaskDanger] = useState<boolean>(false);
   const [isFlaskSuccess, setIsFlaskSuccess] = useState<boolean>(false);
+  const mixPulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [lastMixSummary, setLastMixSummary] = useState<{
+    text: string;
+    isHarmful: boolean;
+    isCaution: boolean;
+  } | null>(null);
 
   const [selectedFamily, setSelectedFamily] = useState<ChemicalFamilyId>('acidos');
   const [selectedIngredientId, setSelectedIngredientId] = useState<string | null>(null);
@@ -503,6 +511,7 @@ export default function App() {
     setShowRoutineBuilder(false);
     setRoutineDraft(createDefaultRoutineDraft());
     setRoutineBuilderResetKey((k) => k + 1);
+    setLastMixSummary(null);
     setShowTimeline(false);
     setShowGrimoire(false);
     setShowBadges(false);
@@ -547,13 +556,25 @@ export default function App() {
     evolutionProfile?: ExposureProfile
   ) => {
     if (liquidCol) setFlaskLiquidColor(liquidCol);
+    if (mixPulseTimerRef.current) {
+      clearTimeout(mixPulseTimerRef.current);
+      mixPulseTimerRef.current = null;
+    }
     if (isHarmful) {
+      setIsFlaskSuccess(false);
       setIsFlaskDanger(true);
-      setTimeout(() => setIsFlaskDanger(false), 2400);
+      mixPulseTimerRef.current = setTimeout(() => {
+        setIsFlaskDanger(false);
+        mixPulseTimerRef.current = null;
+      }, 2400);
       soundFx.playWarning();
     } else {
+      setIsFlaskDanger(false);
       setIsFlaskSuccess(true);
-      setTimeout(() => setIsFlaskSuccess(false), 2400);
+      mixPulseTimerRef.current = setTimeout(() => {
+        setIsFlaskSuccess(false);
+        mixPulseTimerRef.current = null;
+      }, 2400);
       soundFx.playSuccess();
     }
 
@@ -754,19 +775,163 @@ export default function App() {
     );
   };
 
+  const showRoutineBuilderRef = useRef<boolean>(showRoutineBuilder);
+  showRoutineBuilderRef.current = showRoutineBuilder;
+
   const handleUpdateBuilderFlaskState = useCallback(
     (liquidColor: string, isDanger: boolean, isSuccess: boolean) => {
-      if (!showRoutineBuilder) return;
+      if (mixPulseTimerRef.current) return;
       setFlaskLiquidColor(liquidColor);
+      if (!showRoutineBuilderRef.current) return;
       setIsFlaskDanger(isDanger);
       setIsFlaskSuccess(isSuccess);
     },
-    [showRoutineBuilder]
+    []
   );
 
   const handleRoutineDraftChange = useCallback((nextDraft: RoutineBuilderDraft) => {
     setRoutineDraft(nextDraft);
   }, []);
+
+  const syncFlaskColorFromDraft = useCallback((draftSnapshot: RoutineBuilderDraft) => {
+    const activeIds = draftSnapshot.routinesByTiming[draftSnapshot.timing];
+    const lastIng =
+      activeIds.length > 0
+        ? DETAILED_INGREDIENTS.find((i) => i.id === activeIds[activeIds.length - 1])
+        : undefined;
+    setFlaskLiquidColor(lastIng?.liquidColor ?? '#0EA5E9');
+  }, []);
+
+  const handleSwitchCauldronTiming = useCallback(
+    (nextTiming: 'AM' | 'PM') => {
+      if (routineDraft.timing === nextTiming) return;
+      const nextDraft: RoutineBuilderDraft = {
+        ...routineDraft,
+        timing: nextTiming,
+      };
+      setRoutineDraft(nextDraft);
+      syncFlaskColorFromDraft(nextDraft);
+      setLastMixSummary(null);
+
+      const nextIds = nextDraft.routinesByTiming[nextTiming];
+      const check = evaluateRoutineCompatibility(nextIds, nextTiming);
+      if (check.conflicts.length > 0) {
+        setMentorSpeech(
+          `⚠️ ¡Atención al caldero (${nextTiming})! ${check.conflicts[0].reason} 💡 ${check.conflicts[0].alternativeSolution}`
+        );
+      } else if (check.moderateCautions.length > 0) {
+        setMentorSpeech(
+          `📋 Precaución moderada (${nextTiming}): ${check.moderateCautions[0].reason} 💡 ${check.moderateCautions[0].alternativeSolution}`
+        );
+      } else if (nextIds.length === 0) {
+        setMentorSpeech(
+          `⚗️ Horario ${nextTiming} seleccionado (0/6 activos). Selecciona ingredientes e incorpóralos al caldero.`
+        );
+      }
+    },
+    [routineDraft, syncFlaskColorFromDraft]
+  );
+
+  const handleAddIngredientToCauldron = useCallback(
+    (ing: RoutineIngredient) => {
+      const timing = routineDraft.timing;
+      const currentIds = routineDraft.routinesByTiming[timing];
+      setSelectedIngredientId(ing.id);
+      setSelectedFamily(ing.family);
+      setDiscoveredIngredientIds((prev) => (prev.includes(ing.id) ? prev : [...prev, ing.id]));
+
+      if (currentIds.includes(ing.id)) {
+        setMentorSpeech(`⚗️ ${ing.name} ya está dentro del caldero (${timing}).`);
+        return;
+      }
+      if (currentIds.length >= 6) {
+        soundFx.playWarning();
+        setMentorSpeech(
+          `⚠️ El caldero tiene capacidad máxima para 6 activos en el horario ${timing}.`
+        );
+        return;
+      }
+
+      soundFx.playLiquidPour();
+      const nextList = [...currentIds, ing.id];
+      const nextDraft: RoutineBuilderDraft = {
+        ...routineDraft,
+        routinesByTiming: {
+          ...routineDraft.routinesByTiming,
+          [timing]: nextList,
+        },
+      };
+      setRoutineDraft(nextDraft);
+      setFlaskLiquidColor(ing.liquidColor);
+      setLastMixSummary(null);
+
+      const check = evaluateRoutineCompatibility(nextList, timing);
+      if (check.conflicts.length > 0) {
+        setMentorSpeech(
+          `⚠️ Conflicto severo en caldero (${timing}): ${check.conflicts[0].reason} 💡 ${check.conflicts[0].alternativeSolution}`
+        );
+      } else if (check.moderateCautions.length > 0) {
+        setMentorSpeech(
+          `📋 Precaución moderada (${timing}): ${check.moderateCautions[0].reason} 💡 ${check.moderateCautions[0].alternativeSolution}`
+        );
+      } else {
+        setMentorSpeech(
+          `⚗️ Incorporaste ${ing.name} al caldero (${timing}: ${nextList.length}/6). Pulsa «Mezclar y Aplicar» o toca el caldero 3D.`
+        );
+      }
+    },
+    [routineDraft]
+  );
+
+  const handleRemoveIngredientFromCauldron = useCallback(
+    (ingId: string) => {
+      const timing = routineDraft.timing;
+      const nextList = routineDraft.routinesByTiming[timing].filter((id) => id !== ingId);
+      soundFx.playClick();
+      const nextDraft: RoutineBuilderDraft = {
+        ...routineDraft,
+        routinesByTiming: {
+          ...routineDraft.routinesByTiming,
+          [timing]: nextList,
+        },
+      };
+      setRoutineDraft(nextDraft);
+      syncFlaskColorFromDraft(nextDraft);
+      setLastMixSummary(null);
+
+      const check = evaluateRoutineCompatibility(nextList, timing);
+      if (check.conflicts.length > 0) {
+        setMentorSpeech(
+          `⚠️ Conflicto severo (${timing}): ${check.conflicts[0].reason}`
+        );
+      } else if (check.moderateCautions.length > 0) {
+        setMentorSpeech(
+          `📋 Precaución moderada (${timing}): ${check.moderateCautions[0].reason}`
+        );
+      } else {
+        setMentorSpeech(
+          `⚗️ Ingrediente retirado del caldero (${timing}: ${nextList.length}/6 espacios ocupados).`
+        );
+      }
+    },
+    [routineDraft, syncFlaskColorFromDraft]
+  );
+
+  const handleClearCauldron = useCallback(() => {
+    const timing = routineDraft.timing;
+    soundFx.playClick();
+    const nextDraft: RoutineBuilderDraft = {
+      ...routineDraft,
+      routinesByTiming: {
+        ...routineDraft.routinesByTiming,
+        [timing]: [],
+      },
+    };
+    setRoutineDraft(nextDraft);
+    setFlaskLiquidColor('#0EA5E9');
+    setLastMixSummary(null);
+    setMentorSpeech(`⚗️ Caldero ${timing} vaciado (0/6). Selecciona nuevos activos para formular.`);
+  }, [routineDraft]);
 
   const handleApplyRoutineBuilder = (
     delta: Partial<SkinState>,
@@ -793,6 +958,10 @@ export default function App() {
       );
     }
 
+    const timingLabel = routineMeta?.timing ?? 'AM';
+    const compatCheck = evaluateRoutineCompatibility(routineMeta?.ingredientIds ?? [], timingLabel);
+    const hasCaution = !isHarmful && compatCheck.moderateCautions.length > 0;
+
     const isCustomizedFormula = isCustomizedRoutineFormula(routineMeta);
     const unlockedNow =
       !isHarmful &&
@@ -804,15 +973,29 @@ export default function App() {
     }
 
     const effectiveScore = alreadyApplied ? 0 : scoreGain;
-    const timingLabel = routineMeta?.timing ?? 'AM';
-    const repeatNote = alreadyApplied ? ' (Fórmula ya registrada en este horario · efecto aplicado)' : '';
+    const scoreTag =
+      effectiveScore > 0
+        ? ` (+${effectiveScore} pts)`
+        : effectiveScore < 0
+          ? ` (${effectiveScore} pts)`
+          : '';
+    const repeatNote = alreadyApplied ? ' (Fórmula ya registrada en este horario · 0 pts extra)' : '';
     const customizeNote =
-      !isHarmful && !isCustomizedFormula && !unlockedBadges.includes('maestro_formulador')
+      !isHarmful && !hasCaution && !isCustomizedFormula && !unlockedBadges.includes('maestro_formulador')
         ? ' Personaliza la fórmula (añade o cambia activos, o formula en PM) para desbloquear Maestro Formulador.'
         : '';
+
     const feedback = isHarmful
-      ? `⚠️ Rutina ${timingLabel} con incompatibilidad molecular.${repeatNote}`
-      : `🧪 Rutina ${timingLabel} aplicada al rostro (${sortedIds.length} activos).${repeatNote}${customizeNote}`;
+      ? `⚠️ Rutina ${timingLabel} con incompatibilidad severa${scoreTag}: irritación elevada y barrera comprometida.${repeatNote}`
+      : hasCaution
+        ? `📋 Rutina ${timingLabel} aplicada con precaución moderada${scoreTag}: irritación leve reversible; alternar noches o sumar soporte calmante mejora la tolerancia.${repeatNote}`
+        : `🧪 Rutina ${timingLabel} aplicada al rostro (${sortedIds.length} activos)${scoreTag}.${repeatNote}${customizeNote}`;
+
+    setLastMixSummary({
+      text: feedback,
+      isHarmful,
+      isCaution: hasCaution,
+    });
 
     handleApplyDelta(
       delta,
@@ -821,6 +1004,27 @@ export default function App() {
       liquidColor,
       feedback,
       getRoutineProfile(timingLabel, routineMeta?.ingredientIds ?? [], isHarmful, currentEra.id)
+    );
+  };
+
+  const handleMixCauldron = () => {
+    const timing = routineDraft.timing;
+    const activeIds = routineDraft.routinesByTiming[timing];
+    if (activeIds.length === 0) {
+      soundFx.playWarning();
+      setMentorSpeech(
+        `⚗️ El caldero (${timing}) está vacío. Incorpora al menos un ingrediente antes de mezclar.`
+      );
+      return;
+    }
+    const payload = buildRoutineApplicationPayload(activeIds, timing);
+    handleApplyRoutineBuilder(
+      payload.delta,
+      payload.isHarmful,
+      payload.scoreGain,
+      payload.particleType,
+      payload.currentLiquidColor,
+      payload.routineMeta
     );
   };
 
@@ -859,6 +1063,23 @@ export default function App() {
         onRotateEra={handleRotateEra}
         onPerspectiveChange={(p) => setActivePerspective(p)}
         onFamilyChange={(fam) => setSelectedFamily(fam)}
+        onTapCauldron={() => {
+          if (activeMode === 'alquimia') {
+            soundFx.playClick();
+            syncFlaskColorFromDraft(routineDraft);
+            setShowRoutineBuilder(true);
+          } else {
+            soundFx.playLiquidPour();
+            setMentorSpeech(
+              activeMode === 'historia'
+                ? '🏺 En Modo Historia, selecciona un recipiente de la época para simular su preparado o cambia a Alquimia para abrir el constructor de rutinas.'
+                : '🔬 En Modo Mitos, toca los objetos caseros de la mesa para analizarlos o cambia a Alquimia para abrir el constructor de rutinas.'
+            );
+          }
+        }}
+        onAddIngredientToCauldron={handleAddIngredientToCauldron}
+        onRemoveIngredientFromCauldron={handleRemoveIngredientFromCauldron}
+        cauldronIngredientIds={routineDraft.routinesByTiming[routineDraft.timing]}
         className="absolute inset-0 z-0"
       />
 
@@ -883,6 +1104,7 @@ export default function App() {
             );
           } else if (mode === 'alquimia') {
             setActivePerspective('experimentacion');
+            syncFlaskColorFromDraft(routineDraft);
             setMentorSpeech('🧪 Modo Alquimia Moderna: explora las 7 familias químicas y formula rutinas seguras.');
           } else if (mode === 'mitos') {
             setActivePerspective('analisis');
@@ -906,6 +1128,13 @@ export default function App() {
           soundFx.playClick();
           setShowRoutineBuilder(true);
         }}
+        routineDraft={routineDraft}
+        onSwitchCauldronTiming={handleSwitchCauldronTiming}
+        onAddIngredientToCauldron={handleAddIngredientToCauldron}
+        onRemoveIngredientFromCauldron={handleRemoveIngredientFromCauldron}
+        onClearCauldron={handleClearCauldron}
+        onMixCauldron={handleMixCauldron}
+        lastMixSummary={lastMixSummary}
         onTapMentor={() => {
           soundFx.playClick();
           if (activeMode === 'historia') {
@@ -977,6 +1206,10 @@ export default function App() {
         onClick={() => {
           soundFx.playClick();
           setShowRoutineBuilder(false);
+          if (!mixPulseTimerRef.current) {
+            setIsFlaskDanger(false);
+            setIsFlaskSuccess(false);
+          }
         }}
       >
         <div
@@ -1005,6 +1238,10 @@ export default function App() {
               onClick={() => {
                 soundFx.playClick();
                 setShowRoutineBuilder(false);
+                if (!mixPulseTimerRef.current) {
+                  setIsFlaskDanger(false);
+                  setIsFlaskSuccess(false);
+                }
               }}
               className="shrink-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#1C2E49] hover:bg-[#243B5C] border border-[#83D9D1]/30 text-xs font-semibold text-[#F2EADB] transition-colors min-h-[36px]"
               aria-label="Cerrar constructor de rutinas"
@@ -1016,6 +1253,7 @@ export default function App() {
 
           <RoutineBuilderMode
             key={routineBuilderResetKey}
+            draft={routineDraft}
             initialDraft={routineDraft}
             onDraftChange={handleRoutineDraftChange}
             onApplyRoutine={handleApplyRoutineBuilder}
@@ -1023,6 +1261,14 @@ export default function App() {
             onStartRoutineQuiz={handleStartRoutineQuiz}
             onOpenGrimoire={() => setShowGrimoire(true)}
             hasUnlockedBadge={unlockedBadges.includes('maestro_formulador')}
+            lastMixSummary={lastMixSummary}
+            onCloseToLab={() => {
+              setShowRoutineBuilder(false);
+              if (!mixPulseTimerRef.current) {
+                setIsFlaskDanger(false);
+                setIsFlaskSuccess(false);
+              }
+            }}
             className="flex-1 min-h-0"
           />
         </div>

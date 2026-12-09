@@ -3,6 +3,8 @@ build/
 dist/
 coverage/
 .DS_Store
+Thumbs.db
+server.js
 *.log
 .env*
 !.env.example

@@ -137,6 +137,10 @@ interface Direct3DLabProps {
   onRotateEra: () => void;
   onPerspectiveChange: (p: CameraPerspective) => void;
   onFamilyChange?: (family: ChemicalFamilyId) => void;
+  onTapCauldron?: () => void;
+  onAddIngredientToCauldron?: (ingredient: RoutineIngredient) => void;
+  onRemoveIngredientFromCauldron?: (ingredientId: string) => void;
+  cauldronIngredientIds?: string[];
   className?: string;
 }
 
@@ -191,6 +195,10 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
   onRotateEra,
   onPerspectiveChange,
   onFamilyChange,
+  onTapCauldron,
+  onAddIngredientToCauldron,
+  onRemoveIngredientFromCauldron,
+  cauldronIngredientIds = [],
   className = '',
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -210,6 +218,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
     onRotateEra,
     onPerspectiveChange,
     onFamilyChange,
+    onTapCauldron,
   });
   callbacksRef.current = {
     onSelectIngredient,
@@ -223,6 +232,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
     onRotateEra,
     onPerspectiveChange,
     onFamilyChange,
+    onTapCauldron,
   };
 
   const skinStateRef = useRef<SkinState>(skinState);
@@ -453,7 +463,12 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
     orbitOffsetRef.current = { x: 0, y: 0, z: 0 };
     applyPerspectiveFraming(activePerspective);
     skinSpiritRigRef.current?.setAnalysisMode(activePerspective === 'analisis');
-  }, [activePerspective, applyPerspectiveFraming]);
+    if (activePerspective === 'experimentacion' && selectedShelfItemRef.current) {
+      shelvesRigRef.current?.selectSlot(null);
+      setSelectedShelfItem(null);
+      aimSpiritAtAnchor(null);
+    }
+  }, [activePerspective, applyPerspectiveFraming, aimSpiritAtAnchor]);
 
   // Apply Authentic Historical Era Environment: Architecture, Furniture, Workbench, Mixing Vessel, Tabletop Props & Lighting
   const applyEraEnvironment = useCallback(
@@ -3573,7 +3588,12 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
       const anchor = shelvesRigRef.current.getAnchorBySlotId(slotId);
       if (anchor) {
         shelvesRigRef.current.selectSlot(slotId);
-        setSelectedShelfItem(anchor.payload);
+        if (
+          activePerspectiveRef.current !== 'experimentacion' &&
+          activePerspectiveRef.current !== 'analisis'
+        ) {
+          setSelectedShelfItem(anchor.payload);
+        }
         aimSpiritAtAnchor(slotId);
 
         if (prevId !== selectedIngredientId && !wasDirectShelfTap) {
@@ -3806,7 +3826,10 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
         cb.onInspectMyth(entry.data);
       } else if (entry.type === 'caldero') {
         soundFx.playLiquidPour();
-        cb.onPerspectiveChange('experimentacion');
+        if (activePerspectiveRef.current !== 'experimentacion') {
+          cb.onPerspectiveChange('experimentacion');
+        }
+        cb.onTapCauldron?.();
       } else if (entry.type === 'head') {
         soundFx.playClick();
         aimSpiritAtAnchor(null);
@@ -3852,8 +3875,10 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
         onWheel={handleWheel}
       />
 
-      {/* Compact Contextual Educational Card clamped inside safe viewport zone */}
-      {selectedShelfItem && (
+      {/* Compact Contextual Educational Card clamped inside safe viewport zone (only in shelf/panoramic views) */}
+      {selectedShelfItem &&
+        activePerspective !== 'experimentacion' &&
+        activePerspective !== 'analisis' && (
         <div
           ref={floatingLabelRef}
           className="absolute top-0 left-0 z-20 pointer-events-auto w-[276px] max-w-[calc(100vw-88px)] rounded-xl dt-hud-glass border border-[#83D9D1]/50 ring-1 ring-inset ring-[#B9ACDF]/20 px-3 py-2.5 shadow-[0_16px_38px_rgba(4,9,20,0.65)] text-[#F2EADB]"
@@ -3964,16 +3989,38 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
                 {selectedIng.incompatibleWith}
                 {selectedIng.requiresSunscreenNextDay ? ' · Requiere SPF de día.' : ''}
               </p>
-              <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                {activeMode === 'alquimia' && onAddIngredientToCauldron && (() => {
+                  const inCauldron = cauldronIngredientIds.includes(selectedIng.id);
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (inCauldron) {
+                          onRemoveIngredientFromCauldron?.(selectedIng.id);
+                        } else {
+                          onAddIngredientToCauldron(selectedIng);
+                        }
+                      }}
+                      className={`w-full py-1.5 px-2.5 rounded-lg text-[11px] font-serif font-bold min-h-[34px] transition-colors ${
+                        inCauldron
+                          ? 'bg-[#175B49]/90 hover:bg-[#8C3736] text-[#F2EADB] border border-[#6BBF9B]/55'
+                          : 'dt-btn-primary'
+                      }`}
+                    >
+                      {inCauldron ? '✓ En el caldero · Quitar' : '+ Incorporar al caldero'}
+                    </button>
+                  );
+                })()}
                 <button
                   type="button"
                   onClick={() => {
                     soundFx.playClick();
                     callbacksRef.current.onExplainIngredient?.(selectedIng);
                   }}
-                  className="dt-btn-primary flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-serif font-bold min-h-[34px]"
+                  className="dt-btn-secondary-dark flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-serif font-bold min-h-[34px]"
                 >
-                  Consultar a Alquimio
+                  Alquimio
                 </button>
                 <button
                   type="button"

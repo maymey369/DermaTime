@@ -89,6 +89,7 @@ export const IngredientShelvesDrawer: React.FC<IngredientShelvesDrawerProps> = (
             return (
               <button
                 key={fam.id}
+                data-testid={`drawer-family-${fam.id}`}
                 onClick={() => {
                   setSelectedFamily(fam.id);
                   soundFx.playClick();
@@ -172,6 +173,7 @@ export const IngredientShelvesDrawer: React.FC<IngredientShelvesDrawerProps> = (
                 </button>
 
                 <button
+                  data-testid={isAdded ? `drawer-ing-remove-${ing.id}` : `drawer-ing-add-${ing.id}`}
                   onClick={() => {
                     soundFx.playClick();
                     if (isAdded) {

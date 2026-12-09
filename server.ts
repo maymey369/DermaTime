@@ -138,7 +138,8 @@ app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
 });
 
 // Initialize Gemini SDK solely on the server with telemetry header
-const apiKey = process.env.GEMINI_API_KEY?.trim();
+const rawApiKey = process.env.GEMINI_API_KEY?.trim();
+const apiKey = rawApiKey && rawApiKey !== 'MY_GEMINI_API_KEY' ? rawApiKey : undefined;
 let ai: GoogleGenAI | null = null;
 if (apiKey) {
   ai = new GoogleGenAI({
@@ -374,6 +375,9 @@ app.use('/api', (_req: Request, res: Response) => {
 async function startServer() {
   const entryName = path.basename(__filename);
   const isCompiledProdEntry = entryName === 'server.mjs' || entryName === 'server.js';
+  if (isCompiledProdEntry && !process.env.NODE_ENV) {
+    process.env.NODE_ENV = 'production';
+  }
   const isProd = process.env.NODE_ENV === 'production' || isCompiledProdEntry;
 
   if (!isProd) {
@@ -391,13 +395,16 @@ async function startServer() {
         ? candidateFromCwd
         : path.resolve(__dirname, 'dist');
     app.use(express.static(distPath));
-    app.get('*', (_req: Request, res: Response) => {
-      res.sendFile(path.resolve(distPath, 'index.html'));
+    app.get('*', (req: Request, res: Response) => {
+      if (path.extname(req.path)) {
+        return res.status(404).end();
+      }
+      return res.sendFile(path.resolve(distPath, 'index.html'));
     });
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`DermaTime server running on http://0.0.0.0:${PORT}`);
+    console.log(`DermaTime server running on http://localhost:${PORT} (0.0.0.0:${PORT})`);
   });
 }
 
