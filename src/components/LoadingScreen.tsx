@@ -17,6 +17,17 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onLoaded }) => {
   const reducedMotion = usePrefersReducedMotion();
   const loadedCalledRef = useRef<boolean>(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onLoadedRef = useRef<() => void>(onLoaded);
+  onLoadedRef.current = onLoaded;
+
+  // Cleanup exit timer exclusively on unmount
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -29,7 +40,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onLoaded }) => {
           clearInterval(interval);
           if (timerRef.current) clearTimeout(timerRef.current);
           timerRef.current = setTimeout(() => {
-            onLoaded();
+            onLoadedRef.current();
           }, 240);
           return 100;
         }
@@ -45,7 +56,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onLoaded }) => {
         setProgress(100);
         if (timerRef.current) clearTimeout(timerRef.current);
         timerRef.current = setTimeout(() => {
-          onLoaded();
+          onLoadedRef.current();
         }, 200);
       }
     }, 4500);
@@ -53,9 +64,8 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onLoaded }) => {
     return () => {
       clearInterval(interval);
       clearTimeout(safetyTimer);
-      if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [onLoaded]);
+  }, []);
 
   const pct = Math.min(100, progress);
 

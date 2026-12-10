@@ -154,7 +154,7 @@ export const IngredientFlipCard: React.FC<IngredientFlipCardProps> = ({
             <button
               type="button"
               onClick={handleFlip}
-              className="text-xs font-semibold text-[#29475A] hover:text-[#17243A] flex items-center gap-1.5 py-2 px-1 underline underline-offset-4"
+              className="dt-touch-target-40 text-xs font-semibold text-[#29475A] hover:text-[#17243A] flex items-center gap-1.5 py-2 px-1 underline underline-offset-4 min-h-[40px]"
             >
               <RotateCw className="w-3.5 h-3.5" />
               <span>Química y riesgo</span>
@@ -167,7 +167,7 @@ export const IngredientFlipCard: React.FC<IngredientFlipCardProps> = ({
                   e.stopPropagation();
                   onAddToFlask(ingredient);
                 }}
-                className={`py-2 px-4 rounded-full text-xs font-serif font-bold flex items-center gap-1.5 min-h-[38px] ${
+                className={`py-2 px-4 rounded-full text-xs font-serif font-bold flex items-center gap-1.5 min-h-[40px] ${
                   isInFlask ? 'dt-btn-spirit' : 'dt-btn-primary'
                 }`}
               >
@@ -191,7 +191,7 @@ export const IngredientFlipCard: React.FC<IngredientFlipCardProps> = ({
               <button
                 type="button"
                 onClick={handleFlip}
-                className="text-xs font-semibold text-[#83D9D1] hover:text-white flex items-center gap-1 py-1 px-1"
+                className="dt-touch-target-40 text-xs font-semibold text-[#83D9D1] hover:text-white flex items-center gap-1 py-1 px-1.5 min-h-[40px]"
               >
                 <RotateCw className="w-3 h-3" />
                 <span>Anverso</span>
@@ -222,7 +222,7 @@ export const IngredientFlipCard: React.FC<IngredientFlipCardProps> = ({
             <button
               type="button"
               onClick={handleFlip}
-              className="text-xs font-serif font-bold text-[#D4AC62] hover:text-white underline underline-offset-4 py-1"
+              className="dt-touch-target-40 text-xs font-serif font-bold text-[#D4AC62] hover:text-white underline underline-offset-4 py-1 min-h-[40px] flex items-center"
             >
               Volver al frente
             </button>

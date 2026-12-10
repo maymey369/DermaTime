@@ -70,8 +70,14 @@ import {
   SkinImpactDiagram,
 } from './components/ui/EditorialIllustrations';
 import { Atom, ShieldCheck, FlaskConical, X } from 'lucide-react';
+import { ALL_BADGES } from './components/BadgesModal';
 
 const PROGRESS_STORAGE_KEY = 'dermatime_progress_v1';
+
+const IS_DEBUG_MODE =
+  typeof window !== 'undefined' &&
+  (new URLSearchParams(window.location.search).get('debug') === '1' ||
+   new URLSearchParams(window.location.search).has('debug'));
 
 const INITIAL_SKIN_STATE: SkinState = {
   hydration: 65,
@@ -165,10 +171,16 @@ function validateQuizResults(rawResults: unknown): Record<string, EraQuizResult>
       typeof item.bestScore === 'number' && Number.isFinite(item.bestScore)
         ? Math.max(0, Math.round(item.bestScore))
         : 0;
+    const defaultTotal =
+      key === 'mitos'
+        ? MYTHS_QUIZ_QUESTION_COUNT
+        : key === 'rutina'
+        ? ROUTINE_QUIZ_QUESTION_COUNT
+        : ERA_QUIZ_QUESTION_COUNT;
     const totalQuestions =
       typeof item.totalQuestions === 'number' && Number.isFinite(item.totalQuestions)
         ? Math.max(1, Math.round(item.totalQuestions))
-        : 5;
+        : defaultTotal;
     const passed =
       typeof item.passed === 'boolean'
         ? item.passed
@@ -579,6 +591,84 @@ export default function App() {
       // ignore
     }
     setMentorSpeech('¡Partida reiniciada! Bienvenido de nuevo al laboratorio.');
+  };
+
+  const handleDebugCompleteCampaign = () => {
+    const allEraIds = HISTORICAL_ERAS.map((e) => e.id);
+    const allTreatmentIds = HISTORICAL_ERAS.flatMap((e) => e.treatments.map((t) => t.id));
+    const allRewards = HISTORICAL_ERAS.map((e) => e.mission.rewardTitle);
+    const allBadgeIds = ALL_BADGES.map((b) => b.id);
+    const allIngredientIds = DETAILED_INGREDIENTS.map((i) => i.id);
+    const allMythIds = MODERN_MYTHS.map((m) => m.id);
+
+    const fullQuizResults: Record<string, EraQuizResult> = {};
+    for (const era of HISTORICAL_ERAS) {
+      fullQuizResults[era.id] = {
+        bestScore: ERA_QUIZ_QUESTION_COUNT,
+        totalQuestions: ERA_QUIZ_QUESTION_COUNT,
+        passed: true,
+      };
+    }
+    fullQuizResults.mitos = {
+      bestScore: MYTHS_QUIZ_QUESTION_COUNT,
+      totalQuestions: MYTHS_QUIZ_QUESTION_COUNT,
+      passed: true,
+    };
+    fullQuizResults.rutina = {
+      bestScore: ROUTINE_QUIZ_QUESTION_COUNT,
+      totalQuestions: ROUTINE_QUIZ_QUESTION_COUNT,
+      passed: true,
+    };
+
+    const optimalSkin: SkinState = {
+      hydration: 90,
+      irritation: 5,
+      blemishes: 0,
+      hyperpigmentation: 5,
+      oiliness: 45,
+      barrierHealth: 95,
+    };
+    skinStateRef.current = optimalSkin;
+    setSkinState(optimalSkin);
+    setScore((prev) => Math.max(prev, 850));
+    setVisitedEraIds(allEraIds);
+    setTestedTreatmentIds(allTreatmentIds);
+    setCompletedMissionEraIds(allEraIds);
+    setUnlockedRewards(allRewards);
+    setQuizResults(fullQuizResults);
+    setUnlockedBadges(allBadgeIds);
+    setDiscoveredIngredientIds(allIngredientIds);
+    setAppliedIngredientIds(allIngredientIds);
+    setTestedMythIds(allMythIds);
+    setInvestigatedMythIds(allMythIds);
+    setDoubtedMythIds(allMythIds);
+    setAppliedMythReplacementIds(allMythIds);
+    setRedFlagsLessonSeen(true);
+    setAppliedRoutineKeys([
+      'rutina_basica_am',
+      'rutina_basica_pm',
+      'rutina_antiacne_am',
+      'rutina_antiacne_pm',
+    ]);
+
+    setInspectingIngredient(null);
+    setInspectingMyth(null);
+    setShowTrendDetector(false);
+    setShowRoutineBuilder(false);
+    setShowTimeline(false);
+    setShowGrimoire(false);
+    setShowBadges(false);
+    setShowEvolution(false);
+    setShowSettings(false);
+    setShowTutorial(false);
+    setActiveQuiz(null);
+
+    setEndingPresented(true);
+    setShowResults(true);
+    soundFx.playSuccess();
+    setMentorSpeech(
+      '🏆 ¡Campaña completada al 100%! Has dominado las cinco épocas, la química cosmética y el Detector de Tendencias. Descubre el desenlace final de tu laboratorio.'
+    );
   };
 
   const handleSharedIngredientSelect = (ingId: string | null, openMentorBubble: boolean = false) => {
@@ -1700,6 +1790,17 @@ export default function App() {
         currentEraId={currentEra.id}
         onClose={() => setShowEvolution(false)}
       />
+
+      {IS_DEBUG_MODE && (
+        <button
+          type="button"
+          onClick={handleDebugCompleteCampaign}
+          className="fixed bottom-2 left-2 z-40 px-3 py-1.5 rounded-lg bg-[#8C2B29]/90 hover:bg-[#A83230] border border-[#EBD08F]/80 text-[#FAF3E3] text-xs font-mono font-bold shadow-2xl backdrop-blur-md transition-all flex items-center gap-1.5 pointer-events-auto min-h-[36px]"
+          title="Atajo de prueba: marca completada la campaña y abre el Desenlace de Campaña"
+        >
+          <span>Completar campaña (prueba)</span>
+        </button>
+      )}
     </div>
   );
 }

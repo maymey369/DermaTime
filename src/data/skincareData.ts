@@ -706,9 +706,9 @@ export function evaluateRoutineCompatibility(rawSelectedIds: string[], timing: '
 // ----------------- HISTORICAL ERAS -----------------
 export type QuizQuestionType = 'comprension' | 'situacion' | 'verdadero_falso';
 
-export const ERA_QUIZ_QUESTION_COUNT = 8;
-export const ROUTINE_QUIZ_QUESTION_COUNT = 8;
-export const MYTHS_QUIZ_QUESTION_COUNT = 10;
+export const ERA_QUIZ_QUESTION_COUNT = 6;
+export const ROUTINE_QUIZ_QUESTION_COUNT = 6;
+export const MYTHS_QUIZ_QUESTION_COUNT = 8;
 export const QUIZ_PASS_THRESHOLD = 0.7;
 
 export interface QuizQuestion {
@@ -2331,6 +2331,7 @@ export interface RedFlagsLesson {
   intro: string;
   signals: RedFlagSignal[];
   closingTip: string;
+  medicalAdvice?: string;
 }
 
 export const RED_FLAGS_LESSON: RedFlagsLesson = {
@@ -2374,6 +2375,8 @@ export const RED_FLAGS_LESSON: RedFlagsLesson = {
   ],
   closingTip:
     'Regla del Maestro Alquimio: dudar de una promesa mágica no te quita puntos; te protege la piel y te convierte en investigador científico.',
+  medicalAdvice:
+    'Ante cualquier duda sobre tu piel, habla con un adulto y consulta a un dermatólogo.',
 };
 
 export interface ModernMyth {
@@ -2404,6 +2407,7 @@ export interface ModernMyth {
     recoveryDelta: Partial<SkinState>;
   };
   safeReplacementOptions: MythAlternativeOption[];
+  sources?: { name: string; url: string }[];
 }
 
 export const MODERN_MYTHS: ModernMyth[] = [
@@ -2458,6 +2462,10 @@ export const MODERN_MYTHS: ModernMyth[] = [
         feedback: 'Los aceites y jugos de cítricos crudos también irritan y pueden manchar la piel con el sol.',
       },
     ],
+    sources: [
+      { name: 'American Academy of Dermatology (AAD)', url: 'https://www.aad.org' },
+      { name: 'Mayo Clinic', url: 'https://www.mayoclinic.org' },
+    ],
   },
   {
     id: 'mito_tomate',
@@ -2509,6 +2517,10 @@ export const MODERN_MYTHS: ModernMyth[] = [
         isCorrect: false,
         feedback: 'Dejar comida húmeda horas en el rostro irrita la epidermis y puede ensuciar la almohada con microbios.',
       },
+    ],
+    sources: [
+      { name: 'American Academy of Dermatology (AAD)', url: 'https://www.aad.org' },
+      { name: 'Mayo Clinic', url: 'https://www.mayoclinic.org' },
     ],
   },
   {
@@ -2562,6 +2574,10 @@ export const MODERN_MYTHS: ModernMyth[] = [
         feedback: 'Apretarlo empuja la inflamación hacia dentro y el alcohol puro reseca y aumenta el riesgo de cicatriz.',
       },
     ],
+    sources: [
+      { name: 'American Academy of Dermatology (AAD)', url: 'https://www.aad.org' },
+      { name: 'Mayo Clinic', url: 'https://www.mayoclinic.org' },
+    ],
   },
   {
     id: 'mito_bicarbonato',
@@ -2613,6 +2629,10 @@ export const MODERN_MYTHS: ModernMyth[] = [
         isCorrect: true,
         feedback: '¡Acertaste! El BHA entra suavemente en el poro graso a pH biocompatible y evita raspar la piel.',
       },
+    ],
+    sources: [
+      { name: 'American Academy of Dermatology (AAD)', url: 'https://www.aad.org' },
+      { name: 'National Health Service (NHS)', url: 'https://www.nhs.uk' },
     ],
   },
   {
@@ -2666,6 +2686,10 @@ export const MODERN_MYTHS: ModernMyth[] = [
         feedback: 'Eso convertiría una pasta casi inofensiva en una mezcla ácida irritante y peligrosa al sol.',
       },
     ],
+    sources: [
+      { name: 'American Academy of Dermatology (AAD)', url: 'https://www.aad.org' },
+      { name: 'Academia Española de Dermatología y Venereología (AEDV)', url: 'https://aedv.es' },
+    ],
   },
   {
     id: 'mito_azucar_friccion',
@@ -2717,6 +2741,10 @@ export const MODERN_MYTHS: ModernMyth[] = [
         isCorrect: false,
         feedback: 'Frotar todos los días destruye el escudo de lípidos y deja la cara roja y tirante.',
       },
+    ],
+    sources: [
+      { name: 'American Academy of Dermatology (AAD)', url: 'https://www.aad.org' },
+      { name: 'Mayo Clinic', url: 'https://www.mayoclinic.org' },
     ],
   },
   {
@@ -2770,6 +2798,10 @@ export const MODERN_MYTHS: ModernMyth[] = [
         feedback: 'La cebolla también libera compuestos azufrados irritantes que hacen llorar y arder la piel facial.',
       },
     ],
+    sources: [
+      { name: 'American Academy of Dermatology (AAD)', url: 'https://www.aad.org' },
+      { name: 'Mayo Clinic', url: 'https://www.mayoclinic.org' },
+    ],
   },
   {
     id: 'mito_vinagre_tonico',
@@ -2821,6 +2853,10 @@ export const MODERN_MYTHS: ModernMyth[] = [
         isCorrect: false,
         feedback: 'Sumar dos ácidos de cocina sin control destruye la barrera cutánea y causa irritación grave.',
       },
+    ],
+    sources: [
+      { name: 'American Academy of Dermatology (AAD)', url: 'https://www.aad.org' },
+      { name: 'Mayo Clinic', url: 'https://www.mayoclinic.org' },
     ],
   },
   {
@@ -2874,6 +2910,10 @@ export const MODERN_MYTHS: ModernMyth[] = [
         feedback: '¡Excelente! Disuelve el sebo oxidado sin tirones dolorosos ni pegamentos hechos para papel.',
       },
     ],
+    sources: [
+      { name: 'American Academy of Dermatology (AAD)', url: 'https://www.aad.org' },
+      { name: 'Academia Española de Dermatología y Venereología (AEDV)', url: 'https://aedv.es' },
+    ],
   },
 ];
 
@@ -2884,9 +2924,9 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
       '¿Por qué el jugo de limón puro en la cara es peligroso cuando te da el sol?',
     options: [
       'Porque su acidez irrita la piel y causa quemaduras con luz UV',
-      'Porque su grasa natural tapona los poros durante varias semanas',
-      'Porque convierte el sudor en sal sólida pegada a las mejillas',
-      'Porque bloquea el paso del aire hasta resecar toda la piel sana',
+      'Porque sus azúcares fermentan al calor y alimentan bacterias',
+      'Porque su vitamina C sin estabilizar tapona los poros grasos',
+      'Porque deshidrata el sudor y neutraliza cualquier filtro UV',
     ],
     correctIndex: 0,
     explanation:
@@ -2897,10 +2937,10 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       '¿Qué le ocurre a la piel si te frotas bicarbonato de sodio con agua?',
     options: [
-      'Se hidrata mejor gracias a un pH muy alto de nivel nueve',
+      'Equilibra su manto lipídico gracias a sus sales minerales',
       'Pierde su acidez protectora y sus granos rasgan la barrera',
-      'Cierra los poros para siempre y frena toda la grasa',
-      'Fabrica ceramidas nuevas en menos de cinco minutos',
+      'Disuelve el exceso de sebo cerrando los poros de la nariz',
+      'Elimina las manchas oscuras al oxigenar la capa epidérmica',
     ],
     correctIndex: 1,
     explanation:
@@ -2911,10 +2951,10 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       '¿Por qué no conviene poner pasta de dientes sobre un grano para secarlo?',
     options: [
-      'Porque lleva protector solar que mancha la almohada de noche',
-      'Porque hidrata tanto el grano que lo hace crecer más rápido',
+      'Porque su flúor activo alimenta a las bacterias inflamatorias',
+      'Porque sella la humedad interna e impide la exfoliación sana',
       'Porque tiene mentol, espuma y abrasivos que irritan la piel',
-      'Porque solo funciona si se mezcla antes con sal marina',
+      'Porque neutraliza las defensas y reseca los lípidos del poro',
     ],
     correctIndex: 2,
     explanation:
@@ -2925,10 +2965,10 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       '¿Qué alternativa moderna sustituye con seguridad a los exfoliantes caseros de azúcar y café?',
     options: [
-      'Frotar sal gruesa de cocina con unas gotas de limón fresco',
-      'Usar tres cepillos duros distintos cada mañana en la ducha',
-      'Aplicar pasta dental mentolada sobre toda la zona T',
-      'Usar ácidos suaves testados como Ácido Láctico o PHA',
+      'Masajear cáscara de nuez molida con aceite de coco virgen',
+      'Aplicar alcohol desnaturalizado con aceite de árbol de té',
+      'Frotar bicarbonato disuelto en infusión de té verde tibio',
+      'Usar exfoliantes suaves testados como Ácido Láctico o PHA',
     ],
     correctIndex: 3,
     explanation:
@@ -2940,9 +2980,9 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
       '¿Cuál es la verdad honesta sobre la mascarilla casera de arroz hervido?',
     options: [
       'No daña si es fresca, pero tampoco borra arrugas como prometen',
-      'Quema la epidermis al instante igual que el jugo de limón',
-      'Penetra hasta la dermis profunda y cambia el ADN en dos días',
-      'Sustituye por completo al protector solar durante todo el verano',
+      'Elimina las líneas de expresión al tensar la piel con almidón',
+      'Es sumamente tóxica porque sus almidones queman la piel facial',
+      'Aclara manchas profundas para siempre si se deja toda la noche',
     ],
     correctIndex: 0,
     explanation:
@@ -2953,10 +2993,10 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       '¿Qué pasa si pones ajo crudo machacado directamente sobre un grano en el rostro?',
     options: [
-      'Hidrata la mejilla con ceramidas naturales sin ningún olor',
+      'Seca el grano de forma segura gracias a su antibiótico vegetal',
       'Sus compuestos picantes pueden causar ardor y quemadura química',
-      'Cierra los poros al instante y bloquea los rayos del sol',
-      'Funciona mejor si además se mezcla con vinagre de manzana',
+      'Absorbe todo el exceso de sebo sin alterar la barrera cutánea',
+      'Previene marcas oscuras al estimular la producción de colágeno',
     ],
     correctIndex: 1,
     explanation:
@@ -2967,10 +3007,10 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Si quieres bajar la rojez y el brillo de la cara en lugar de frotarte tomate crudo, ¿qué ingrediente funciona mejor?',
     options: [
-      'Bicarbonato puro disuelto en agua tibia de la llave',
-      'Niacinamida al 5% formulada para respetar la barrera',
-      'Azúcar morena mezclada con posos de café muy finos',
-      'Vinagre de manzana sin diluir aplicado con algodón',
+      'Tónico con alcohol astringente y cristales de mentol fuerte',
+      'Niacinamida al 5% formulada para respetar la barrera cutánea',
+      'Mascarilla secante de arcilla con unas gotas de limón puro',
+      'Loción de hamamelis puro sin diluir aplicada cada tres horas',
     ],
     correctIndex: 1,
     explanation:
@@ -2981,10 +3021,10 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       '¿Qué cuatro señales ayudan a reconocer un consejo falso en redes sociales?',
     options: [
-      'Usa envase reciclable, cuesta barato, huele bien y lleva agua',
-      'Lo explica un médico, cita estudios, pide paciencia y usa SPF',
+      'Tiene pocos comentarios, dura más de un minuto y no lleva música',
+      'Usa términos en latín, viene en frasco de vidrio y no tiene olor',
       'Promete milagro en un día, usa cocina, sin fuentes y vende algo',
-      'Tiene pocos likes, dura diez minutos, usa letras azules y calma',
+      'Muestra fotos borrosas, habla con calma y no muestra el producto',
     ],
     correctIndex: 2,
     explanation:
@@ -2995,10 +3035,10 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Un vídeo dice que te frotes limón en la cara y luego salgas al sol, ¿qué pasa?',
     options: [
-      'Tu piel se aclara rápido y queda protegida todo el día',
-      'El limón bloquea los rayos UV como un filtro solar natural',
-      'Sufres irritación, quemaduras y manchas oscuras por el sol',
-      'Los poros se cierran al instante sin ninguna molestia',
+      'Tu piel se aclara rápido y queda protegida durante todo el día',
+      'El zumo cítrico bloquea los rayos UV igual que un filtro solar',
+      'Sufres irritación, quemaduras y manchas oscuras al recibir sol',
+      'Se secan los granos de raíz sin dejar ninguna molestia visible',
     ],
     correctIndex: 2,
     explanation:
@@ -3010,9 +3050,9 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
       'Un amigo tiene un grano antes de una fiesta y quiere taparlo toda la noche con pasta de dientes. ¿Qué le recomiendas?',
     options: [
       'Que use un parche hidrocoloide o ácido salicílico suave',
-      'Que use pasta con mucha menta para dormir más fresco',
-      'Que frote bicarbonato encima después de la pasta dental',
-      'Que aplique jugo de tomate crudo sobre la pasta seca',
+      'Que lo desinfecte con alcohol puro antes de ir a dormir',
+      'Que frote hielo directo durante quince minutos seguidos',
+      'Que apriete la lesión y ponga loción secante con perfume',
     ],
     correctIndex: 0,
     explanation:
@@ -3023,10 +3063,10 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Un vídeo promete eliminar puntos negros de raíz frotando bicarbonato en la nariz. Si lo pruebas, ¿qué notarás?',
     options: [
-      'Piel muy hidratada, flexible y sin ningún enrojecimiento',
-      'Tirantez, escozor, descamación y la piel más irritada',
-      'Desaparición mágica de todos los poros para siempre',
-      'Aumento inmediato de la protección frente al viento frío',
+      'Suavidad momentánea, pero poros más obstruidos horas después',
+      'Tirantez, escozor, descamación y la piel notablemente irritada',
+      'Menos brillo graso durante días sin alterar el manto lipídico',
+      'Limpieza total del poro sin ninguna pérdida de humedad natural',
     ],
     correctIndex: 1,
     explanation:
@@ -3037,10 +3077,10 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Tu prima prepara un tarro de crema de arroz hervido y quiere guardarlo dos semanas en el baño. ¿Qué peligro corre?',
     options: [
-      'El arroz se endurece y se vuelve un filtro solar mineral',
-      'La mezcla cambia de color azul al tocar el aire fresco',
-      'El tarro pierde olor pero sigue perfecto para dos meses',
-      'Pueden crecer hongos y bacterias y darle infección o granos',
+      'Que el almidón fermente en ácidos exfoliantes demasiado potentes',
+      'Que pierda sus vitaminas activas pero siga estéril en el cuarto',
+      'Que solo se espese por evaporación y baste con añadir agua tibia',
+      'Que proliferen hongos o bacterias y causen infecciones o brotes',
     ],
     correctIndex: 3,
     explanation:
@@ -3051,10 +3091,10 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Ves un reto viral que usa pegamento escolar negro para arrancar puntos negros de la nariz. ¿Qué ocurre realmente?',
     options: [
-      'Limpia el poro para siempre sin tocar la barrera sana',
-      'Arranca células sanas, irrita la nariz y no limpia profundo',
-      'Aporta ceramidas suaves iguales que una crema hidratante',
-      'Cambia el color de los poros para que desaparezcan hoy',
+      'Extrae toxinas acumuladas y contrae el poro de forma definitiva',
+      'Arranca células sanas, irrita la piel y no desobstruye de verdad',
+      'Desinfecta los poros gracias a los polímeros activos del frasco',
+      'Emula un peeling químico suave retirando solo la grasa excesiva',
     ],
     correctIndex: 1,
     explanation:
@@ -3065,10 +3105,10 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Alguien publica: "¡Tónico de vinagre puro = piel nueva mañana, compra mi enlace antes de que se agote!". ¿Cuántas señales de alerta ves?',
     options: [
-      'Ninguna, porque el vinagre de manzana es natural y barato',
-      'Solo una, porque el vídeo tiene muchísimos me gusta',
-      'Varias: promete un día, usa cocina, sin fuentes y vende algo',
-      'Ninguna, si lo aplicas con un algodón limpio antes de dormir',
+      'Ninguna: el vinagre es un fermento orgánico natural y económico',
+      'Solo una: la prisa de venta, ya que el truco casero está probado',
+      'Varias: promete un día, usa comida, no cita fuentes y vende algo',
+      'Dos señales: que huele muy ácido y que no tiene registro europeo',
     ],
     correctIndex: 2,
     explanation:
@@ -3079,7 +3119,7 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'El tomate crudo sobre la cara sustituye al protector solar si te lo pones quince minutos antes de salir.',
     options: [
-      'Verdadero: el color rojo del tomate bloquea la luz ultravioleta',
+      'Verdadero: sus antioxidantes rojos actúan como filtro UV natural',
       'Falso: su acidez puede irritar y no aporta protección solar real',
     ],
     correctIndex: 1,
@@ -3091,7 +3131,7 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'El vinagre de manzana sin diluir es un buen tónico diario porque la piel sana también es ligeramente ácida.',
     options: [
-      'Verdadero: cuanto más fuerte sea el ácido casero, mejor limpia',
+      'Verdadero: iguala el pH de la piel y frena bacterias infecciosas',
       'Falso: su pH es demasiado bajo y puede quemar e irritar el rostro',
     ],
     correctIndex: 1,
@@ -3103,8 +3143,8 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Muchos retos virales de comida en la cara repiten ideas antiguas de Egipto, Roma o el Renacimiento cuando no había ciencia dermatológica.',
     options: [
-      'Verdadero: la desinformación estética recicla mitos muy antiguos',
-      'Falso: todos los retos de comida nacieron recién el año pasado',
+      'Verdadero: la desinformación actual recicla recetas del pasado',
+      'Falso: en la antigüedad solo usaban bálsamos botánicos seguros',
     ],
     correctIndex: 0,
     explanation:
@@ -3115,8 +3155,8 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'El ácido salicílico al 1–2% bien formulado limpia el poro mejor y con más seguridad que frotar bicarbonato.',
     options: [
-      'Verdadero: actúa dentro del poro sin desequilibrar el pH sano',
-      'Falso: raspar con polvo de bicarbonato es siempre más suave',
+      'Verdadero: penetra en el poro graso sin alterar el manto ácido',
+      'Falso: cualquier activo sintético daña más que una sal casera',
     ],
     correctIndex: 0,
     explanation:
@@ -3127,10 +3167,10 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Viste un vídeo donde mezclan vinagre, bicarbonato y limón para una mascarilla milagrosa. ¿Qué haces primero al ver esto?',
     options: [
-      'Probarla inmediatamente en la frente durante toda la noche',
-      'Ignorarla por completo al notar las señales de desinformación',
-      'Prepararla con agua tibia y frotarla fuerte con un cepillo',
-      'Guardarla en la nevera dos días antes de aplicarla en frío',
+      'Hacer una prueba en la mano creyendo que el test casero la valida',
+      'Descartarla al identificar ingredientes de cocina sin pH regulado',
+      'Añadir aceite de oliva para calmar la efervescencia del preparado',
+      'Colar la mezcla tibia para reducir la potencia de los componentes',
     ],
     correctIndex: 1,
     explanation:
@@ -3141,10 +3181,10 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Un reto viral aconseja frotar ajo crudo contra el acné, igual que hacían en boticas antiguas. ¿Por qué es un error hoy?',
     options: [
-      'Porque el ajo crudo libera sustancias irritantes que queman la piel fina',
-      'Porque el ajo contiene metales pesados tóxicos idénticos al kohl egipcio',
-      'Porque el olor atrae insectos que transmiten bacterias al rostro',
-      'Porque el ajo neutraliza por completo los efectos de la crema hidratante',
+      'Porque el ajo crudo libera sustancias azufradas que queman la epidermis',
+      'Porque la alicina vegetal produce resistencia microbiana en pocas horas',
+      'Porque tapona el canal sebáceo impidiendo la oxigenación de los tejidos',
+      'Porque altera las ceramidas protectoras al reaccionar con el sebo facial',
     ],
     correctIndex: 0,
     explanation:
@@ -3155,10 +3195,10 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Por qué combinar zumo de limón con vinagre puro y salir al sol quema la piel con tanta severidad?',
     options: [
-      'Porque el vidrio del frasco reacciona con la luz ultravioleta',
-      'Porque se suman dos ácidos agresivos que aumentan el daño solar',
-      'Porque el líquido se vuelve radiactivo al evaporarse el agua',
-      'Porque los aceites vegetales tapan los poros por completo',
+      'Porque el calor solar concentra los azúcares cítricos en la piel',
+      'Porque se suman dos ácidos agresivos que potencian el daño solar',
+      'Porque el vinagre oxida la melanina dejando la cara desprotegida',
+      'Porque la mezcla sella los poros impidiendo la sudoración normal',
     ],
     correctIndex: 1,
     explanation:
@@ -3169,10 +3209,10 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Una influencer con miles de likes asegura que la pasta dental seca los granos porque mata microbios. ¿Cómo evalúas su consejo?',
     options: [
-      'Un truco dermatológico infalible para usar cada noche sin falta',
-      'Un remedio antiguo comprobado por papiros médicos del Nilo',
-      'Un error casero que irrita con abrasivos y deja manchas oscuras',
-      'Una alternativa perfecta para sustituir el protector solar diario',
+      'Un truco casero válido si se usa pasta blanca sin blanqueadores',
+      'Un método inofensivo que solo seca la capa externa de la lesión',
+      'Un error dañino que irrita con abrasivos y deja manchas oscuras',
+      'Un recurso seguro si la pasta dental contiene extracto de menta',
     ],
     correctIndex: 2,
     explanation:
@@ -3183,8 +3223,8 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       '¿Los retos de belleza actuales en redes sociales suelen reciclar mitos muy antiguos sin base científica?',
     options: [
-      'Verdadero: la desinformación estética recicla recetas caseras históricas',
-      'Falso: todos los retos virales nacieron recientemente con internet',
+      'Verdadero: muchos trucos virales repiten recetas de épocas pasadas',
+      'Falso: los trucos caseros con comida nacieron solo en redes de hoy',
     ],
     correctIndex: 0,
     explanation:

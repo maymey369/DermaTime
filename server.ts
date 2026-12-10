@@ -30,7 +30,9 @@ const MAX_CONTEXT_LENGTH = 200;
 const MAX_QUESTION_LENGTH = MAX_MENTOR_QUESTION_LENGTH;
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX_REQUESTS = 20;
+// Límite aumentado a 60 consultas por minuto por IP para permitir el uso simultáneo
+// en aulas o talleres educativos donde múltiples estudiantes comparten la misma red Wi-Fi.
+const RATE_LIMIT_MAX_REQUESTS = 60;
 const RATE_LIMIT_MAX_KEYS = 2000;
 
 interface RateLimitBucket {

@@ -698,7 +698,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
                 data-testid="builder-timing-am"
                 aria-pressed={timing === 'AM'}
                 onClick={() => handleSwitchTiming('AM')}
-                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all min-h-[32px] ${
+                className={`dt-touch-target-40 flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all min-h-[34px] ${
                   timing === 'AM'
                     ? 'dt-btn-primary font-serif'
                     : 'text-[#C8D4E3] hover:text-white'
@@ -712,7 +712,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
                 data-testid="builder-timing-pm"
                 aria-pressed={timing === 'PM'}
                 onClick={() => handleSwitchTiming('PM')}
-                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all min-h-[32px] ${
+                className={`dt-touch-target-40 flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all min-h-[34px] ${
                   timing === 'PM'
                     ? 'bg-gradient-to-b from-[#6D48B8] to-[#523196] text-white border border-[#B9ACDF]/60 shadow-sm font-serif'
                     : 'text-[#C8D4E3] hover:text-white'
@@ -727,7 +727,7 @@ export const RoutineBuilderMode: React.FC<RoutineBuilderModeProps> = ({
             <button
               type="button"
               onClick={onOpenGrimoire}
-              className="dt-btn-secondary-dark py-1 px-2.5 sm:px-3 rounded-xl text-xs font-serif font-bold flex items-center gap-1.5 min-h-[34px]"
+              className="dt-btn-secondary-dark py-1.5 px-2.5 sm:px-3 rounded-xl text-xs font-serif font-bold flex items-center gap-1.5 min-h-[40px]"
               title="Abrir Grimorio de Tarjetas"
               aria-label="Abrir Grimorio de Tarjetas"
             >

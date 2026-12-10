@@ -85,7 +85,7 @@ export const IngredientShelvesDrawer: React.FC<IngredientShelvesDrawerProps> = (
               setSelectedFamily('todas');
               soundFx.playClick();
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-serif font-bold shrink-0 transition-all whitespace-nowrap min-h-[34px] ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-serif font-bold shrink-0 transition-all whitespace-nowrap min-h-[40px] ${
               selectedFamily === 'todas'
                 ? 'dt-btn-primary'
                 : 'bg-[#1A2B44]/85 text-[#D8E2EE] border border-[#83D9D1]/20 hover:border-[#D4AC62]/60 hover:text-[#FAF3E3]'
@@ -107,7 +107,7 @@ export const IngredientShelvesDrawer: React.FC<IngredientShelvesDrawerProps> = (
                   setSelectedFamily(fam.id);
                   soundFx.playClick();
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-serif font-bold shrink-0 transition-all flex items-center gap-1.5 whitespace-nowrap min-h-[34px] ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-serif font-bold shrink-0 transition-all flex items-center gap-1.5 whitespace-nowrap min-h-[40px] ${
                   isSelected
                     ? 'dt-btn-primary'
                     : 'bg-[#1A2B44]/85 text-[#D8E2EE] border border-[#83D9D1]/20 hover:border-[#D4AC62]/60 hover:text-[#FAF3E3]'
@@ -199,7 +199,7 @@ export const IngredientShelvesDrawer: React.FC<IngredientShelvesDrawerProps> = (
                   <button
                     type="button"
                     onClick={() => onInspectCard(ing)}
-                    className="dt-btn-secondary-parchment text-xs font-serif font-bold flex items-center gap-1 px-2.5 py-1 rounded-lg min-h-[32px]"
+                    className="dt-btn-secondary-parchment text-xs font-serif font-bold flex items-center gap-1 px-2.5 py-1.5 rounded-lg min-h-[40px]"
                   >
                     <BookOpen className="w-3 h-3 text-[#5C4216]" aria-hidden="true" />
                     <span>Ver Tarjeta ↷</span>
@@ -216,7 +216,7 @@ export const IngredientShelvesDrawer: React.FC<IngredientShelvesDrawerProps> = (
                         onAddIngredient(ing);
                       }
                     }}
-                    className={`py-1 px-3 rounded-lg text-xs font-serif font-bold flex items-center gap-1.5 min-h-[32px] ${
+                    className={`py-1.5 px-3 rounded-lg text-xs font-serif font-bold flex items-center gap-1.5 min-h-[40px] ${
                       isAdded ? 'dt-btn-danger-soft' : 'dt-btn-spirit'
                     }`}
                   >

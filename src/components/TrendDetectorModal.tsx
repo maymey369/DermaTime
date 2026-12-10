@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  ExternalLink,
   Eye,
   FlaskConical,
   Heart,
@@ -404,6 +405,31 @@ export const TrendDetectorModal: React.FC<TrendDetectorModalProps> = ({
                     ✦ Dato curioso: {myth.curiousFact}
                   </p>
                 </div>
+
+                {myth.sources && myth.sources.length > 0 && (
+                  <div className="rounded-xl bg-[#0B1523] border border-[#5E8299]/35 p-3.5 space-y-2">
+                    <div className="text-xs font-serif font-bold uppercase tracking-wider text-[#A8C7DC] flex items-center gap-1.5">
+                      <ExternalLink className="w-3.5 h-3.5 text-[#83D9D1]" />
+                      <span>Fuentes para saber más</span>
+                    </div>
+                    <ul className="space-y-1.5">
+                      {myth.sources.map((src, idx) => (
+                        <li key={idx} className="flex items-center gap-2 text-xs">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#83D9D1]" />
+                          <a
+                            href={src.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#83D9D1] hover:text-[#B5F2E4] underline transition-colors inline-flex items-center gap-1"
+                          >
+                            <span>{src.name}</span>
+                            <ExternalLink className="w-3 h-3 shrink-0 opacity-70" />
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             )}
           </section>
@@ -619,9 +645,14 @@ export const TrendDetectorModal: React.FC<TrendDetectorModalProps> = ({
       </div>
 
       <div className="rounded-xl bg-[#173A38] border border-[#6BBF9B]/55 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <p className="text-xs sm:text-[13px] text-[#DDF2EA] leading-relaxed">
-          <strong className="text-[#83D9D1]">✦ {RED_FLAGS_LESSON.closingTip}</strong>
-        </p>
+        <div className="space-y-1">
+          <p className="text-xs sm:text-[13px] text-[#DDF2EA] leading-relaxed">
+            <strong className="text-[#83D9D1]">✦ {RED_FLAGS_LESSON.closingTip}</strong>
+          </p>
+          <p className="text-xs sm:text-[13px] text-[#B5DFD4] font-medium">
+            {RED_FLAGS_LESSON.medicalAdvice || 'Ante cualquier duda sobre tu piel, habla con un adulto y consulta a un dermatólogo.'}
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => {

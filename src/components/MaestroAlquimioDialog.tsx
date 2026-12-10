@@ -143,7 +143,7 @@ export const MaestroAlquimioDialog: React.FC<MaestroAlquimioDialogProps> = ({
                 onConsultMixing();
               }}
               disabled={isConsulting}
-              className="dt-btn-spirit text-xs font-serif font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5 disabled:opacity-50"
+              className="dt-touch-target-40 dt-btn-spirit text-xs font-serif font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 disabled:opacity-50 min-h-[36px]"
             >
               {isConsulting ? (
                 <>
@@ -199,7 +199,7 @@ export const MaestroAlquimioDialog: React.FC<MaestroAlquimioDialogProps> = ({
             key={idx}
             onClick={() => handleAsk(q)}
             disabled={isAsking}
-            className="dt-btn-secondary-parchment text-xs font-medium px-2.5 py-1 rounded-lg shrink-0 truncate max-w-[230px]"
+            className="dt-touch-target-40 dt-btn-secondary-parchment text-xs font-medium px-2.5 py-1.5 rounded-lg shrink-0 truncate max-w-[230px] min-h-[36px]"
           >
             {q}
           </button>
@@ -246,7 +246,7 @@ export const MaestroAlquimioDialog: React.FC<MaestroAlquimioDialogProps> = ({
             type="submit"
             disabled={!userQuestion.trim() || isAsking}
             aria-label="Enviar pregunta al Maestro Alquimio"
-            className="dt-btn-secondary-dark py-1.5 px-3 rounded-lg text-xs font-serif font-bold flex items-center gap-1 disabled:opacity-40 shrink-0 min-h-[34px]"
+            className="dt-btn-secondary-dark py-1.5 px-3 rounded-lg text-xs font-serif font-bold flex items-center gap-1 disabled:opacity-40 shrink-0 min-h-[40px]"
           >
             {isAsking ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Send className="w-3.5 h-3.5" aria-hidden="true" />}
             <span className="hidden sm:inline">Preguntar</span>

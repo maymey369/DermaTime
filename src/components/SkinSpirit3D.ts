@@ -130,7 +130,8 @@ export function createSkinSpiritRig(options: SpiritRigOptions): SkinSpiritRig {
     sheenColor: new THREE.Color(0xcbe8ff),
     iridescence: 0.58,
     iridescenceIOR: 1.33,
-    iridescenceThicknessRange: [180, 500],
+    iridescenceThicknessMinimum: 180,
+    iridescenceThicknessMaximum: 500,
     envMapIntensity: 0.62,
   });
 

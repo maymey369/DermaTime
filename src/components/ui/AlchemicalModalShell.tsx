@@ -128,7 +128,7 @@ export const AlchemicalModalShell: React.FC<AlchemicalModalShellProps> = ({
               }}
               aria-label={closeLabel}
               title={closeLabel}
-              className="min-w-[36px] min-h-[36px] sm:min-w-[40px] sm:min-h-[40px] w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#192840]/80 hover:bg-[#29475A] border border-[#B9ACDF]/28 hover:border-[#83D9D1]/70 text-[#DCE4EE] hover:text-white flex items-center justify-center transition-all focus-visible:outline-2 focus-visible:outline-[#83D9D1]"
+              className="min-w-[40px] min-h-[40px] w-10 h-10 rounded-full bg-[#192840]/80 hover:bg-[#29475A] border border-[#B9ACDF]/28 hover:border-[#83D9D1]/70 text-[#DCE4EE] hover:text-white flex items-center justify-center transition-all focus-visible:outline-2 focus-visible:outline-[#83D9D1]"
             >
               <X className="w-4 h-4" />
             </button>

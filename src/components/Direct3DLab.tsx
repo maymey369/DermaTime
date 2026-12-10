@@ -79,6 +79,8 @@ const _bloomLayerMask = (() => {
   return layers;
 })();
 
+const SHOW_MODEL_DIAGNOSTICS = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('debug');
+
 function computeResponsiveCameraFraming(
   perspective: CameraPerspective,
   width: number,
@@ -4688,7 +4690,7 @@ export const Direct3DLab: React.FC<Direct3DLabProps> = ({
       })()}
 
       {/* Scenario-accurate GLB diagnostic badge (desktop lg+ only so tablet/mobile bottom HUD stays clear) */}
-      {!webglUnavailable && (
+      {!webglUnavailable && SHOW_MODEL_DIAGNOSTICS && (
       <div className="hidden lg:flex flex-col items-end gap-1 absolute bottom-2 right-2 z-20 pointer-events-auto">
         {showDiagDetails && (
           <div className="w-72 rounded-xl dt-hud-glass border border-[#83D9D1]/40 p-3 text-xs text-[#E8EEF5] shadow-2xl space-y-1">

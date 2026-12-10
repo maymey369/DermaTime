@@ -52,7 +52,7 @@ export const FlipCardModal: React.FC<FlipCardModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Cerrar ficha de ingrediente"
-            className="text-amber-200 hover:text-white font-bold bg-[#1A130B]/90 px-3 py-1.5 rounded-full border border-amber-400 text-xs shadow-md min-h-[36px]"
+            className="text-amber-200 hover:text-white font-bold bg-[#1A130B]/90 px-3.5 py-2 rounded-full border border-amber-400 text-xs shadow-md min-h-[40px] flex items-center justify-center"
           >
             Cerrar ✕
           </button>
