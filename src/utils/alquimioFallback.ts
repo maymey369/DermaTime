@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { MODERN_MYTHS, ModernMyth } from '../data/skincareData';
+
 export const MAX_MENTOR_QUESTION_LENGTH = 300;
 export const ALQUIMIO_EDUCATIONAL_DISCLAIMER = 'Esto es un juego educativo, no reemplaza a un médico';
 export const ALQUIMIO_LOCAL_SOURCE_LABEL = 'Respuesta del grimorio (sin conexión a la IA)';
@@ -10,6 +12,84 @@ export const ALQUIMIO_LOCAL_SOURCE_LABEL = 'Respuesta del grimorio (sin conexió
 // Unicode-safe Spanish word boundaries (standard \b breaks around accented characters like á, é, í, ó, ú, ñ)
 const WORD_START = '(?:^|[^a-záéíóúüñ0-9_])';
 const WORD_END = '(?=$|[^a-záéíóúüñ0-9_])';
+
+interface MythMatcher {
+  mythId: string;
+  regex: RegExp;
+}
+
+const MYTH_MATCHERS: MythMatcher[] = [
+  {
+    mythId: 'mito_limon',
+    regex: new RegExp(`${WORD_START}(?:lim[oó]n(?:es)?|c[ií]trico[s]?)${WORD_END}`, 'i'),
+  },
+  {
+    mythId: 'mito_tomate',
+    regex: new RegExp(`${WORD_START}tomate[s]?${WORD_END}`, 'i'),
+  },
+  {
+    mythId: 'mito_pasta_dental',
+    regex: new RegExp(`${WORD_START}(?:pasta (?:dental|de dientes)|dent[ií]frico[s]?)${WORD_END}`, 'i'),
+  },
+  {
+    mythId: 'mito_bicarbonato',
+    regex: new RegExp(`${WORD_START}bicarbonato(?: de sodio)?${WORD_END}`, 'i'),
+  },
+  {
+    mythId: 'mito_arroz_casero',
+    regex: new RegExp(`${WORD_START}arroz(?:es)?${WORD_END}`, 'i'),
+  },
+  {
+    mythId: 'mito_azucar_friccion',
+    regex: new RegExp(`${WORD_START}(?:az[uú]car(?:es)?|caf[eé](?: molido)?)${WORD_END}`, 'i'),
+  },
+  {
+    mythId: 'mito_ajo_granos',
+    regex: new RegExp(`${WORD_START}ajo[s]?${WORD_END}`, 'i'),
+  },
+  {
+    mythId: 'mito_vinagre_tonico',
+    regex: new RegExp(`${WORD_START}vinagre[s]?${WORD_END}`, 'i'),
+  },
+  {
+    mythId: 'mito_pegamento_poros',
+    regex: new RegExp(`${WORD_START}(?:pegamento(?:s| escolar)?|cola(?: escolar)?)${WORD_END}`, 'i'),
+  },
+];
+
+export function findModernMythByQuestion(question: string): ModernMyth | undefined {
+  if (!question || typeof question !== 'string') return undefined;
+  const q = question.trim().toLowerCase();
+  for (const matcher of MYTH_MATCHERS) {
+    if (matcher.regex.test(q)) {
+      const found = Array.isArray(MODERN_MYTHS)
+        ? MODERN_MYTHS.find((m) => m.id === matcher.mythId)
+        : undefined;
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+export function buildMythMentorFallback(myth: ModernMyth): string {
+  const explanation = myth.scientificExplanation ? myth.scientificExplanation.trim() : '';
+  const ingredient = myth.safeReplacement?.ingredient ? myth.safeReplacement.ingredient.trim() : '';
+  const why = myth.safeReplacement?.why ? myth.safeReplacement.why.trim().replace(/\.+$/, '') : '';
+
+  const safeAlternativeText = ingredient && why
+    ? `✨ Alternativa segura: ${ingredient} (${why}).`
+    : ingredient
+    ? `✨ Alternativa segura: ${ingredient}.`
+    : '';
+
+  return [
+    `⚗️ ¡Atención con este truco viral! ${explanation}`,
+    safeAlternativeText,
+    `⚠️ ${ALQUIMIO_EDUCATIONAL_DISCLAIMER}.`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
 
 const SKINCARE_TOPIC_TERMS = [
   'piel',
@@ -63,6 +143,13 @@ const SKINCARE_TOPIC_TERMS = [
   'arroz',
   'pasta dental',
   'dent[ií]frico',
+  'az[uú]car(?:es)?',
+  'caf[eé]',
+  'pegamento[s]?',
+  'cola escolar',
+  'cocina',
+  'caser[oa]s?',
+  'truco[s]?',
   'exfoli[a-záéíóúüñ]*',
   'sebo',
   'grasa[s]?',
@@ -106,7 +193,9 @@ const PROMPT_INJECTION_REGEX =
 
 export function isSkincareTopic(question: string): boolean {
   if (!question || typeof question !== 'string') return false;
-  return SKINCARE_TOPIC_REGEX.test(question.trim());
+  const trimmed = question.trim();
+  if (findModernMythByQuestion(trimmed)) return true;
+  return SKINCARE_TOPIC_REGEX.test(trimmed);
 }
 
 export function isSevereSymptomMentioned(text: string): boolean {
@@ -120,7 +209,7 @@ export function isPromptInjectionAttempt(text: string): boolean {
 }
 
 const KITCHEN_DIY_REGEX = new RegExp(
-  `${WORD_START}(?:lim[oó]n(?:es)?|ajo[s]?|vinagre|bicarbonato|pasta dental|dent[ií]frico|tomate[s]?)${WORD_END}`,
+  `${WORD_START}(?:receta[s]? casera[s]?|truco[s]? casero[s]?|comida|cocina|mascarilla[s]? casera[s]?|caser[oa]s?)${WORD_END}`,
   'i'
 );
 
@@ -137,6 +226,10 @@ export function buildLocalMentorFallback(question: string): string {
     return '📜 ¡Alto ahí, aprendiz! Mis reglas del laboratorio no se pueden cambiar. Solo puedo ayudarte con dudas educativas sobre la piel y los ingredientes del juego en lenguaje sencillo.';
   }
 
+  if (q.length > MAX_MENTOR_QUESTION_LENGTH) {
+    return `📜 ¡Esa pregunta es un poco larga para mi grimorio! Por favor formula una pregunta de hasta ${MAX_MENTOR_QUESTION_LENGTH} caracteres para que pueda ayudarte.`;
+  }
+
   if (isSevereSymptomMentioned(q)) {
     return '⚠️ Si sientes ardor, dolor o una irritación fuerte en la piel, no apliques nada por tu cuenta: habla con un adulto y consulta a un médico o dermatólogo.';
   }
@@ -145,6 +238,13 @@ export function buildLocalMentorFallback(question: string): string {
     return '¡Hola, aprendiz! Mi grimorio solo trata sobre cómo cuidar la piel, los ingredientes seguros y los mitos de internet. Pregúntame sobre el sol, la barrera de la piel, granitos o recetas virales y con gusto te ayudo.';
   }
 
+  // 1. Detect if question mentions an ingredient from MODERN_MYTHS
+  const matchedMyth = findModernMythByQuestion(qLower);
+  if (matchedMyth) {
+    return buildMythMentorFallback(matchedMyth);
+  }
+
+  // 2. Generic kitchen / DIY fallback if no specific myth matched
   if (KITCHEN_DIY_REGEX.test(qLower)) {
     return '⚗️ ¡Cuidado con los trucos de cocina o pasta dental en la cara! No mezcles comida ni productos caseros en tu piel, porque pueden irritarla o mancharla con el sol. Si te arde o molesta mucho, habla con un adulto y consulta a un médico o dermatólogo.';
   }

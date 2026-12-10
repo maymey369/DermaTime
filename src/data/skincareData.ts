@@ -706,9 +706,9 @@ export function evaluateRoutineCompatibility(rawSelectedIds: string[], timing: '
 // ----------------- HISTORICAL ERAS -----------------
 export type QuizQuestionType = 'comprension' | 'situacion' | 'verdadero_falso';
 
-export const ERA_QUIZ_QUESTION_COUNT = 6;
-export const ROUTINE_QUIZ_QUESTION_COUNT = 6;
-export const MYTHS_QUIZ_QUESTION_COUNT = 8;
+export const ERA_QUIZ_QUESTION_COUNT = 8;
+export const ROUTINE_QUIZ_QUESTION_COUNT = 8;
+export const MYTHS_QUIZ_QUESTION_COUNT = 10;
 export const QUIZ_PASS_THRESHOLD = 0.7;
 
 export interface QuizQuestion {
@@ -863,14 +863,14 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
         ],
         correctIndex: 0,
         explanation:
-          'La miel atrapa la humedad del ambiente para mantener la piel suave y ayuda a evitar que crezcan microbios dañinos.',
+          'La miel atrapa la humedad del ambiente para mantener la piel suave y ayuda a evitar que crezcan organismos dañinos.',
       },
       {
         type: 'comprension',
         question: '¿Qué daño causaba frotar el cuerpo con polvo de alabastro, sal y natrón?',
         options: [
           'Sellaba los poros e impedía sudar durante semanas',
-          'Rayaba la capa externa y alteraba el pH natural',
+          'Rayaba la capa externa y alteraba la acidez natural',
           'Aumentaba la grasa facial de manera permanente',
           'Oscurecía las cejas sin tocar la epidermis',
         ],
@@ -937,14 +937,14 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
         question:
           'Vives en una zona muy seca y ventosa y tu piel está tirante. ¿Qué idea del Antiguo Egipto sigue teniendo sentido hoy?',
         options: [
-          'Aplicar un aceite o crema emoliente que retenga el agua',
+          'Aplicar un aceite o crema suave que retenga el agua',
           'Lavar el rostro cinco veces al día con ceniza alcalina',
           'Frotar piedra pómez seca hasta notar calor en la cara',
           'Dejar la piel sin hidratar para que fabrique más agua',
         ],
         correctIndex: 0,
         explanation:
-          'Proteger la piel con lípidos o aceites suaves ayuda a mantener su barrera hidratada cuando el aire es muy seco. Eso sí, no reemplaza al protector solar.',
+          'Proteger la piel con aceites suaves ayuda a mantener su humedad cuando el aire es muy seco. Eso sí, no reemplaza al protector solar.',
       },
       {
         type: 'situacion',
@@ -954,7 +954,7 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
           'La miel se convierte en sal mineral después de dos días',
           'Los aceites se evaporan y dejan polvo seco en el tarro',
           'La mezcla bloquea la luz solar con demasiada fuerza',
-          'Sin conservantes seguros pueden crecer microbios dentro',
+          'Sin conservantes seguros pueden crecer bichitos dentro',
         ],
         correctIndex: 3,
         explanation:
@@ -987,14 +987,14 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
       {
         type: 'verdadero_falso',
         question:
-          'El natrón egipcio era una sustancia ácida muy parecida al ácido hialurónico moderno.',
+          '¿Qué se creía sobre el natrón egipcio en comparación con los hidratantes actuales?',
         options: [
-          'Verdadero: ambos hidratan sin alterar el equilibrio cutáneo',
-          'Falso: el natrón era una sal alcalina capaz de resecar e irritar',
+          'Verdadero: se pensaba que hidrataba sin alterar el equilibrio cutáneo',
+          'Falso: el natrón era una sal capaz de resecar e irritar',
         ],
         correctIndex: 1,
         explanation:
-          'El natrón es una mezcla de sales alcalinas que rompe el equilibrio ácido natural de la piel. No hidrata como el ácido hialurónico.',
+          'El natrón es una mezcla de sales que rompe el equilibrio ácido natural de la piel. No hidrata como los productos modernos.',
       },
       {
         type: 'verdadero_falso',
@@ -1007,6 +1007,74 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
         correctIndex: 0,
         explanation:
           'La miel sí está muy documentada en papiros egipcios, pero unirla con leche fermentada para la cara viene de leyendas y reconstrucciones posteriores.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Un reto en redes propone usar natrón y sal del Nilo para quitar puntos negros. Viste este vídeo, ¿qué haces primero y por qué?',
+        options: [
+          'Probar la mezcla en la nariz porque los granos limpian rápido',
+          'Rechazar el reto porque las sales raspan la piel viva del rostro',
+          'Añadir vinagre fuerte a las sales para acelerar los resultados',
+          'Dejar la pasta seca toda la noche para que absorba la suciedad',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Frotar sales gruesas en el rostro produce raspaduras y enrojecimiento en lugar de una limpieza saludable.',
+      },
+      {
+        type: 'comprension',
+        question:
+          'Un vídeo viral propone ponerse leche agria con miel como hacía Cleopatra. ¿Qué parte de esta costumbre tiene respaldo?',
+        options: [
+          'La miel ayuda a retener agua pero la leche casera puede criar bichitos',
+          'La leche agria sustituye por completo la crema solar en días calurosos',
+          'Ambos ingredientes borran las cicatrices profundas en una sola noche',
+          'La mezcla es dañina siempre aunque se prepare fresca y se lave bien',
+        ],
+        correctIndex: 0,
+        explanation:
+          'La miel fresca retiene humedad suavemente, pero guardar mezclas de leche sin conservantes favorece el crecimiento de bacterias.',
+      },
+      {
+        type: 'comprension',
+        question:
+          'Si un egipcio mezclaba polvo áspero de alabastro con aceites protectores, ¿por qué el preparado seguía dañando la piel?',
+        options: [
+          'Porque el aceite hacía que la pasta atrajera el calor del mediodía',
+          'Porque los granos de piedra raspaban igual la piel al frotar con fuerza',
+          'Porque la mezcla impedía sudar durante varias semanas completas',
+          'Porque el aceite vegetal disolvía la piedra hasta volverla venenosa',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Aunque el aceite aporte lubricación suave, las partículas minerales duras rayan y dañan la superficie de la piel al frotar.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Quieres proteger tu rostro del viento seco recordando el aceite de moringa de Egipto. ¿Cómo lo aplicarías hoy?',
+        options: [
+          'Ponerlo sobre la cara sin lavar antes de tomar el sol directo',
+          'Aplicarlo sobre la piel limpia y acompañarlo de protector solar',
+          'Mezclarlo con sal gruesa para raspar las impurezas de los poros',
+          'Usarlo como reemplazo de la crema solar durante todo el verano',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Los aceites vegetales ayudan a sellar la humedad, pero no filtran los rayos ultravioleta y requieren protección solar diurna.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          '¿Los retos virales de frotar sal o minerales en la cara repiten errores del Antiguo Egipto que ya raspaban la piel?',
+        options: [
+          'Verdadero: frotar sales duras raspa la cara igual que en el Nilo',
+          'Falso: en la antigüedad nunca se usaron sales minerales en la piel',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Recetas como las del Papiro Ebers ya usaban sales y minerales que provocaban microlesiones al frotarse sobre el rostro.',
       },
     ],
   },
@@ -1155,7 +1223,7 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
         ],
         correctIndex: 1,
         explanation:
-          'Limpiar respetando los lípidos de la piel retira la suciedad sin resecar ni irritar. Frotar en seco con arena o metal rompe la barrera.',
+          'Limpiar respetando la grasa natural de la piel retira la suciedad sin resecar ni irritar. Frotar en seco con arena o metal rompe la protección.',
       },
       {
         type: 'situacion',
@@ -1238,14 +1306,82 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
       {
         type: 'verdadero_falso',
         question:
-          'Aplicar leche fría sobre la cara estimula la fabricación profunda de colágeno en una sola noche.',
+          '¿Qué se creía antiguamente sobre aplicar leche fría en la cara durante la noche?',
         options: [
-          'Verdadero: sus proteínas entran rápido hasta el fondo de la dermis',
+          'Verdadero: se pensaba que sus proteínas entraban rápido hasta el fondo',
           'Falso: solo suaviza y refresca de forma superficial y pasajera',
         ],
         correctIndex: 1,
         explanation:
-          'Los ingredientes de la leche no penetran tan hondo como para crear colágeno nuevo, aunque sí aportan suavidad temporal en la superficie.',
+          'Los ingredientes de la leche no penetran tan hondo como para crear sustancias firmes nuevas, aunque sí aportan suavidad temporal en la superficie.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Viste un vídeo viral que dice que frotes una cuchara de metal con fuerza sobre granos para limpiarlos como en Roma. ¿Qué haces primero y por qué?',
+        options: [
+          'Probar con una cuchara fría porque el metal desatasca los poros',
+          'Evitarlo porque raspar en seco lesiona la piel y empeora los granos',
+          'Añadir arena fina de río para que rasque más rápido las marcas',
+          'Frotar dos veces al día para que la piel se acostumbre al raspado',
+        ],
+        correctIndex: 1,
+        explanation:
+          'El raspado en seco con metal desgasta la protección natural de la piel y agrava la inflamación de las espinillas.',
+      },
+      {
+        type: 'comprension',
+        question:
+          'Hoy muchos vídeos recomiendan lavarse con aceites vegetales. ¿En qué se parece esto al caldarium de las termas romanas?',
+        options: [
+          'En que el aceite atrapa la suciedad grasa sin agredir la piel suave',
+          'En que el aceite quema los microbios con calor extremo en segundos',
+          'En que ambos métodos sustituyen al protector solar durante el día',
+          'En que el aceite blanquea la cara de forma permanente en una hora',
+        ],
+        correctIndex: 0,
+        explanation:
+          'La limpieza oleosa disuelve impurezas y grasas acumuladas sin resecar, de forma semejante al aceite con estrígil suave de Roma.',
+      },
+      {
+        type: 'comprension',
+        question:
+          '¿Por qué mezclar cerussa de plomo con baños calientes en las termas aumentaba el envenenamiento?',
+        options: [
+          'Porque el calor abría el paso y facilitaba que el plomo entrase al cuerpo',
+          'Porque el vapor de agua convertía el plomo en un gas dorado y aromático',
+          'Porque la miel de la mezcla hacía que el plomo se evaporase al instante',
+          'Porque el agua fría congelaba el metal sobre la superficie de la piel',
+        ],
+        correctIndex: 0,
+        explanation:
+          'El calor y la piel húmeda o lastimada por la fricción facilitaban la absorción transcutánea del plomo tóxico.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Un amigo quiere preparar cerussa romana con vinagre y láminas de plomo para un disfraz. ¿Cómo actúas?',
+        options: [
+          'Ayudar a mezclarla en un cuenco de barro para que sea más auténtica',
+          'Advertirle del peligro de intoxicación y comprar maquillaje seguro',
+          'Aconsejar añadir pepino machacado para quitar el veneno del metal',
+          'Decirle que la pruebe primero en los párpados para ver si le pica',
+        ],
+        correctIndex: 1,
+        explanation:
+          'La cerussa contiene sales de plomo venenosas que nunca deben fabricarse ni aplicarse; el maquillaje moderno testado es la vía segura.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          '¿El raspado enérgico con instrumentos metálicos que promueven algunos retos virales repite el error del estrígil usado con demasiada fuerza en Roma?',
+        options: [
+          'Verdadero: raspar con fuerza rompe la piel sana igual que en la antigüedad',
+          'Falso: los instrumentos de metal modernos nunca pueden irritar el rostro',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Frotar bordes metálicos duros sobre la piel sin lubricación suficiente arranca capas protectoras y causa enrojecimiento.',
       },
     ],
   },
@@ -1293,8 +1429,8 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
         isHarmful: true,
         deltaState: { irritation: 40, barrierHealth: -30, blemishes: -15 },
         dangerDetail: 'Quema e irrita la piel viva con ardor intenso y deja manchas oscuras al curar.',
-        explanation: 'El vinagre sin diluir es demasiado ácido y el azufre no se disuelve en él; esa agresión rompe la barrera cutánea.',
-        maestroNote: 'Es peligrosa porque el vinagre fuerte sin diluir tiene un pH muy ácido (demasiado agresivo para la cara) y puede provocar una quemadura química superficial y manchas después. Además, el azufre sólido ni siquiera se disuelve en vinagre, así que solo irrita sin controlar la dosis. Alternativa segura de hoy: trata los granos suaves con ácido salicílico al 1-2% (ingrediente limpio y medido que desatasca el poro sin quemar).',
+        explanation: 'El vinagre sin diluir es muy ácido y el azufre no se disuelve en él; esa agresión rompe la protección natural de la piel.',
+        maestroNote: 'Es peligrosa porque el vinagre fuerte sin diluir tiene una acidez muy alta (demasiado agresiva para la cara) y puede provocar una quemadura química superficial y manchas después. Además, el azufre sólido ni siquiera se disuelve en vinagre, así que solo irrita sin controlar la dosis. Alternativa segura de hoy: trata los granos suaves con un ingrediente medido que desatasca el poro sin quemar.',
         liquidColor: '#D97706',
       },
       {
@@ -1320,7 +1456,7 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
         isHarmful: false,
         deltaState: { hydration: 20, irritation: -15, barrierHealth: 10 },
         explanation: 'Aporta un frescor suave agradable, aunque hervir flores en alambique no la convierte en desinfectante ni evita que se estropee sin conservantes.',
-        maestroNote: 'Es segura cuando está recién hecha y limpia, aunque depende de si lleva conservantes (sustancias seguras que evitan que crezcan microbios en el agua) y de si tu piel tolera los perfumes de flores. Refresca ligeramente la superficie, pero no desinfecta heridas ni hidrata tan bien como una crema moderna. Si la guardas muchos días sin envase cerrado y frío puede echarse a perder.',
+        maestroNote: 'Es segura cuando está recién hecha y limpia, aunque depende de si lleva conservantes (sustancias seguras que evitan que se eche a perder el agua) y de si tu piel tolera los perfumes de flores. Refresca ligeramente la superficie, pero no desinfecta heridas ni hidrata tan bien como una crema moderna. Si la guardas muchos días sin envase cerrado y frío puede echarse a perder.',
         liquidColor: '#F472B6',
       },
     ],
@@ -1345,9 +1481,9 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
       },
       {
         type: 'comprension',
-        question: '¿Qué hacía realmente el glaseado de clara de huevo en el rostro?',
+        question: '¿Qué creían las damas renacentistas que hacía el glaseado de clara de huevo en el rostro?',
         options: [
-          'Fabricaba colágeno nuevo dentro de la piel',
+          'Fabricaba sustancias firmes dentro de la piel',
           'Tensaba la superficie un rato al secarse el agua',
           'Absorbía el plomo tóxico de la cerusa veneciana',
           'Borraba las pecas solares de forma definitiva',
@@ -1360,9 +1496,9 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
         type: 'comprension',
         question: '¿Qué ocurría al frotar la cara con vinagre fuerte sin controlar su acidez?',
         options: [
-          'Reforzaba la barrera natural de lípidos al instante',
-          'Hidrataba tanto como una crema moderna con ceramidas',
-          'Acidificaba demasiado e irritaba la capa protectora',
+          'Reforzaba la protección natural al instante',
+          'Hidrataba tanto como una crema moderna muy suave',
+          'Causaba demasiada acidez e irritaba la capa protectora',
           'Transformaba el sebo en un agua floral muy aromática',
         ],
         correctIndex: 2,
@@ -1403,12 +1539,12 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
         options: [
           'Las manchas desaparecerán en horas sin ninguna molestia',
           'Puede causar ardor, irritación y hasta quemaduras leves',
-          'La piel producirá más ceramidas protectoras al instante',
+          'La piel producirá más grasa protectora al instante',
           'El vinagre cerrará los poros para siempre con seguridad',
         ],
         correctIndex: 1,
         explanation:
-          'El ácido del vinagre sin diluir ni controlar el pH quema e irrita la piel sana, y esa inflamación puede dejar manchas aún más oscuras.',
+          'El ácido del vinagre sin diluir ni controlar la acidez quema e irrita la piel sana, y esa inflamación puede dejar manchas aún más oscuras.',
       },
       {
         type: 'situacion',
@@ -1443,7 +1579,7 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
         question:
           'Destilar agua de rosas en un alambique de cobre la convierte en un desinfectante potente y estéril.',
         options: [
-          'Verdadero: el vapor mata microbios para siempre sin conservantes',
+          'Verdadero: el vapor mata bichitos para siempre sin conservantes',
           'Falso: sin conservantes ni envase estéril puede contaminarse',
         ],
         correctIndex: 1,
@@ -1465,14 +1601,14 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
       {
         type: 'verdadero_falso',
         question:
-          'Las lociones de vinagre con azufre de las boticas antiguas carecían de control seguro de pH.',
+          '¿Medían los boticarios antiguos la acidez exacta de sus lociones de vinagre con azufre?',
         options: [
           'Verdadero: se hacían sin medir acidez y podían quemar la piel',
-          'Falso: los boticarios medían el pH exacto con tiras químicas',
+          'Falso: los boticarios medían la acidez exacta con instrumentos modernos',
         ],
         correctIndex: 0,
         explanation:
-          'En el siglo XVI no existían las mediciones de pH ni los estándares actuales, por lo que esas lociones ácidas irritaban con facilidad.',
+          'En el siglo XVI no existían las mediciones de acidez ni los estándares actuales, por lo que esas lociones ácidas irritaban con facilidad.',
       },
       {
         type: 'verdadero_falso',
@@ -1485,6 +1621,74 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
         correctIndex: 0,
         explanation:
           'Poner capas repetidas de plomo sobre la piel rota facilitaba su absorción y agravaba las lesiones y el envenenamiento.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Viste un vídeo en redes donde usan vinagre puro de manzana y clara de huevo para tensar la piel. ¿Qué haces primero al ver esto?',
+        options: [
+          'Prepararlo de inmediato porque la clara y el vinagre son alimentos',
+          'Dudar del vídeo porque el vinagre quema y la clara solo estira un rato',
+          'Mezclarlo con sal gruesa para aumentar el efecto blanqueador diario',
+          'Aplicarlo dos veces al día antes de exponer la cara al sol directo',
+        ],
+        correctIndex: 1,
+        explanation:
+          'El vinagre puro es demasiado ácido y lesiona la piel, mientras que la clara solo produce un efecto tensor temporal al evaporarse el agua.',
+      },
+      {
+        type: 'comprension',
+        question:
+          '¿Por qué la tendencia actual de usar tónicos caseros de vinagre puro repite los problemas de las lociones del Renacimiento?',
+        options: [
+          'Porque el vinagre sin diluir es demasiado ácido e irrita la piel',
+          'Porque el vinagre atrae sales de plomo que se absorben en el rostro',
+          'Porque el vinagre elimina las vitaminas del agua potable de casa',
+          'Porque el vinagre tiñe la cara de color morado durante varios meses',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Tanto en los recetarios del siglo XVI como en los retos de internet, el vinagre puro agrede el manto protector por exceso de acidez.',
+      },
+      {
+        type: 'comprension',
+        question:
+          '¿Por qué en el Renacimiento poner vinagre ácido sobre heridas causadas por el albayalde de plomo era doblemente dañino?',
+        options: [
+          'Porque el ácido quemaba la carne viva y ayudaba a que el veneno entrase',
+          'Porque el vinagre transformaba el plomo en un azúcar dulce inofensivo',
+          'Porque el olor alejaba las abejas que fabricaban la miel de botica',
+          'Porque la mezcla congelaba la superficie facial al secarse con el aire',
+        ],
+        correctIndex: 0,
+        explanation:
+          'El vinagre despojaba la piel de sus defensas y facilitaba que las sales de plomo penetrasen con mayor facilidad en el organismo.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Encuentras una receta antigua de agua de rosas en un libro y quieres usarla hoy como tónico refrescante. ¿Qué precaución debes tomar?',
+        options: [
+          'Hervirla diez veces seguidas para que nunca pueda descomponerse',
+          'Guardarla en frío y desecharla si cambia de olor o lleva muchos días',
+          'Añadirle polvo de azufre para volverla un desinfectante permanente',
+          'Usarla en lugar de la crema protectora cuando vayas a la playa',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Las aguas florales caseras sin conservantes se contaminan con rapidez con bacterias y hongos si no se refrigeran o se usan frescas.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          '¿Muchos remedios caseros actuales con clara de huevo prometen borrar arrugas igual que prometían las recetas renacentistas?',
+        options: [
+          'Verdadero: ambos aprovechan la tirantez pasajera para prometer milagros',
+          'Falso: en el Renacimiento nadie usaba clara de huevo sobre la piel',
+        ],
+        correctIndex: 0,
+        explanation:
+          'La clara de huevo forma una película que estira ligeramente al secar, pero no elimina arrugas ni frena el envejecimiento real.',
       },
     ],
   },
@@ -1725,6 +1929,74 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
         explanation:
           'A partir de la mitad del siglo XX, experimentos clínicos demostraron qué moléculas funcionaban de verdad y cuáles eran peligrosas.',
       },
+      {
+        type: 'situacion',
+        question:
+          'Encuentras un vídeo en redes que aconseja mezclar tintura de yodo con aceite para broncearse en el balcón. ¿Qué decides y por qué?',
+        options: [
+          'Probarlo unos minutos porque el yodo aporta nutrientes naturales',
+          'Rechazarlo porque carece de filtros solares y causa quemaduras graves',
+          'Añadirle alcohol para que el bronceado se fije más rápido en la piel',
+          'Usarlo solo en días nublados para evitar cualquier tipo de molestia',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Los aceites con yodo aceleran el calor y dejan la piel completamente desprotegida ante la radiación ultravioleta.',
+      },
+      {
+        type: 'comprension',
+        question:
+          '¿Por qué la moda de TikTok de usar bronceadores caseros con aceite y refresco repite el error de los años 70?',
+        options: [
+          'Porque ambos dejan la piel sin protección frente a los rayos ultravioleta',
+          'Porque los refrescos contienen radio que emite radiación ionizante',
+          'Porque el gas disuelve las células sanas de la cara en pocas horas',
+          'Porque el aceite se congela al exponerse a la luz solar directa',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Cualquier aceite o bebida casera carece de filtros UV fotoestables y expone la piel a quemaduras y daño solar acumulativo.',
+      },
+      {
+        type: 'comprension',
+        question:
+          '¿Por qué usar una crema con radio y exponerse al sol sin filtro en los años 30 multiplicaba el peligro celular?',
+        options: [
+          'Porque la radiación del radio y los rayos solares sumaban doble daño al ADN',
+          'Porque el calor del sol apagaba la luminosidad brillante del producto',
+          'Porque el radio impedía que la piel pudiera sudar durante varios días',
+          'Porque la crema se convertía en una pasta de plomo venenoso en la cara',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Tanto la radiación ionizante del radio como los rayos UV dañan el material genético de las células cutáneas.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Un dermatólogo te receta tretinoína y te da instrucciones para empezar. ¿Qué combinación de pasos es la correcta?',
+        options: [
+          'Poner mucha crema cada noche y tomar el sol para acelerar los efectos',
+          'Aplicar poca cantidad de noche, hidratar y usar protector solar de día',
+          'Mezclarla con exfoliantes fuertes de café para limpiar los poros antes',
+          'Usarla únicamente en la playa para proteger la piel del calor solar',
+        ],
+        correctIndex: 1,
+        explanation:
+          'La tretinoína exige dosis progresiva nocturna, soporte de hidratación y fotoprotección estricta durante el día.',
+      },
+      {
+        type: 'verdadero_falso',
+        question:
+          '¿Los intentos actuales de ponerse moreno rápido con mezclas caseras repiten los errores de los años 70 antes de la fotoprotección moderna?',
+        options: [
+          'Verdadero: ambos descuidan los filtros y provocan quemaduras solares',
+          'Falso: en los años setenta ya existían protectores solares obligatorios',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Durante décadas el bronceado sin filtro provocó quemaduras masivas que hoy se intentan prevenir con protectores de amplio espectro.',
+      },
     ],
   },
   {
@@ -1962,6 +2234,76 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
         correctIndex: 1,
         explanation:
           'Resecar demasiado la piel grasa empeora la irritación; una crema ligera sin aceites pesados mantiene la barrera sana.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Un vídeo viral con millones de visitas propone mezclar retinol, ácido glicólico y salicílico la misma noche para "piel de cristal". ¿Qué haces primero?',
+        options: [
+          'Pruebo la mezcla en toda la cara para ver si el efecto es rápido',
+          'Añado pasta dental a la mezcla para calmar posibles rojeces',
+          'Dudo del truco: juntar tantos exfoliantes irrita y daña la piel',
+          'Los uso solo de día bajo el sol para secar cualquier impureza',
+        ],
+        correctIndex: 2,
+        explanation:
+          'Combinar varios exfoliantes fuertes y retinol en una misma rutina rompe la barrera de la piel, provocando ardor, descamación y mucha irritación.',
+      },
+      {
+        type: 'comprension',
+        question:
+          'Retos virales recomiendan frotar limón o tomate para aclarar manchas. ¿Con qué creencia antigua conecta y por qué es un error hoy?',
+        options: [
+          'Con el plomo de Roma: ambos dejan la piel blanca sin riesgo alguno',
+          'Con la corteza del siglo XX: ambos calman la hinchazón al instante',
+          'Con el vinagre del Renacimiento: creían que pelar la piel blanqueaba',
+          'Con el barro del Nilo: ambos aportaban minerales estables y alivio',
+        ],
+        correctIndex: 2,
+        explanation:
+          'Desde el Renacimiento se usaban vinagres creyendo que "pelar" la cara la aclaraba. Los cítricos crudos no controlan su acidez y causan manchas oscuras y quemaduras bajo el sol.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Ves un consejo de aplicar ácido salicílico y peróxido de benzoilo juntos en el mismo punto para "borrar un grano en dos horas". ¿Qué ocurre si lo sigues?',
+        options: [
+          'El grano desaparece al instante sin dejar rastro de enrojecimiento',
+          'Ambos activos se anulan y se convierten en agua sin ningún efecto',
+          'Provocas resequedad extrema, ardor y descamación por sobrecarga',
+          'La piel se vuelve inmune a cualquier tratamiento futuro de granos',
+        ],
+        correctIndex: 2,
+        explanation:
+          'Tanto el ácido salicílico como el peróxido de benzoilo son muy secantes y renovadores. Aplicarlos juntos en la misma zona multiplica la irritación, rojez y pelado.',
+      },
+      {
+        type: 'situacion',
+        question:
+          'Tras seguir un reto de exfoliación agresiva con bicarbonato casero, tu piel arde y cualquier crema escuece. ¿Cuál es el plan de recuperación correcto?',
+        options: [
+          'Poner jugo de naranja para acidificar la piel y luego un exfoliante',
+          'Lavar suave, hidratar con ceramidas y proteger del sol sin activos',
+          'Frotar con una esponja vegetal para retirar las pieles desprendidas',
+          'Aplicar alcohol puro para impedir que entren bacterias por grietas',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Con la barrera dañada se deben suspender todos los exfoliantes. Lo único que ayuda es higiene suave, ceramidas para restaurar los lípidos y protección solar.',
+      },
+      {
+        type: 'comprension',
+        question:
+          '¿Por qué un ingrediente en un cosmético de laboratorio actúa de forma muy distinta al mismo alimento crudo de la cocina (como arroz o limón)?',
+        options: [
+          'El laboratorio ajusta dosis, pH seguro y pureza sin microbios',
+          'En la cocina los alimentos tienen conservantes que irritan el cutis',
+          'En el laboratorio quitan vitaminas para evitar alimentar microbios',
+          'En la cocina la comida pierde su efecto al tocar el aire ambiental',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Los cosméticos probados regulan la concentración y el pH para no quemar, y garantizan que no haya bacterias u hongos que sí proliferan en comida cruda.',
       },
     ],
   },
@@ -2780,6 +3122,74 @@ export const MYTHS_QUIZ_QUESTIONS: QuizQuestion[] = [
     explanation:
       'El ácido salicílico se disuelve en grasa y ayuda a limpiar el poro de forma controlada sin destruir el manto ácido de la piel.',
   },
+  {
+    type: 'situacion',
+    question:
+      'Viste un vídeo donde mezclan vinagre, bicarbonato y limón para una mascarilla milagrosa. ¿Qué haces primero al ver esto?',
+    options: [
+      'Probarla inmediatamente en la frente durante toda la noche',
+      'Ignorarla por completo al notar las señales de desinformación',
+      'Prepararla con agua tibia y frotarla fuerte con un cepillo',
+      'Guardarla en la nevera dos días antes de aplicarla en frío',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Mezclar ácidos fuertes y bases alcalinas caseras destruye la protección natural de la piel y causa quemaduras graves.',
+  },
+  {
+    type: 'comprension',
+    question:
+      'Un reto viral aconseja frotar ajo crudo contra el acné, igual que hacían en boticas antiguas. ¿Por qué es un error hoy?',
+    options: [
+      'Porque el ajo crudo libera sustancias irritantes que queman la piel fina',
+      'Porque el ajo contiene metales pesados tóxicos idénticos al kohl egipcio',
+      'Porque el olor atrae insectos que transmiten bacterias al rostro',
+      'Porque el ajo neutraliza por completo los efectos de la crema hidratante',
+    ],
+    correctIndex: 0,
+    explanation:
+      'El ajo crudo contiene compuestos azufrados muy fuertes que provocan dermatitis y quemaduras químicas en la cara.',
+  },
+  {
+    type: 'comprension',
+    question:
+      'Por qué combinar zumo de limón con vinagre puro y salir al sol quema la piel con tanta severidad?',
+    options: [
+      'Porque el vidrio del frasco reacciona con la luz ultravioleta',
+      'Porque se suman dos ácidos agresivos que aumentan el daño solar',
+      'Porque el líquido se vuelve radiactivo al evaporarse el agua',
+      'Porque los aceites vegetales tapan los poros por completo',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Juntar ácidos concentrados sin control destruye la barrera cutánea y sensibiliza la piel de forma extrema ante la radiación UV.',
+  },
+  {
+    type: 'situacion',
+    question:
+      'Una influencer con miles de likes asegura que la pasta dental seca los granos porque mata microbios. ¿Cómo evalúas su consejo?',
+    options: [
+      'Un truco dermatológico infalible para usar cada noche sin falta',
+      'Un remedio antiguo comprobado por papiros médicos del Nilo',
+      'Un error casero que irrita con abrasivos y deja manchas oscuras',
+      'Una alternativa perfecta para sustituir el protector solar diario',
+    ],
+    correctIndex: 2,
+    explanation:
+      'La pasta dental está diseñada para dientes duros; en la cara causa quemaduras químicas leves y manchas post-inflamatorias.',
+  },
+  {
+    type: 'verdadero_falso',
+    question:
+      '¿Los retos de belleza actuales en redes sociales suelen reciclar mitos muy antiguos sin base científica?',
+    options: [
+      'Verdadero: la desinformación estética recicla recetas caseras históricas',
+      'Falso: todos los retos virales nacieron recientemente con internet',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Desde lociones ácidas del Renacimiento hasta pastas minerales en Egipto, muchos bulos actuales repiten errores del pasado.',
+  },
 ];
 
 export const ROUTINE_QUIZ_QUESTIONS: QuizQuestion[] = [
@@ -2942,5 +3352,87 @@ export const ROUTINE_QUIZ_QUESTIONS: QuizQuestion[] = [
     correctIndex: 0,
     explanation:
       'Los tres pilares básicos mantienen la piel limpia, equilibrada y protegida del sol; otros activos solo se añaden si hay una necesidad concreta.',
+  },
+  {
+    type: 'situacion',
+    question:
+      'Quieres incorporar retinol y ácido glicólico en tu semana sin irritar. ¿Cómo los organizas?',
+    options: [
+      'Mezclarlos juntos en la palma de la mano todas las noches',
+      'Alternar noches distintas y usar protector solar cada mañana',
+      'Aplicarlos de día bajo el sol del mediodía sin crema',
+      'Usar ambos tres veces al día hasta que la piel se acostumbre',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Alternar los activos renovadores en noches diferentes respeta la tolerancia de la piel y previene la sobreexfoliación.',
+  },
+  {
+    type: 'comprension',
+    question:
+      'Por qué la regla moderna de separar activos incompatibles ya la intuían los boticarios al separar metales y ácidos?',
+    options: [
+      'Porque sabían que las sustancias fuertes reaccionaban y destruían la piel',
+      'Porque las leyes reales prohibían mezclar más de dos botes en casa',
+      'Porque el precio del cobre en los alambiques era demasiado elevado',
+      'Porque creían que los espíritus oscuros arruinaban las mezclas',
+    ],
+    correctIndex: 0,
+    explanation:
+      'La experiencia empírica demostraba que ciertas combinaciones causaban llagas y ardor intenso en los pacientes.',
+  },
+  {
+    type: 'comprension',
+    question:
+      'Por qué mezclar Vitamina C pura y Peróxido de Benzoilo en el mismo paso reduce la eficacia y daña la piel?',
+    options: [
+      'Porque la mezcla produce radiación ionizante peligrosa',
+      'Porque el antioxidante y el oxidante reaccionan y se inactivan',
+      'Porque el líquido se congela al entrar en contacto con el aire',
+      'Porque el color blanco se vuelve completamente negro',
+    ],
+    correctIndex: 1,
+    explanation:
+      'El agente reductor (Vitamina C) y el agente oxidante (Peróxido) se anulan mutuamente y generan irritación adicional.',
+  },
+  {
+    type: 'situacion',
+    question:
+      'Tienes la piel mixta y te recomiendan usar sérum de niacinamida de día bajo protector solar. ¿Es correcto?',
+    options: [
+      'No, porque la niacinamida reacciona con la luz y quema la cara',
+      'Sí, porque calma, regula brillos y complementa al protector solar',
+      'No, porque impide que el protector solar actúe en la superficie',
+      'Sí, siempre que se mezcle antes con zumo de limón fresco',
+    ],
+    correctIndex: 1,
+    explanation:
+      'La niacinamida es muy estable de día, ayuda a calmar la piel y equilibra el sebo junto a una buena fotoprotección.',
+  },
+  {
+    type: 'situacion',
+    question:
+      'Un amigo usa un sérum de ácido hialurónico sobre la piel totalmente seca en un desierto y nota tirantez. ¿Por qué ocurre?',
+    options: [
+      'Porque el producto caducó y se volvió una sal mineral',
+      'Porque al faltar humedad ambiental, atrae el agua interna de la piel',
+      'Porque el ácido hialurónico es en realidad un exfoliante fuerte',
+      'Porque la piel seca rechaza cualquier tipo de molécula acuosa',
+    ],
+    correctIndex: 1,
+    explanation:
+      'El ácido hialurónico es un gran humectante que busca agua; si el aire está muy seco y no hay humedad externa, puede deshidratar si no se sella.',
+  },
+  {
+    type: 'verdadero_falso',
+    question:
+      '¿El orden correcto de aplicación nocturna va desde los productos más ligeros de base acuosa hasta las cremas más densas?',
+    options: [
+      'Verdadero: los sérums ligeros van primero y las cremas densas sellan al final',
+      'Falso: las cremas espesas deben ir siempre debajo de los líquidos acuosos',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Aplicar de menor a mayor densidad permite que los ingredientes penetren bien antes de sellar la hidratación con la crema.',
   },
 ];
